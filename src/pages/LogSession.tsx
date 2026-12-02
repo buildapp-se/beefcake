@@ -59,6 +59,8 @@ const DRAFT_TAKEN_MESSAGE = 'Passet har sparats eller avbrutits i en annan flik.
 // Settyp som fullt ord i pickern (bokstaven ensam var obegriplig på mobil), tom sträng för normal i brickan
 const SET_TYPE_LABELS: Record<SetType, string> = { normal: 'Normal', warmup: 'Uppvärmning', drop: 'Drop', failure: 'Failure' }
 const SET_TYPE_ORDER: SetType[] = ['normal', 'warmup', 'drop', 'failure']
+// Vilotid per övning, minuter. Standard (inget val) är timerns snabbval.
+const REST_MINUTES = [1, 1.5, 2, 3, 4, 5]
 
 export interface LogFormExercise {
   exerciseId: string
@@ -121,6 +123,8 @@ export function LogSession() {
   }
 
   // Övningar på platå som dialogen "Vill du höja?" listar, null när den är stängd
+  // Kortet vars vilotidsväljare är öppen
+  const [restPickerOpen, setRestPickerOpen] = useState<number | null>(null)
   const [plateauItems, setPlateauItems] = useState<PlateauItem[] | null>(null)
   const plateauCheckedRef = useRef('')
   const [celebrating, setCelebrating] = useState(false)
@@ -552,7 +556,8 @@ export function LogSession() {
     if (nextCompleted) {
       // Rekordet får den långa vibrationen, samma som när passet sparas
       triggerHaptic(isRecordSet(ex.exerciseId, newSetEntries[setIdx]) ? [60, 40, 100] : 50)
-      startRestTimer()
+      // Övningens egen vilotid om den har en, annars timerns valda snabbval
+      startRestTimer(meta?.restSeconds)
       // Efter testsetet stannar kortet öppet: resultatet och "Resten på N kg" står där
       // Ett superset är klart först när hela gruppen är det, och då fälls hela gruppen ihop
       const group = supersetGroup(newExercises, exerciseIdx)
@@ -1047,11 +1052,35 @@ export function LogSession() {
                     {exerciseMenuOpen === exIdx && <div class="exercise-options">
                       <button type="button" onClick={() => { setNotesOpen(exIdx); setExerciseMenuOpen(null) }}>Anteckning</button>
                       {/* Vägen till plattkalkylatorn för en övning utan känd stång (trap bar): där väljs övningens egen stångvikt */}
+                      {exerciseMeta && <button type="button" onClick={() => { setRestPickerOpen(exIdx); setExerciseMenuOpen(null) }}>Vilotid: {exerciseMeta.restSeconds ? `${formatWeight(exerciseMeta.restSeconds / 60)} min` : 'standard'}</button>}
                       {exerciseMeta && ex.setEntries.length > 0 && <button type="button" onClick={() => { openPlateCalculator(ex.setEntries[0].weight, barWeight ?? 20, exIdx, 0); setExerciseMenuOpen(null) }}>Stångvikt</button>}
                       {exIdx > 0 && <button type="button" onClick={() => { moveExercise(exIdx, exIdx - 1); setExerciseMenuOpen(null) }}>Flytta upp</button>}
                       {exIdx < exercises.length - 1 && <button type="button" onClick={() => { moveExercise(exIdx, exIdx + 1); setExerciseMenuOpen(null) }}>Flytta ned</button>}
                       <button type="button" class="text-danger" onClick={() => { removeExercise(exIdx); setExerciseMenuOpen(null) }}>Ta bort övning</button>
                     </div>}
+
+                    {restPickerOpen === exIdx && exerciseMeta && (
+                      <div class="rpe-picker mb-sm" role="group" aria-label={`Vilotid för ${ex.exerciseName}`}>
+                        <span class="text-xs text-muted rpe-picker-label">Vilotid efter varje set</span>
+                        {REST_MINUTES.map(min => (
+                          <button
+                            key={min}
+                            type="button"
+                            class={`set-type-badge rpe-chip rpe-chip-none ${exerciseMeta.restSeconds === min * 60 ? 'rpe-set' : ''}`}
+                            onClick={() => { setExerciseSettings(exerciseMeta.id, { restSeconds: min * 60 }); setRestPickerOpen(null) }}
+                          >
+                            {formatWeight(min)} min
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          class={`set-type-badge rpe-chip rpe-chip-none ${exerciseMeta.restSeconds ? '' : 'rpe-set'}`}
+                          onClick={() => { setExerciseSettings(exerciseMeta.id, { restSeconds: undefined }); setRestPickerOpen(null) }}
+                        >
+                          Standard
+                        </button>
+                      </div>
+                    )}
 
                     {prev && (prevSets.length > 0 || prev.notes) && (
                       <div class="exercise-prev-banner mb-sm">

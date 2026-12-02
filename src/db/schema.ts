@@ -12,6 +12,8 @@ export interface Exercise {
   progression?: ExerciseProgression
   /** Egen stångvikt i kg (damstång 15, trap bar 25), går före utrustningens stång i src/lib/plates.ts. Sedan 2026-12-02. */
   barWeight?: number
+  /** Egen vilotid i sekunder: vilotimern startar med den i stället för enhetens snabbval. Sedan 2026-12-02. */
+  restSeconds?: number
   createdAt: string
 }
 

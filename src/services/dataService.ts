@@ -222,7 +222,7 @@ export async function saveExerciseProgression(id: string, progression: ExerciseP
 }
 
 /** Egna val per övning. Ett fält som är undefined tas bort. Synkas, samma väg som progression. */
-export type ExerciseSettings = Partial<Pick<Exercise, 'barWeight'>>
+export type ExerciseSettings = Partial<Pick<Exercise, 'barWeight' | 'restSeconds'>>
 
 export async function saveExerciseSettings(id: string, settings: ExerciseSettings): Promise<void> {
   const db = await getDB()
