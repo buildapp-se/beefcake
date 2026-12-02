@@ -26,11 +26,11 @@ Sju object stores i IndexedDB `beefcake-db` (version 4 sedan 2026-09-01). Typern
 ```ts
 SetEntry         { sets, reps, weight, rpe? }
 ExerciseKind     'weight' | 'bodyweight' | 'time' | 'distance'
-Exercise         { id, name, kind?, muscleGroup?, equipment?, progression?: { holdAt?, next?: { weight, reps } }, createdAt }
+Exercise         { id, name, kind?, muscleGroup?, equipment?, progression?: { holdAt?, next?: { weight, reps } }, barWeight?, restSeconds?, createdAt }
 TemplateExercise { exerciseId, defaultSetEntry: SetEntry, order, supersetWith? (exerciseId) }
 Template         { id, name, exercises: TemplateExercise[], updatedAt }
 SessionExercise  { exerciseId, exerciseName, setEntries: SetEntry[], order, notes? }
-Session          { id, date (YYYY-MM-DD), templateId, templateName, exercises: SessionExercise[], createdAt, cardio?: CardioEntry }
+Session          { id, date (YYYY-MM-DD), templateId, templateName, exercises: SessionExercise[], createdAt, cardio?: CardioEntry, durationMinutes? }
 CardioEntry      { minutes, km?, notes? }
 ExerciseHistory  { id, date, exerciseId, exerciseName, setEntries: SetEntry[], volume, sessionId }
 ActiveSetEntry   SetEntry plus { completed?, type?: 'normal'|'warmup'|'drop'|'failure' }; `calibration?` bor på SetEntry sedan 2026-10-11
@@ -40,6 +40,10 @@ BodyWeight       { date (YYYY-MM-DD, nyckel), kg }
 ```
 
 `bodyWeight` är kroppsvikten: ett värde per dag med datumet som nyckel, kilo med en decimal, samma datum skriver över. Matas in i Inställningar, ritas i Statistik när minst två värden finns. Ingen historik före 2026-09-01 och ingen migrering.
+
+**Egna val per övning** (sedan 2026-12-02): `Exercise.barWeight` (egen stångvikt i kg, damstång 15 eller trap bar 25, går före utrustningens stång i `barWeightFor`) och `Exercise.restSeconds` (egen vilotid, vilotimern startar med den i stället för enhetens snabbval). Båda sparas med `saveExerciseSettings` i `dataService.ts`, samma väg som `progression`: på övningen, alltså med i snapshoten och i gästläget; ett val som tas bort raderar fältet. Stångvikten väljs i plattkalkylatorn (tre knappar och fältet "Annan stångvikt i kg", 1 till 100; samma som utrustningens stång sparas inte), vilotiden under "Fler val" på övningskortet (1 till 5 min eller Standard). `validateSnapshot` kräver tal i båda.
+
+**Passöversikten** (sedan 2026-12-02): Slutför öppnar det sparade passet, `/history/:id?klart=1`, med kortet "Passet är sparat" överst: volymen mot förra gången samma program kördes (namnet, inte för Fritt pass), passets nya rekord (samma regel som PR-märket, första gången en övning körs är inget rekord), läget i kedjan och passets ungefärliga längd. Reglerna bor i `src/lib/sessionSummary.ts`. `Session.durationMinutes` är tiden från utkastets `startTime` till Slutför, sparad bara när passet är daterat i dag och tiden är 1 till 360 minuter. Utan `?klart=1` visas inget kort.
 
 `setEntries` är en lista, så olika vikt eller reps per set fungerar. `Legacy*`-typerna och `migrate*`-funktionerna i `src/models/` konverterar gammal seed-struktur och får inte tas bort så länge `seedData.ts` har den gamla formen.
 
@@ -70,7 +74,9 @@ D1 lagrar versionsnumrerade snapshots per **e-postadress** (Firebase-kontots bek
 
 - Varje anrop bär `Authorization: Bearer <Firebase ID-token>` (`getIdToken()` i `authService`, SDK:n förnyar den själv) och skrivning är vanlig JSON-POST. Workern svarar 401 på saknad eller ogiltig token och 403 på obekräftad adress.
 - Skrivning kräver senaste revision, så en gammal klient får 409 i stället för att skriva över nyare data.
-- Tak per konto: snapshot högst 2 MB, 20 sparade revisioner, 300 skrivningar per dag (snapshots och påminnelseinställningen i samma kvot, kontrollerad före kroppen läses; över taket skrivs inget, inte ens räknaren) och kropp på `PUT /api/reminders` högst 1 KB. 401, 403, 409, 413 och 429 loggas som `request_denied`.
+- Tak per konto: snapshot högst 2 MB, de 20 senaste revisionerna plus månadens första revision för de senaste 24 månaderna (högst 44 rader, månaden räknas i UTC), 300 skrivningar per dag (snapshots, återställningar, felrapporter och påminnelseinställningen i samma kvot, kontrollerad före kroppen läses; över taket skrivs inget, inte ens räknaren) och kropp på `PUT /api/reminders` högst 1 KB. 401, 403, 409, 413 och 429 loggas som `request_denied`.
+- **Tidigare versioner** (sedan 2026-12-02): `GET /api/revisions` listar kontots sparade revisioner (nummer, tid, antal pass, aldrig innehållet) och `POST /api/restore` skriver en vald revision som en ny, med samma revisionslås som en sparning (409) och 404 när revisionen är gallrad. Inget raderas, så en återställning går att ångra. Kortet "Tidigare versioner" i Inställningar (bara inloggad) hämtar listan först på tryck och läser in D1 efter återställningen (`restoreCloudVersion`).
+- **Felrapporter** (sedan 2026-12-02): `main.tsx` lyssnar på `error` och `unhandledrejection` och skickar felmeddelande (högst 500 tecken), rutt och byggversion (`VITE_BUILD`, commit i CI) till `POST /api/client-error`. Bara inloggad med moln, högst fem olika meddelanden per sidladdning, aldrig något ur passen, och ett fel i rapporten sväljs. Tabellen `client_errors` (migration 0004) håller de 50 senaste per konto. Läses med `wrangler d1 execute beefcake --remote --command "SELECT created_at, build, route, message FROM client_errors ORDER BY id DESC LIMIT 20"`.
 - Synkfel visas beständigt i appen och får inte sväljas av `autoBackup()`.
 - Export och import av JSON är endast manuell nödräddning i Inställningar. Filbackup används aldrig automatiskt.
 
@@ -107,7 +113,7 @@ En fast regel mot att stå still på samma vikt (sedan 2026-10-06), inte en prog
 
 ## Muskelgrupper
 
-`MUSCLE_GROUP_MAP` och `EQUIPMENT_MAP` i `dataService.ts` mappar övningsnamn till muskelgrupp respektive stång (`skivstång` 20 kg, `ez-stång` 10 kg, stångvikterna i `src/lib/plates.ts`). `backfillExerciseMeta()` körs i `syncSeed` och fyller på det som saknas, aldrig över ett satt värde. Övningar utan mappning visas som "Övrigt" i statistiken och får ingen plattrad i loggvyn. Både grupp och utrustning härleds ur namnet, de väljs aldrig av användaren vid loggning.
+`MUSCLE_GROUP_MAP` och `EQUIPMENT_MAP` i `dataService.ts` mappar övningsnamn till muskelgrupp respektive stång (`skivstång` 20 kg, `ez-stång` 10 kg, stångvikterna i `src/lib/plates.ts`). `backfillExerciseMeta()` körs i `syncSeed` och fyller på det som saknas, aldrig över ett satt värde. Övningar utan mappning visas som "Övrigt" i statistiken och får ingen plattrad i loggvyn. Både grupp och utrustning härleds ur namnet, de väljs aldrig av användaren vid loggning. Ett nytt namn som saknas i kartorna men är exakt en databasposts svenska eller engelska namn (en övning tillagd från `/ovningar`) får sedan 2026-12-02 grupp, stång och typ ur posten när övningen skapas (`metaFromDbExercise` i `src/lib/exerciseDb.ts`: primär muskel till appens grupper, skivstång och ez-stång, styrka med bara kroppen blir `bodyweight`, stretch får inget). Databasen laddas då i `getOrCreateExercise`; går den inte att ladda skapas övningen utan grupp som förut. Övningar som redan finns fylls inte på i efterhand.
 
 ## Övningsdatabasen
 
@@ -115,7 +121,7 @@ En fast regel mot att stå still på samma vikt (sedan 2026-10-06), inte en prog
 
 **Startprogram** (`src/data/starterPrograms.ts`) är tre nybörjarupplägg med källa som Program-sidan skapar som vanliga `Template`-poster med ett tryck: samma `createTemplate` som formuläret, övningar via `getOrCreateExercise` (som sedan 2026-09-13 sätter muskelgrupp och utrustning ur namnkartorna direkt). Progressionen står som text, Beefcake räknar inte ut vikter.
 
-Databasen är **inte** en del av datamodellen: `Exercise` får inget nytt fält. Egna övningar kopplas via `EXERCISE_DB_MAP` i `src/lib/exerciseDb.ts` (övningsnamn → databas-id, jämfört på gemener och trimmat, samma mönster som muskelgruppskartan). En övning med rad i kartan får miniatyr i programredigeraren och Teknik-kort på `/exercises/:id`; en utan får en länk som söker på namnet. Loggvyn visar inga bilder: gymmet är inte stället att titta på teknik (Patrik 2026-09-13). Namn och instruktioner är svenska ur `scripts/exerciseDbSv.json` (maskinöversatt 2026-09-15 med gemensam ordlista, handredigerbar, generatorn stoppar om ett id saknas eller stegantalet skiljer); originalnamnet ligger kvar som `nameEn` och sökningen matchar båda. Filtret Typ har "Allt utom stretch" (`NO_STRETCH`) och sparas per enhet i IndexedDB-storen `settings` (`exercise-db-category`), muskel och utrustning sparas inte. Muskel, utrustning, nivå och kategori har svenska etiketter i samma fil, och testet kräver att varje värde i datan har en etikett och att varje id i kartan finns.
+Databasen är **inte** en del av datamodellen: `Exercise` får inget nytt fält. Egna övningar kopplas via `EXERCISE_DB_MAP` i `src/lib/exerciseDb.ts` (övningsnamn → databas-id, jämfört på gemener och trimmat, samma mönster som muskelgruppskartan). En övning med rad i kartan får miniatyr i programredigeraren och Teknik-kort på `/exercises/:id`; en utan får en länk som söker på namnet. Teknik-kortet slår sedan 2026-12-02 också upp databasens eget namn (`resolveDbId`), programredigerarens miniatyr läser fortfarande bara kartan. Loggvyn visar inga bilder: gymmet är inte stället att titta på teknik (Patrik 2026-09-13). Namn och instruktioner är svenska ur `scripts/exerciseDbSv.json` (maskinöversatt 2026-09-15 med gemensam ordlista, handredigerbar, generatorn stoppar om ett id saknas eller stegantalet skiljer); originalnamnet ligger kvar som `nameEn` och sökningen matchar båda. Filtret Typ har "Allt utom stretch" (`NO_STRETCH`) och sparas per enhet i IndexedDB-storen `settings` (`exercise-db-category`), muskel och utrustning sparas inte. Muskel, utrustning, nivå och kategori har svenska etiketter i samma fil, och testet kräver att varje värde i datan har en etikett och att varje id i kartan finns.
 
 ## Arkitektur
 
@@ -140,6 +146,7 @@ src/lib/plates.ts         skivor per sida och stångvikt per utrustning
 src/lib/exerciseMetrics.ts Epley-1RM, grafens mått per genomförande, rekord per repsantal
 src/lib/warmup.ts         uppvärmningsset ur första arbetssetet
 src/lib/progression.ts    höjningsförslaget: platå, steg per utrustning, nästa vikt ur ett AMRAP-set
+src/lib/sessionSummary.ts passöversikten efter Slutför: förra gången, nya rekord, passets längd
 src/lib/exerciseDb.ts     övningsdatabasen: laddning, svenska etiketter, sökning, namnkarta egna övningar → databas-id
 src/data/exerciseDb.json  GENERERAD ur free-exercise-db, se scripts/generate-exercise-db.py
 src/assets/beefcake/      GENERERADE avatarer, se assets-source/ och scripts/
@@ -147,10 +154,10 @@ src/services/authService.ts   Firebase Auth från gstatic-CDN, ingen npm-beroend
 src/services/dataService.ts   alla läsningar, skrivningar och statistik
 src/services/timerService.ts  vilotimerns presets, notiser och start-event
 server/src/auth.ts          Firebase ID-token verifierad med jose mot Googles JWKS, kräver email_verified
-server/src/index.ts         snapshot-API med revisionslås, /api/reminders och cronen sendLazyReminders
+server/src/index.ts         snapshot-API med revisionslås och månadskopior, /api/revisions, /api/restore, /api/client-error, /api/reminders och cronen sendLazyReminders
 server/src/email.ts         latmask-brevet via Resend
 server/src/reminders.ts     lazyDays (regeln) och stockholmToday
-server/migrations/          D1-schema för versionsnumrerade snapshots och reminders
+server/migrations/          D1-schema: snapshots, reminders, write_quota, client_errors
 src/pages/                Home, LogSession, LogCardio (/cardio), Templates, History, SessionDetail, ExerciseDetail, ExerciseDatabase (/ovningar), Stats, Settings (export, import, kroppsvikt)
 ```
 
