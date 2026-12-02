@@ -242,6 +242,33 @@ export async function setReminderEnabled(enabled: boolean): Promise<void> {
   if (!response.ok) throw new Error(`Inställningen kunde inte sparas (${response.status}).`)
 }
 
+export interface CloudRevision { revision: number; createdAt: string; sessions: number }
+
+/** Sparade versioner på kontot, nyast först: de 20 senaste och månadens första två år bakåt. */
+export async function listCloudRevisions(): Promise<CloudRevision[]> {
+  const response = await fetch(`${apiUrl}/api/revisions`, { headers: await authHeaders() })
+  if (!response.ok) throw new Error(`Versionerna kunde inte läsas (${response.status}).`)
+  return ((await response.json()) as { revisions: CloudRevision[] }).revisions
+}
+
+/**
+ * Återställer en tidigare version: servern skriver den som en ny revision, inget raderas.
+ * Går i samma kö som sparningarna. Det lokala byts först när anroparen läser in D1 igen (syncSeed).
+ */
+export async function restoreCloudRevision(revision: number): Promise<void> {
+  const next = syncQueue.then(async () => {
+    const response = await fetch(`${apiUrl}/api/restore`, {
+      method: 'POST',
+      headers: { ...await authHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ revision, expectedRevision: await getKnownRevision() })
+    })
+    if (response.status === 409) throw new Error('En annan enhet har sparat sedan sidan laddades. Ladda om sidan och försök igen.')
+    if (!response.ok) throw new Error(`Versionen kunde inte återställas (${response.status}).`)
+  })
+  syncQueue = next.catch(() => undefined)
+  return next
+}
+
 const MAX_ERROR_REPORTS = 5
 const reportedErrors = new Set<string>()
 

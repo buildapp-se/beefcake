@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'preact/hooks'
-import { getAllTemplates, exportAllData, importAllData, exportSessionsCSV, clearAllData, getBodyWeights, saveBodyWeight, deleteBodyWeight, signOutAndClear } from '../services/dataService'
+import { getAllTemplates, exportAllData, importAllData, exportSessionsCSV, clearAllData, getBodyWeights, saveBodyWeight, deleteBodyWeight, signOutAndClear, restoreCloudVersion } from '../services/dataService'
 import { formatDateTime, formatDateWithWeekday, todayISO } from '../lib/date'
 import { formatWeight, parseDecimal } from '../lib/format'
 import { findLastBackupAt, saveBackupToFile } from '../services/backupService'
@@ -7,7 +7,7 @@ import { icon } from '../icons'
 import { Card } from '../components/Card'
 import { Button } from '../components/Button'
 import { useAuthUser, useIsGuest } from '../components/LoginGate'
-import { getReminderEnabled, setReminderEnabled } from '../services/cloudSyncService'
+import { getReminderEnabled, listCloudRevisions, setReminderEnabled, type CloudRevision } from '../services/cloudSyncService'
 import {
   DEFAULT_REST_TIMER_ALARM_DURATION,
   loadRestTimerAlarmDuration,
@@ -106,6 +106,10 @@ export function Settings() {
   const authUser = useAuthUser()
   // Latmask-mejlet: null tills servern svarat
   const [reminders, setReminders] = useState<boolean | null>(null)
+  // Tidigare versioner på kontot: hämtas först när användaren ber om dem
+  const [versions, setVersions] = useState<CloudRevision[] | null>(null)
+  const [versionsBusy, setVersionsBusy] = useState(false)
+  const [restoreTarget, setRestoreTarget] = useState<CloudRevision | null>(null)
   const [alarmDuration, setAlarmDuration] = useState<RestTimerAlarmDuration>(DEFAULT_REST_TIMER_ALARM_DURATION)
   const [alarmSeconds, setAlarmSeconds] = useState(String(DEFAULT_REST_TIMER_ALARM_DURATION))
   const [alarmSaving, setAlarmSaving] = useState(false)
@@ -117,6 +121,33 @@ export function Settings() {
       setError('Kunde inte läsa inställningen för mejl. Försök igen.')
     })
   }, [authUser])
+
+  async function loadVersions() {
+    setVersionsBusy(true)
+    try {
+      setVersions(await listCloudRevisions())
+    } catch (err) {
+      console.error('Fel vid läsning av versionerna:', err)
+      setError('Kunde inte läsa tidigare versioner. Försök igen.')
+    } finally {
+      setVersionsBusy(false)
+    }
+  }
+
+  async function handleRestoreVersion(target: CloudRevision) {
+    setVersionsBusy(true)
+    try {
+      await restoreCloudVersion(target.revision)
+      setRestoreTarget(null)
+      setToastMessage(`Versionen från ${formatDateTime(target.createdAt)} är återställd`)
+      await Promise.all([loadData(), loadVersions()])
+    } catch (err) {
+      console.error('Fel vid återställning:', err)
+      setError(err instanceof Error ? err.message : 'Kunde inte återställa versionen. Försök igen.')
+    } finally {
+      setVersionsBusy(false)
+    }
+  }
 
   async function handleReminders(enabled: boolean) {
     setReminders(enabled)
@@ -501,6 +532,36 @@ export function Settings() {
             <span>Mejla mig varje dag jag inte har tränat, från dag fyra. "Nu har du inte tränat på 4 dagar, din latmask."</span>
           </label>
           <Button variant="secondary" onClick={() => void signOutAndClear()}>Logga ut</Button>
+        </Card>
+      )}
+
+      {authUser && (
+        <Card title="Tidigare versioner">
+          <p class="mb text-muted">Kontot sparar de 20 senaste sparningarna och den första varje månad i två år. En återställning skrivs som en ny version, så inget raderas och du kan gå tillbaka igen.</p>
+          {versions === null ? (
+            <Button variant="secondary" onClick={() => void loadVersions()} disabled={versionsBusy}>{versionsBusy ? 'Hämtar…' : 'Visa tidigare versioner'}</Button>
+          ) : versions.length === 0 ? (
+            <p class="m-0 text-muted">Inga sparade versioner än.</p>
+          ) : (
+            <ul class="version-list" aria-label="Tidigare versioner">
+              {versions.map((v, i) => (
+                <li key={v.revision}>
+                  <span class="tabular-nums">{formatDateTime(v.createdAt)}</span>
+                  <span class="text-muted tabular-nums">{v.sessions.toLocaleString('sv-SE')} pass</span>
+                  {i === 0
+                    ? <span class="text-muted">Nuvarande</span>
+                    : restoreTarget?.revision === v.revision
+                      ? (
+                        <span class="version-confirm">
+                          <Button size="sm" onClick={() => void handleRestoreVersion(v)} disabled={versionsBusy}>{versionsBusy ? 'Återställer…' : 'Ja, återställ'}</Button>
+                          <Button size="sm" variant="secondary" onClick={() => setRestoreTarget(null)} disabled={versionsBusy}>Avbryt</Button>
+                        </span>
+                      )
+                      : <Button size="sm" variant="secondary" onClick={() => setRestoreTarget(v)} disabled={versionsBusy}>Återställ</Button>}
+                </li>
+              ))}
+            </ul>
+          )}
         </Card>
       )}
 

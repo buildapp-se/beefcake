@@ -34,6 +34,7 @@ class FakeD1 {
         first: async () => {
           const owner = String(args[0])
           if (sql.includes('SELECT revision, payload')) return latest(owner) ?? null
+          if (sql.includes('SELECT payload FROM snapshots')) return rows.find(r => r.owner === owner && r.revision === Number(args[1])) ?? null
           if (sql.includes('AS revision')) return { revision: latest(owner)?.revision ?? 0 }
           if (sql.includes('SELECT enabled FROM reminders')) return this.reminders.get(owner) ?? null
           if (sql.includes('INSERT INTO write_quota')) {
@@ -48,6 +49,10 @@ class FakeD1 {
           throw new Error(`FakeD1 kan inte: ${sql}`)
         },
         all: async () => {
+          if (sql.includes('json_array_length')) {
+            return { results: rows.filter(r => r.owner === String(args[0])).sort((a, b) => b.revision - a.revision)
+              .map(r => ({ revision: r.revision, createdAt: r.created_at, sessions: (JSON.parse(r.payload) as { sessions: unknown[] }).sessions.length })) }
+          }
           if (!sql.includes('FROM reminders WHERE enabled = 1')) throw new Error(`FakeD1 kan inte: ${sql}`)
           return { results: [...this.reminders].filter(([, r]) => r.enabled === 1).map(([owner, r]) => ({ owner, last_sent: r.last_sent })) }
         },
@@ -75,9 +80,16 @@ class FakeD1 {
             return { meta: { changes: r ? 1 : 0 } }
           }
           if (sql.includes('DELETE FROM snapshots')) {
-            const [owner, upTo] = args as [string, number]
+            const [owner, upTo, , months] = args as [string, number, string, number]
             const before = rows.length
-            for (let i = rows.length - 1; i >= 0; i--) if (rows[i].owner === owner && rows[i].revision <= upTo) rows.splice(i, 1)
+            // Månadens första revision behålls, för de senaste `months` månaderna
+            const firstOfMonth = new Map<string, number>()
+            for (const r of rows.filter(r => r.owner === owner)) {
+              const month = r.created_at.slice(0, 7)
+              firstOfMonth.set(month, Math.min(firstOfMonth.get(month) ?? Infinity, r.revision))
+            }
+            const keep = new Set([...firstOfMonth.values()].sort((a, b) => b - a).slice(0, months))
+            for (let i = rows.length - 1; i >= 0; i--) if (rows[i].owner === owner && rows[i].revision <= upTo && !keep.has(rows[i].revision)) rows.splice(i, 1)
             return { meta: { changes: before - rows.length } }
           }
           if (!sql.includes('INSERT INTO snapshots')) throw new Error(`FakeD1 kan inte: ${sql}`)
@@ -337,7 +349,8 @@ describe('tak per konto (OWASP 2026-09-16)', () => {
     }), env)
 
     for (let i = 0; i < 30; i++) expect((await post()).status).toBe(201)
-    expect(db.rows.filter(r => r.owner === owner)).toHaveLength(20)
+    // 20 senaste plus månadens första revision (månadskopian, 2026-12-02)
+    expect(db.rows.filter(r => r.owner === owner)).toHaveLength(21)
     expect(db.latestRevision(owner)).toBe(latest.revision + 30)
 
     db.quota.set(owner, { day: new Date().toISOString().slice(0, 10), count: 300 })
@@ -369,6 +382,67 @@ describe('tak per konto (OWASP 2026-09-16)', () => {
       expect(calls).toBe(2)
     } finally {
       vi.stubGlobal('fetch', apiFetch)
+    }
+  })
+})
+
+describe('månadskopior och återställning (2026-12-02)', () => {
+  const owner = 'local@beefcake.invalid'
+  const empty = { templates: [], exercises: [], sessions: [], exerciseHistory: [] }
+  const withSession = { ...empty, sessions: [{ id: 's1', date: '2027-01-01', templateId: 'custom', templateName: 'Januaripasset', exercises: [], createdAt: '2027-01-01T10:00:00.000Z' }] }
+  const call = (monthDb: FakeD1, path: string, body?: unknown) => worker.fetch(new Request(`${API}${path}`, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: { 'content-type': 'application/json', authorization: 'Bearer test-token' },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) })
+  }), { ...env, DB: monthDb } as unknown as typeof env)
+
+  it('behåller månadens första revision utöver de 20 senaste, listar dem och återställer som ny revision', async () => {
+    const monthDb = new FakeD1()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      for (const month of ['01', '02', '03']) {
+        vi.setSystemTime(new Date(`2027-${month}-10T12:00:00Z`))
+        for (let i = 0; i < 25; i++) {
+          const expectedRevision = monthDb.latestRevision(owner)
+          expect((await call(monthDb, '/api/snapshot', { expectedRevision, data: expectedRevision === 0 ? withSession : empty })).status).toBe(201)
+        }
+      }
+      // 56 till 75 är de 20 senaste; 1, 26 och 51 är månadernas första
+      const kept = monthDb.rows.map(r => r.revision).sort((a, b) => a - b)
+      expect(kept).toEqual([1, 26, 51, ...Array.from({ length: 20 }, (_, i) => 56 + i)])
+
+      const list = await (await call(monthDb, '/api/revisions')).json() as { revisions: { revision: number; createdAt: string; sessions: number }[] }
+      expect(list.revisions.map(r => r.revision)).toEqual([...kept].reverse())
+      expect(list.revisions.at(-1)).toMatchObject({ revision: 1, sessions: 1 })
+      expect(list.revisions[0]).toMatchObject({ revision: 75, sessions: 0 })
+      expect(list.revisions.at(-1)?.createdAt.startsWith('2027-01-10')).toBe(true)
+
+      // Återställning: januari skrivs som revision 76, inget raderas
+      expect((await call(monthDb, '/api/restore', { revision: 1, expectedRevision: 74 })).status).toBe(409)
+      expect((await call(monthDb, '/api/restore', { revision: 2, expectedRevision: 75 })).status).toBe(404)
+      expect((await call(monthDb, '/api/restore', { revision: 'x', expectedRevision: 75 })).status).toBe(400)
+      const restored = await call(monthDb, '/api/restore', { revision: 1, expectedRevision: 75 })
+      expect(restored.status).toBe(201)
+      expect(await restored.json()).toMatchObject({ revision: 76 })
+      expect(monthDb.latestSessionIds(owner)).toEqual(['s1'])
+      expect(monthDb.rows.some(r => r.revision === 1)).toBe(true)
+      expect(monthDb.rows.some(r => r.revision === 75)).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('högst 24 månadskopior: den äldsta månaden faller bort när den 25:e kommer utanför de senaste 20', async () => {
+    const monthDb = new FakeD1()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      for (let m = 0; m < 26; m++) {
+        vi.setSystemTime(new Date(Date.UTC(2027, m, 10, 12)))
+        expect((await call(monthDb, '/api/snapshot', { expectedRevision: m, data: empty })).status).toBe(201)
+      }
+      expect(monthDb.rows.map(r => r.revision).sort((a, b) => a - b)).toEqual(Array.from({ length: 24 }, (_, i) => 3 + i))
+    } finally {
+      vi.useRealTimers()
     }
   })
 })

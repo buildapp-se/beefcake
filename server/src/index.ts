@@ -17,6 +17,9 @@ interface SnapshotRow {
 // 568 KB efter 25 revisioner, så 2 MB ger utrymme utan att ett konto kan fylla lagret.
 const MAX_PAYLOAD_BYTES = 2_000_000
 const KEEP_REVISIONS = 20
+// Utöver de senaste: första revisionen varje månad, så ett fel som upptäcks sent går att backa
+// längre än 20 sparningar. Lagret per konto är högst (KEEP_REVISIONS + KEEP_MONTHLY) × MAX_PAYLOAD_BYTES.
+const KEEP_MONTHLY = 24
 const MAX_WRITES_PER_DAY = 300
 // Felrapporter från klienten: de senaste per konto, korta fält. Delar dagskvoten med sparningarna.
 const KEEP_CLIENT_ERRORS = 50
@@ -51,6 +54,12 @@ export default {
       }
       if (url.pathname === '/api/reminders' && request.method === 'PUT') {
         return await writeReminderSetting(request, env.DB, user.email, headers)
+      }
+      if (url.pathname === '/api/revisions' && request.method === 'GET') {
+        return await listRevisions(env.DB, user.email, headers)
+      }
+      if (url.pathname === '/api/restore' && request.method === 'POST') {
+        return await restoreRevision(request, env.DB, user.email, headers)
       }
       if (url.pathname === '/api/client-error' && request.method === 'POST') {
         return await writeClientError(request, env.DB, user.email, headers)
@@ -197,7 +206,43 @@ async function writeSnapshot(request: Request, db: D1Database, owner: string, he
     throw new ApiError(413, 'payload_too_large', 'Snapshoten är för stor.')
   }
 
-  const expectedRevision = body.expectedRevision
+  return json(await insertRevision(db, owner, body.expectedRevision, payload, createdAt), 201, headers)
+}
+
+/** Sparade revisioner för "Tidigare versioner" i Inställningar, nyast först, utan innehållet. */
+async function listRevisions(db: D1Database, owner: string, headers: Headers): Promise<Response> {
+  const { results } = await db.prepare(
+    `SELECT revision, created_at AS createdAt, json_array_length(payload, '$.sessions') AS sessions
+     FROM snapshots WHERE owner = ? ORDER BY revision DESC`
+  ).bind(owner).all<{ revision: number; createdAt: string; sessions: number }>()
+  return json({ revisions: results }, 200, headers)
+}
+
+/**
+ * Återställer en tidigare revision genom att skriva den som en ny: inget raderas, och versionen
+ * man lämnade ligger kvar i listan. Samma revisionslås och dagskvot som en vanlig sparning.
+ */
+async function restoreRevision(request: Request, db: D1Database, owner: string, headers: Headers): Promise<Response> {
+  const createdAt = new Date().toISOString()
+  await enforceDailyWriteQuota(db, owner, createdAt.slice(0, 10))
+  const raw = await readLimitedBody(request, 1_024)
+  let body: unknown
+  try {
+    body = JSON.parse(raw)
+  } catch {
+    throw new ApiError(400, 'invalid_body', 'Fel format.')
+  }
+  if (!isRecord(body) || typeof body.revision !== 'number' || typeof body.expectedRevision !== 'number') {
+    throw new ApiError(400, 'invalid_body', 'Fel format.')
+  }
+  const row = await db.prepare('SELECT payload FROM snapshots WHERE owner = ? AND revision = ?')
+    .bind(owner, body.revision).first<{ payload: string }>()
+  if (!row) throw new ApiError(404, 'revision_not_found', 'Versionen finns inte kvar.')
+  return json(await insertRevision(db, owner, body.expectedRevision, row.payload, createdAt), 201, headers)
+}
+
+/** Skriver nästa revision om klienten känner till den senaste (annars 409) och gallrar de gamla. */
+async function insertRevision(db: D1Database, owner: string, expectedRevision: number, payload: string, createdAt: string): Promise<{ revision: number; updatedAt: string }> {
   const result = await db.prepare(
     `INSERT INTO snapshots (owner, revision, payload, created_at)
      SELECT ?, ?, ?, ?
@@ -211,11 +256,16 @@ async function writeSnapshot(request: Request, db: D1Database, owner: string, he
     throw new ApiError(409, 'revision_conflict', `Servern har revision ${current?.revision ?? 0}. Läs in den först.`)
   }
 
-  // Bara de senaste revisionerna sparas: lagret per konto är då högst KEEP_REVISIONS × MAX_PAYLOAD_BYTES.
-  await db.prepare('DELETE FROM snapshots WHERE owner = ? AND revision <= ?')
-    .bind(owner, expectedRevision + 1 - KEEP_REVISIONS).run()
+  // De senaste revisionerna sparas, plus månadens första för de senaste KEEP_MONTHLY månaderna.
+  // Månadens första är alltid månadens lägsta revision, så den som en gång behållits ligger kvar.
+  // ponytail: månaden räknas i UTC (created_at), en sparning strax efter midnatt den 1:a kan höra till förra månaden.
+  await db.prepare(
+    `DELETE FROM snapshots WHERE owner = ? AND revision <= ? AND revision NOT IN (
+       SELECT MIN(revision) FROM snapshots WHERE owner = ? GROUP BY substr(created_at, 1, 7) ORDER BY MIN(revision) DESC LIMIT ?
+     )`
+  ).bind(owner, expectedRevision + 1 - KEEP_REVISIONS, owner, KEEP_MONTHLY).run()
 
-  return json({ revision: expectedRevision + 1, updatedAt: createdAt }, 201, headers)
+  return { revision: expectedRevision + 1, updatedAt: createdAt }
 }
 
 /**

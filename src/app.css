@@ -1462,6 +1462,12 @@ body:has(.exercise-row-dragging) { -webkit-user-select: none; user-select: none;
 /* Passöversikten efter Slutför: kedjans rader har radbrytning i texten (beefcakeStatusText) */
 .session-summary-chain { white-space: pre-line; }
 .session-summary-records { padding-left: 1.2em; }
+/* Tidigare versioner i Inställningar: datum, antal pass och knapp på en rad, knappen på egen rad när det är trångt */
+.version-list { list-style: none; margin: 0; padding: 0; }
+.version-list li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--border); min-height: var(--touch-target); }
+.version-list li > :first-child { flex: 1 1 11rem; }
+.version-confirm { display: flex; gap: var(--space-2); }
+.version-list .btn { min-height: var(--touch-target); }
 .plate-lines { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .plate-line {
   min-height: 32px; padding: var(--space-1) var(--space-2); border: 0; border-radius: var(--radius-sm);

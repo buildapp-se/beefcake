@@ -16,7 +16,7 @@ import type {
   BodyWeight
 } from '../models'
 import type { SnapshotData } from '../lib/snapshot'
-import { CLOUD_SETTING_KEYS, isCloudSyncConfigured, loadSnapshotFromCloud, syncSnapshot } from './cloudSyncService'
+import { CLOUD_SETTING_KEYS, isCloudSyncConfigured, loadSnapshotFromCloud, restoreCloudRevision, syncSnapshot } from './cloudSyncService'
 import { signOutUser } from './authService'
 import { parseImportData } from '../lib/importValidation'
 import { setVolume, setsVolume } from '../lib/volume'
@@ -646,6 +646,15 @@ async function replaceDataInLocal(data: SnapshotData): Promise<void> {
 
 function exerciseKey(name: string): string {
   return name.trim().toLowerCase()
+}
+
+/**
+ * Återställer en tidigare version från kontot ("Tidigare versioner" i Inställningar): servern
+ * skriver den som en ny revision och enheten läser in den. Inget raderas på servern.
+ */
+export async function restoreCloudVersion(revision: number): Promise<void> {
+  await restoreCloudRevision(revision)
+  await loadSnapshotFromCloud(async () => JSON.parse(await exportAllData()) as SnapshotData, replaceDataInLocal)
 }
 
 function sessionKey(date: string, templateName: string): string {
