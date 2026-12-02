@@ -1459,6 +1459,9 @@ body:has(.exercise-row-dragging) { -webkit-user-select: none; user-select: none;
 /* Plattor per sida, en rad per vikt. Knapp: trycket öppnar kalkylatorn för att byta stång. */
 /* Egen stångvikt i plattkalkylatorn: samma höjd som knapparna bredvid, 16 px text så iOS inte zoomar */
 .plate-calc-own-bar { width: 7rem; min-height: var(--touch-target); padding: 0 8px; font-size: 1rem; border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface); color: var(--text); font-variant-numeric: tabular-nums; }
+/* Passöversikten efter Slutför: kedjans rader har radbrytning i texten (beefcakeStatusText) */
+.session-summary-chain { white-space: pre-line; }
+.session-summary-records { padding-left: 1.2em; }
 .plate-lines { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .plate-line {
   min-height: 32px; padding: var(--space-1) var(--space-2); border: 0; border-radius: var(--radius-sm);

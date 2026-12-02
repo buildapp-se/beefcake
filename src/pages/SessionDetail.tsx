@@ -4,6 +4,8 @@ import {
   getSession, 
   getAllExercises, 
   getAllTemplates,
+  getAllSessions,
+  getExerciseHistory,
   updateSession, 
   deleteSession,
   getOrCreateExercise,
@@ -15,6 +17,9 @@ import { formatDateCompact, formatDateShort } from '../lib/date'
 import { formatSets, formatWeight, parseDecimal, restoreIfEmpty } from '../lib/format'
 import { setsVolume, exercisesVolume } from '../lib/volume'
 import { cardioSummary } from '../lib/cardio'
+import { formatDuration, previousSameProgram, sessionRecords, volumeChange, type SessionRecord } from '../lib/sessionSummary'
+import { beefcakeStatusText, streakFromSessions } from '../lib/streak'
+import { todayISO } from '../lib/date'
 import { Card } from '../components/Card'
 import { Button } from '../components/Button'
 import { EmptyState } from '../components/EmptyState'
@@ -94,6 +99,8 @@ export function SessionDetail() {
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Översikten direkt efter Slutför (?klart=1): förra gången med samma program, nya rekord och kedjan
+  const [summary, setSummary] = useState<{ previous: Session | null; records: SessionRecord[]; chain: string } | null>(null)
   const [editing, setEditing] = useState(false)
   const [allExercises, setAllExercises] = useState<Exercise[]>([])
   const [allTemplates, setAllTemplates] = useState<Template[]>([])
@@ -148,6 +155,19 @@ export function SessionDetail() {
             notes: e.notes
           }))
           setFormExercises(formEx)
+          if (!sess.cardio && new URLSearchParams(window.location.search).has('klart')) {
+            const [sessions, histories] = await Promise.all([
+              getAllSessions(),
+              Promise.all(sess.exercises.map(e => getExerciseHistory(e.exerciseId)))
+            ])
+            const streak = streakFromSessions(sessions, todayISO())
+            setSummary({
+              previous: previousSameProgram(sess, sessions),
+              records: sessionRecords(sess, histories.flat().filter(h => h.sessionId !== sess.id)),
+              // Kedjans rader utan nivånamnet; en bruten kedja (pass loggat långt bak) säger inget här
+              chain: streak.level > 1 ? beefcakeStatusText(streak, todayISO()).split('\n').slice(1).join('\n') : ''
+            })
+          }
         }
       } catch (err) {
         console.error('Failed to load session:', err)
@@ -503,6 +523,32 @@ export function SessionDetail() {
       <div>
         <Button href="/history" variant="secondary" size="sm">‹ Historik</Button>
         <h1 class="page-title">Passdetaljer</h1>
+
+        {summary && (() => {
+          const change = summary.previous ? volumeChange(session, summary.previous) : 0
+          return (
+            <Card title="Passet är sparat" class="session-summary">
+              <p class="volume-hero m-0">{calculateTotalVolume(session.exercises).toLocaleString('sv-SE')} kg</p>
+              <p class="m-0">
+                {summary.previous
+                  ? `${change === 0 ? 'Samma volym som' : `${Math.abs(change).toLocaleString('sv-SE')} kg ${change > 0 ? 'mer' : 'mindre'} än`} förra ${session.templateName} (${formatDateShort(summary.previous.date)}).`
+                  : session.templateId === 'custom' ? 'Fritt pass, inget program att jämföra med.' : `Första gången du kör ${session.templateName}.`}
+              </p>
+              {session.durationMinutes !== undefined && <p class="m-0 text-muted">Passet tog ungefär {formatDuration(session.durationMinutes)}.</p>}
+              {summary.records.length > 0 && (
+                <>
+                  <h3 class="mt mb-1">{summary.records.length === 1 ? 'Nytt rekord' : `${summary.records.length} nya rekord`}</h3>
+                  <ul class="session-summary-records m-0">
+                    {summary.records.map(r => (
+                      <li key={r.exerciseId}><Link href={`/exercises/${r.exerciseId}`} class="exercise-link">{r.exerciseName}</Link>: <strong class="tabular-nums">{formatWeight(r.weight)} kg × {r.reps}</strong></li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {summary.chain && <p class="m-0 mt text-muted session-summary-chain">{summary.chain}</p>}
+            </Card>
+          )
+        })()}
 
         <Card>
           <div class="flex justify-between items-center mb session-detail-head">

@@ -29,6 +29,7 @@ import { epley1RM } from '../lib/exerciseMetrics'
 import { warmupSets } from '../lib/warmup'
 import { calibrationTarget, isPlateau, nextStep, plateauCheckedKey, plateauLength, reachedTarget, shouldRunPlateauCheck, stepFor, topSet, workSets } from '../lib/progression'
 import { setsVolume } from '../lib/volume'
+import { durationMinutes } from '../lib/sessionSummary'
 import { getDB, todayISO, nowISO } from '../models'
 import { icon } from '../icons'
 import { useLocation } from 'wouter'
@@ -815,7 +816,7 @@ export function LogSession() {
         })
       )
 
-      await createSession(date, selectedTemplateId || 'custom', templateTitle, validExercises)
+      const session = await createSession(date, selectedTemplateId || 'custom', templateTitle, validExercises, durationMinutes(startTime, Date.now(), date, todayISO()))
       // Gästen påminns efter varje pass: passen finns bara på enheten tills ett konto skapas
       if (guest) announceGuestSave()
       ownDraftRef.current = null
@@ -823,10 +824,8 @@ export function LogSession() {
       setExercises([])
       await clearActiveWorkout()
       triggerHaptic([60, 40, 100])
-      setTimeout(() => {
-        setSaved(false)
-        navigate('/history')
-      }, 1200)
+      // Rakt till det sparade passet: översikten överst visar volymen mot förra gången, rekord och kedjan
+      navigate(`/history/${session.id}?klart=1`)
     } catch (err) {
       console.error('Kunde inte spara pass:', err)
       setError('Kunde inte spara pass')

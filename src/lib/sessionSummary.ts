@@ -1,0 +1,68 @@
+/**
+ * Passöversikten direkt efter Slutför (sedan 2026-12-02): jämförelsen mot förra gången
+ * samma program kördes, passets nya rekord och längden. Enda stället för de reglerna.
+ */
+import { epley1RM } from './exerciseMetrics'
+import { exercisesVolume } from './volume'
+
+interface SummarySet { sets?: number; reps: number; weight: number }
+interface SummaryExercise { exerciseId: string; exerciseName: string; setEntries: SummarySet[] }
+interface SummarySession { id: string; date: string; templateId: string; templateName: string; createdAt: string; exercises: SummaryExercise[]; cardio?: unknown }
+
+/** Senaste passet med samma program före det här. Fritt pass har inget program att jämföra med. */
+export function previousSameProgram<T extends SummarySession>(session: SummarySession, sessions: readonly T[]): T | null {
+  if (session.templateId === 'custom') return null
+  const name = session.templateName.trim().toLowerCase()
+  const earlier = sessions.filter(s => s.id !== session.id && !s.cardio && s.templateName.trim().toLowerCase() === name
+    && (s.date < session.date || (s.date === session.date && s.createdAt < session.createdAt)))
+  earlier.sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
+  return earlier[0] ?? null
+}
+
+/** Volymen mot förra gången: skillnaden i kg, positiv när dagens pass är större. */
+export function volumeChange(session: SummarySession, previous: SummarySession): number {
+  return exercisesVolume(session.exercises) - exercisesVolume(previous.exercises)
+}
+
+export interface SessionRecord { exerciseId: string; exerciseName: string; weight: number; reps: number }
+
+/**
+ * Övningar där passet slår allt tidigare: tyngre set eller bättre e1RM, samma regel som PR-märket
+ * i loggvyn. Första gången en övning körs är inget rekord, det finns inget att slå.
+ * `earlier` är övningarnas historik från andra pass.
+ */
+export function sessionRecords(session: SummarySession, earlier: readonly { exerciseId: string; setEntries: SummarySet[] }[]): SessionRecord[] {
+  const records: SessionRecord[] = []
+  for (const ex of session.exercises) {
+    const before = earlier.filter(h => h.exerciseId === ex.exerciseId).flatMap(h => h.setEntries)
+    if (before.length === 0) continue
+    const maxWeight = Math.max(...before.map(s => s.weight))
+    const maxE1RM = Math.max(...before.map(s => epley1RM(s.weight, s.reps) ?? 0))
+    // Bästa rekordsetet: tyngst, sedan flest reps
+    const best = ex.setEntries
+      .filter(s => s.weight > 0 && (s.weight > maxWeight || (epley1RM(s.weight, s.reps) ?? 0) > maxE1RM))
+      .sort((a, b) => b.weight - a.weight || b.reps - a.reps)[0]
+    if (best) records.push({ exerciseId: ex.exerciseId, exerciseName: ex.exerciseName, weight: best.weight, reps: best.reps })
+  }
+  return records
+}
+
+const MAX_DURATION_MINUTES = 360
+
+/**
+ * Passets ungefärliga längd i hela minuter, från utkastets starttid till Slutför. undefined när
+ * tiden inte säger något: ett pass som loggas i efterhand på ett annat datum, ett utkast som legat
+ * över natten (över sex timmar) eller en trasig starttid.
+ */
+export function durationMinutes(startTime: string, endMs: number, sessionDate: string, today: string): number | undefined {
+  if (sessionDate !== today) return undefined
+  const minutes = Math.round((endMs - Date.parse(startTime)) / 60_000)
+  return minutes >= 1 && minutes <= MAX_DURATION_MINUTES ? minutes : undefined
+}
+
+/** "52 min" eller "1 h 5 min". */
+export function formatDuration(minutes: number): string {
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  return h === 0 ? `${m} min` : m === 0 ? `${h} h` : `${h} h ${m} min`
+}

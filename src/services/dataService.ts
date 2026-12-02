@@ -256,7 +256,8 @@ export async function createSession(
   date: string,
   templateId: string,
   templateName: string,
-  exercises: Omit<SessionExercise, 'order'>[]
+  exercises: Omit<SessionExercise, 'order'>[],
+  durationMinutes?: number
 ): Promise<Session> {
   const db = await getDB()
   const session: Session = {
@@ -265,7 +266,8 @@ export async function createSession(
     templateId,
     templateName,
     exercises: exercises.map((e, i) => ({ ...e, order: i })),
-    createdAt: nowISO()
+    createdAt: nowISO(),
+    ...(durationMinutes !== undefined ? { durationMinutes } : {})
   }
 
   const history: ExerciseHistory[] = exercises.map(e => {

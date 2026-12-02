@@ -69,6 +69,8 @@ export interface Session {
   createdAt: string
   /** Cardiopass (promenad, löpning, annat): templateName är aktiviteten, exercises är tom. Sedan 2026-10-22. */
   cardio?: CardioEntry
+  /** Passets ungefärliga längd i minuter, från utkastets starttid till Slutför, se src/lib/sessionSummary.ts. Saknas före 2026-12-02 och för pass loggade i efterhand. */
+  durationMinutes?: number
 }
 
 export interface CardioEntry {
