@@ -3,8 +3,9 @@ import { formatWeight } from './format'
 /** Skivor per sida, tyngst först. Färgerna bor i PlateCalculator, det här är bara vikterna. */
 export const PLATE_WEIGHTS = [25, 20, 15, 10, 5, 2.5, 1.25] as const
 
-/** Stångvikt per utrustning. Utan känd stång finns inga plattor att räkna. */
-export function barWeightFor(equipment: string | undefined): number | null {
+/** Stångvikt per utrustning, övningens egen stång (Exercise.barWeight) går före. Utan känd stång finns inga plattor att räkna. */
+export function barWeightFor(equipment: string | undefined, own?: number): number | null {
+  if (own !== undefined) return own
   if (equipment === 'skivstång') return 20
   if (equipment === 'ez-stång') return 10
   return null

@@ -41,6 +41,12 @@ describe('formatPlatesPerSide', () => {
 })
 
 describe('barWeightFor', () => {
+  it('övningens egen stång går före utrustningens, också utan känd utrustning', () => {
+    expect(barWeightFor('skivstång', 15)).toBe(15)
+    expect(barWeightFor(undefined, 25)).toBe(25)
+    expect(formatPlatesPerSide(60, barWeightFor('skivstång', 15)!)).toBe('20 + 2,5 per sida')
+  })
+
   it('skivstång 20, ez-stång 10, annat ingen stång', () => {
     expect(barWeightFor('skivstång')).toBe(20)
     expect(barWeightFor('ez-stång')).toBe(10)

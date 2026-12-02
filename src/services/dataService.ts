@@ -221,6 +221,25 @@ export async function saveExerciseProgression(id: string, progression: ExerciseP
   await syncCloudData()
 }
 
+/** Egna val per övning. Ett fält som är undefined tas bort. Synkas, samma väg som progression. */
+export type ExerciseSettings = Partial<Pick<Exercise, 'barWeight'>>
+
+export async function saveExerciseSettings(id: string, settings: ExerciseSettings): Promise<void> {
+  const db = await getDB()
+  const existing = await db.get('exercises', id)
+  if (!existing) throw new Error(`Exercise ${id} not found`)
+  await db.put('exercises', applyExerciseSettings(existing, settings))
+  await syncCloudData()
+}
+
+export function applyExerciseSettings(exercise: Exercise, settings: ExerciseSettings): Exercise {
+  const updated: Exercise = { ...exercise, ...settings }
+  for (const key of Object.keys(settings) as (keyof ExerciseSettings)[]) {
+    if (settings[key] === undefined) delete updated[key]
+  }
+  return updated
+}
+
 // Session Service
 export async function getAllSessions(): Promise<Session[]> {
   const db = await getDB()

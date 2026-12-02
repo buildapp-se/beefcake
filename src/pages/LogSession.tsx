@@ -15,6 +15,9 @@ import {
   getExerciseRecords,
   getExerciseHistory,
   saveExerciseProgression,
+  saveExerciseSettings,
+  applyExerciseSettings,
+  type ExerciseSettings,
   updateTemplate
 } from '../services/dataService'
 import { setCompletedInSuperset, supersetGroup, unlinkAt } from '../lib/superset'
@@ -375,6 +378,13 @@ export function LogSession() {
     }))
     // Synkfel visas av synkbannern; valet ligger redan lokalt
     saveExerciseProgression(exerciseId, progression).catch(err => console.error('Kunde inte spara höjningsförslaget:', err))
+  }
+
+  // Egna val per övning (stångvikt med flera). En övning som inte finns i katalogen än har inget att spara på.
+  function setExerciseSettings(exerciseId: string, settings: ExerciseSettings) {
+    if (!allExercises.some(e => e.id === exerciseId)) return
+    setAllExercises(prev => prev.map(e => e.id === exerciseId ? applyExerciseSettings(e, settings) : e))
+    saveExerciseSettings(exerciseId, settings).catch(err => console.error('Kunde inte spara övningens val:', err))
   }
 
   function handlePlateauChoice(choice: PlateauChoice, heldIds: string[]) {
@@ -977,7 +987,7 @@ export function LogSession() {
                 const prev = previousPerformances[ex.exerciseId]
                 const prevSets = previousWorkSets(ex.exerciseId)
                 const exerciseMeta = allExercises.find(e => e.id === ex.exerciseId)
-                const barWeight = barWeightFor(exerciseMeta?.equipment)
+                const barWeight = barWeightFor(exerciseMeta?.equipment, exerciseMeta?.barWeight)
                 const prevTop = previousTop(ex.exerciseId)
                 const bodyweight = exerciseMeta?.kind === 'bodyweight'
                 const suggestion = exerciseMeta?.progression?.next
@@ -1036,6 +1046,8 @@ export function LogSession() {
                     </div>
                     {exerciseMenuOpen === exIdx && <div class="exercise-options">
                       <button type="button" onClick={() => { setNotesOpen(exIdx); setExerciseMenuOpen(null) }}>Anteckning</button>
+                      {/* Vägen till plattkalkylatorn för en övning utan känd stång (trap bar): där väljs övningens egen stångvikt */}
+                      {exerciseMeta && ex.setEntries.length > 0 && <button type="button" onClick={() => { openPlateCalculator(ex.setEntries[0].weight, barWeight ?? 20, exIdx, 0); setExerciseMenuOpen(null) }}>Stångvikt</button>}
                       {exIdx > 0 && <button type="button" onClick={() => { moveExercise(exIdx, exIdx - 1); setExerciseMenuOpen(null) }}>Flytta upp</button>}
                       {exIdx < exercises.length - 1 && <button type="button" onClick={() => { moveExercise(exIdx, exIdx + 1); setExerciseMenuOpen(null) }}>Flytta ned</button>}
                       <button type="button" class="text-danger" onClick={() => { removeExercise(exIdx); setExerciseMenuOpen(null) }}>Ta bort övning</button>
@@ -1439,6 +1451,11 @@ export function LogSession() {
             initialBarWeight={plateCalcModal.barWeight}
             onClose={() => setPlateCalcModal(prev => ({ ...prev, isOpen: false }))}
             onApplyWeight={applyPlateCalculatorWeight}
+            onBarWeightChange={kg => {
+              const meta = allExercises.find(e => e.id === exercises[plateCalcModal.exIdx]?.exerciseId)
+              // Samma som utrustningens stång är inget eget val: fältet tas bort
+              if (meta) setExerciseSettings(meta.id, { barWeight: kg === barWeightFor(meta.equipment) ? undefined : kg })
+            }}
           />
         )}
       </div>

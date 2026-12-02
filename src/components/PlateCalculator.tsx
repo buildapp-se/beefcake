@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks'
 import { icon } from '../icons'
 import { Button } from './Button'
 import { calculatePlates } from '../lib/plates'
-import { formatWeight } from '../lib/format'
+import { formatWeight, parseDecimal } from '../lib/format'
 
 // Skivornas färger följer IPF-standarden, en fysisk egenskap, inte ett tema. Därför hex här och inte tokens.
 const PLATE_COLORS: Record<number, { color: string; textColor: string }> = {
@@ -20,16 +20,25 @@ export function PlateCalculatorModal({
   onClose,
   initialWeight = 60,
   initialBarWeight = 20,
-  onApplyWeight
+  onApplyWeight,
+  onBarWeightChange
 }: {
   isOpen: boolean
   onClose: () => void
   initialWeight?: number
   initialBarWeight?: number
   onApplyWeight?: (weight: number) => void
+  /** Vald stång sparas på övningen, så plattraden i loggvyn räknar med den */
+  onBarWeightChange?: (barWeight: number) => void
 }) {
   const [targetWeight, setTargetWeight] = useState(initialWeight)
-  const [barWeight, setBarWeight] = useState(initialBarWeight)
+  const [barWeight, setBarWeightState] = useState(initialBarWeight)
+  const [ownBar, setOwnBar] = useState([20, 15, 10].includes(initialBarWeight) ? '' : formatWeight(initialBarWeight))
+
+  function setBarWeight(kg: number) {
+    setBarWeightState(kg)
+    onBarWeightChange?.(kg)
+  }
 
   if (!isOpen) return null
 
@@ -74,29 +83,44 @@ export function PlateCalculatorModal({
         </div>
 
         <div class="plate-calc-bar-selection mb">
-          <span class="text-xs text-muted">Stångvikt:</span>
-          <div class="flex gap-sm mt-1">
+          <span class="text-xs text-muted">Stångvikt{onBarWeightChange ? ' (sparas för övningen)' : ''}:</span>
+          <div class="flex gap-sm mt-1 flex-wrap">
             <button
               type="button"
               class={`btn btn-sm ${barWeight === 20 ? 'btn-primary' : 'btn-secondary'}`}
-              onClick={() => setBarWeight(20)}
+              onClick={() => { setOwnBar(''); setBarWeight(20) }}
             >
               20 kg (Olympisk)
             </button>
             <button
               type="button"
               class={`btn btn-sm ${barWeight === 15 ? 'btn-primary' : 'btn-secondary'}`}
-              onClick={() => setBarWeight(15)}
+              onClick={() => { setOwnBar(''); setBarWeight(15) }}
             >
               15 kg (Dam/Teknik)
             </button>
             <button
               type="button"
               class={`btn btn-sm ${barWeight === 10 ? 'btn-primary' : 'btn-secondary'}`}
-              onClick={() => setBarWeight(10)}
+              onClick={() => { setOwnBar(''); setBarWeight(10) }}
             >
               10 kg (EZ-stång)
             </button>
+            {/* Trap bar, säkerhetsstång eller annan: 1 till 100 kg, annat sparas inte */}
+            <input
+              type="text"
+              inputMode="decimal"
+              class="plate-calc-own-bar"
+              aria-label="Annan stångvikt i kg"
+              placeholder="Annan, kg"
+              value={ownBar}
+              onInput={e => {
+                const text = (e.target as HTMLInputElement).value
+                setOwnBar(text)
+                const kg = parseDecimal(text)
+                if (kg !== null && kg >= 1 && kg <= 100) setBarWeight(kg)
+              }}
+            />
           </div>
         </div>
 
@@ -106,7 +130,7 @@ export function PlateCalculatorModal({
             <div class="barbell-collar"></div>
             <div class="plates-stack">
               {platesPerSide.length === 0 ? (
-                <span class="text-sm text-muted">Bara stången ({barWeight} kg)</span>
+                <span class="text-sm text-muted">Bara stången ({formatWeight(barWeight)} kg)</span>
               ) : (
                 platesPerSide.flatMap((item, itemIdx) =>
                   Array.from({ length: item.count }).map((_, cIdx) => (

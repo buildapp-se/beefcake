@@ -10,6 +10,8 @@ export interface Exercise {
   equipment?: string
   /** Höjningsförslaget mot platå, se src/lib/progression.ts. Följer med kontot i snapshoten. Sedan 2026-10-06. */
   progression?: ExerciseProgression
+  /** Egen stångvikt i kg (damstång 15, trap bar 25), går före utrustningens stång i src/lib/plates.ts. Sedan 2026-12-02. */
+  barWeight?: number
   createdAt: string
 }
 
