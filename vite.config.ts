@@ -4,6 +4,8 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
   base: '/beefcake/',
+  // Byggversionen i felrapporterna (reportClientError): commit i CI, 'dev' lokalt
+  define: { 'import.meta.env.VITE_BUILD': JSON.stringify((process.env.GITHUB_SHA ?? 'dev').slice(0, 7)) },
   plugins: [
     preact(),
     VitePWA({

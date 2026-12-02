@@ -24,6 +24,7 @@ class FakeD1 {
   rows: Row[] = []
   reminders = new Map<string, { enabled: number; last_sent: string | null }>()
   quota = new Map<string, { day: string; count: number }>()
+  clientErrors: { id: number; owner: string; message: string; route: string; build: string }[] = []
 
   prepare(sql: string) {
     const rows = this.rows
@@ -51,6 +52,17 @@ class FakeD1 {
           return { results: [...this.reminders].filter(([, r]) => r.enabled === 1).map(([owner, r]) => ({ owner, last_sent: r.last_sent })) }
         },
         run: async () => {
+          if (sql.includes('INSERT INTO client_errors')) {
+            const [owner, , message, route, build] = args as string[]
+            this.clientErrors.push({ id: (this.clientErrors.at(-1)?.id ?? 0) + 1, owner, message, route, build })
+            return { meta: { changes: 1 } }
+          }
+          if (sql.includes('DELETE FROM client_errors')) {
+            const [owner, , keep] = args as [string, string, number]
+            const keepIds = new Set(this.clientErrors.filter(e => e.owner === owner).slice(-keep).map(e => e.id))
+            this.clientErrors = this.clientErrors.filter(e => e.owner !== owner || keepIds.has(e.id))
+            return { meta: { changes: 1 } }
+          }
           if (sql.includes('INSERT INTO reminders')) {
             const [owner, enabled] = args as [string, number]
             this.reminders.set(owner, { enabled, last_sent: this.reminders.get(owner)?.last_sent ?? null })
@@ -358,6 +370,58 @@ describe('tak per konto (OWASP 2026-09-16)', () => {
     } finally {
       vi.stubGlobal('fetch', apiFetch)
     }
+  })
+})
+
+describe('felrapporter från klienten (2026-12-02)', () => {
+  const report = (body: unknown) => worker.fetch(new Request(`${API}/api/client-error`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: 'Bearer test-token' },
+    body: typeof body === 'string' ? body : JSON.stringify(body)
+  }), env)
+
+  it('sparar meddelande, rutt och bygge kapade, behåller de 50 senaste och avvisar fel format och för stor kropp', async () => {
+    db.quota.clear()
+    const first = await report({ message: 'x'.repeat(900), route: '/beefcake/log', build: 'abc1234', sessions: ['ska inte sparas'] })
+    expect(first.status).toBe(201)
+    expect(db.clientErrors).toHaveLength(1)
+    expect(db.clientErrors[0]).toMatchObject({ owner: 'local@beefcake.invalid', route: '/beefcake/log', build: 'abc1234' })
+    expect(db.clientErrors[0].message).toHaveLength(500)
+    expect(Object.keys(db.clientErrors[0]).sort()).toEqual(['build', 'id', 'message', 'owner', 'route'])
+
+    for (let i = 0; i < 55; i++) await report({ message: `fel ${i}`, route: '/', build: 'dev' })
+    expect(db.clientErrors).toHaveLength(50)
+    expect(db.clientErrors.at(-1)?.message).toBe('fel 54')
+    expect(db.clientErrors[0].message).toBe('fel 5')
+
+    expect((await report({ message: 1, route: '/', build: 'dev' })).status).toBe(400)
+    expect((await report('inte json')).status).toBe(400)
+    expect((await report({ message: 'y'.repeat(3000), route: '/', build: 'dev' })).status).toBe(413)
+    expect(db.clientErrors).toHaveLength(50)
+  })
+
+  it('räknas i dagskvoten: över taket sparas inget', async () => {
+    db.quota.set('local@beefcake.invalid', { day: new Date().toISOString().slice(0, 10), count: 300 })
+    const before = db.clientErrors.length
+    expect((await report({ message: 'över taket', route: '/', build: 'dev' })).status).toBe(429)
+    expect(db.clientErrors).toHaveLength(before)
+    db.quota.clear()
+  })
+
+  it('klienten skickar ett fel en gång, högst fem olika per sidladdning, och aldrig som gäst', async () => {
+    db.clientErrors = []
+    const c = await newClient()
+    await c.sync.reportClientError('TypeError: x is undefined', '/beefcake/log')
+    await c.sync.reportClientError('TypeError: x is undefined', '/beefcake/log')
+    expect(db.clientErrors.map(e => e.message)).toEqual(['TypeError: x is undefined'])
+    for (let i = 0; i < 8; i++) await c.sync.reportClientError(`fel ${i}`, '/')
+    expect(db.clientErrors).toHaveLength(5)
+
+    auth.uid = null
+    const g = await newClient()
+    await g.sync.reportClientError('gästens fel', '/')
+    auth.uid = 'test-uid'
+    expect(db.clientErrors).toHaveLength(5)
   })
 })
 

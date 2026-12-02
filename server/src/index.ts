@@ -18,6 +18,9 @@ interface SnapshotRow {
 const MAX_PAYLOAD_BYTES = 2_000_000
 const KEEP_REVISIONS = 20
 const MAX_WRITES_PER_DAY = 300
+// Felrapporter från klienten: de senaste per konto, korta fält. Delar dagskvoten med sparningarna.
+const KEEP_CLIENT_ERRORS = 50
+const MAX_CLIENT_ERROR_BYTES = 2_048
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -49,6 +52,9 @@ export default {
       if (url.pathname === '/api/reminders' && request.method === 'PUT') {
         return await writeReminderSetting(request, env.DB, user.email, headers)
       }
+      if (url.pathname === '/api/client-error' && request.method === 'POST') {
+        return await writeClientError(request, env.DB, user.email, headers)
+      }
 
       throw new ApiError(404, 'not_found', 'Route not found.')
     } catch (error) {
@@ -77,6 +83,32 @@ async function writeReminderSetting(request: Request, db: D1Database, owner: str
     'INSERT INTO reminders (owner, enabled) VALUES (?, ?) ON CONFLICT(owner) DO UPDATE SET enabled = excluded.enabled'
   ).bind(owner, body.enabled ? 1 : 0).run()
   return json({ enabled: body.enabled }, 200, headers)
+}
+
+/**
+ * Ett okänt fel på telefonen ska gå att läsa utan att koppla den till en dator. Sparar bara
+ * felmeddelande, rutt och byggversion, kapade, och de KEEP_CLIENT_ERRORS senaste per konto.
+ * Läses med: wrangler d1 execute beefcake --remote --command "SELECT * FROM client_errors ORDER BY id DESC LIMIT 20"
+ */
+async function writeClientError(request: Request, db: D1Database, owner: string, headers: Headers): Promise<Response> {
+  const createdAt = new Date().toISOString()
+  await enforceDailyWriteQuota(db, owner, createdAt.slice(0, 10))
+  const raw = await readLimitedBody(request, MAX_CLIENT_ERROR_BYTES)
+  let body: unknown
+  try {
+    body = JSON.parse(raw)
+  } catch {
+    throw new ApiError(400, 'invalid_body', 'Fel format.')
+  }
+  if (!isRecord(body) || typeof body.message !== 'string' || typeof body.route !== 'string' || typeof body.build !== 'string') {
+    throw new ApiError(400, 'invalid_body', 'Fel format.')
+  }
+  await db.prepare('INSERT INTO client_errors (owner, created_at, message, route, build) VALUES (?, ?, ?, ?, ?)')
+    .bind(owner, createdAt, body.message.slice(0, 500), body.route.slice(0, 200), body.build.slice(0, 40)).run()
+  await db.prepare(
+    'DELETE FROM client_errors WHERE owner = ? AND id NOT IN (SELECT id FROM client_errors WHERE owner = ? ORDER BY id DESC LIMIT ?)'
+  ).bind(owner, owner, KEEP_CLIENT_ERRORS).run()
+  return json({ ok: true }, 201, headers)
 }
 
 /**

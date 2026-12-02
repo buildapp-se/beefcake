@@ -242,6 +242,29 @@ export async function setReminderEnabled(enabled: boolean): Promise<void> {
   if (!response.ok) throw new Error(`Inställningen kunde inte sparas (${response.status}).`)
 }
 
+const MAX_ERROR_REPORTS = 5
+const reportedErrors = new Set<string>()
+
+/**
+ * Skickar ett okänt fel (window.onerror, unhandledrejection) till Workern: meddelande, rutt och
+ * byggversion, aldrig något ur passen. Bara inloggad med moln; högst MAX_ERROR_REPORTS olika
+ * meddelanden per sidladdning, så ett fel i en slinga inte äter dagskvoten för sparningar.
+ * Kastar aldrig: ett fel i felrapporten får inte bli ett nytt fel.
+ */
+export async function reportClientError(message: string, route: string): Promise<void> {
+  try {
+    const text = message.slice(0, 500)
+    if (!isCloudSyncConfigured() || !text || reportedErrors.has(text) || reportedErrors.size >= MAX_ERROR_REPORTS) return
+    if (!(await getCurrentUid())) return
+    reportedErrors.add(text)
+    await fetch(`${apiUrl}/api/client-error`, {
+      method: 'POST',
+      headers: { ...await authHeaders(), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: text, route: route.slice(0, 200), build: String(import.meta.env.VITE_BUILD ?? 'dev') })
+    })
+  } catch { /* se ovan */ }
+}
+
 function syncErrorMessage(error: unknown, fallback: string): string {
   const detail = error instanceof Error && error.message ? error.message : fallback
   return `${detail} Ändringarna finns kvar på denna enhet men är inte sparade i D1.`
