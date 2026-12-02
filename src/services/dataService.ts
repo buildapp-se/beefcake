@@ -20,6 +20,7 @@ import { CLOUD_SETTING_KEYS, isCloudSyncConfigured, loadSnapshotFromCloud, syncS
 import { signOutUser } from './authService'
 import { parseImportData } from '../lib/importValidation'
 import { setVolume, setsVolume } from '../lib/volume'
+import { findDbExerciseByName, loadExerciseDb, metaFromDbExercise } from '../lib/exerciseDb'
 import { localDateISO, parseLocalDate } from '../lib/date'
 import { epley1RM } from '../lib/exerciseMetrics'
 
@@ -182,6 +183,17 @@ export async function getExercise(id: string): Promise<Exercise | undefined> {
   return db.get('exercises', id)
 }
 
+// Databasen är en egen chunk (701 kB) som bara laddas här när ett nytt namn saknas i kartorna.
+// Går den inte att ladda skapas övningen ändå, utan grupp som förut.
+async function dbMetaForName(name: string): Promise<ReturnType<typeof metaFromDbExercise>> {
+  try {
+    const hit = findDbExerciseByName(await loadExerciseDb(), name)
+    return hit ? metaFromDbExercise(hit) : {}
+  } catch {
+    return {}
+  }
+}
+
 export async function getOrCreateExercise(rawName: string, muscleGroup?: string): Promise<Exercise> {
   // En namnlös övning gör hela snapshoten ogiltig: Workern svarar 400 på varje synk efter den
   const name = rawName.trim()
@@ -195,12 +207,17 @@ export async function getOrCreateExercise(rawName: string, muscleGroup?: string)
     }
     return existing
   }
-  const equipment = EQUIPMENT_MAP[name]
-  const kind = KIND_MAP[name]
+  // Namnkartorna först. Ett namn som saknas där men är en övning i databasen (tillagd från /ovningar)
+  // får grupp, stång och typ ur posten, så den inte hamnar under Övrigt utan plattrad.
+  const known = MUSCLE_GROUP_MAP[name] !== undefined || EQUIPMENT_MAP[name] !== undefined || KIND_MAP[name] !== undefined
+  const fromDb = known ? {} : await dbMetaForName(name)
+  const equipment = EQUIPMENT_MAP[name] ?? fromDb.equipment
+  const kind = KIND_MAP[name] ?? fromDb.kind
+  const group = muscleGroup ?? MUSCLE_GROUP_MAP[name] ?? fromDb.muscleGroup
   const exercise: Exercise = {
     id: generateId(),
     name,
-    muscleGroup: muscleGroup ?? MUSCLE_GROUP_MAP[name],
+    muscleGroup: group,
     ...(equipment ? { equipment } : {}),
     ...(kind ? { kind } : {}),
     createdAt: nowISO()

@@ -117,5 +117,52 @@ export function ownNamesForDbId(dbId: string): string[] {
   return Object.entries(EXERCISE_DB_MAP).filter(([, v]) => v === dbId).map(([k]) => k)
 }
 
+// Databasens primära muskel → appens muskelgrupp (samma grupper som MUSCLE_GROUP_MAP i dataService).
+// Baksida lår, säte och ländrygg är bakre kedjan, som marklyft och hip thrust redan är. Nacke har ingen grupp.
+const DB_MUSCLE_GROUP: Record<string, string> = {
+  chest: 'Bröst', shoulders: 'Axlar', biceps: 'Biceps', triceps: 'Triceps', forearms: 'Underarmar', abdominals: 'Mage',
+  lats: 'Rygg', 'middle back': 'Rygg', traps: 'Rygg',
+  quadriceps: 'Ben', calves: 'Ben', adductors: 'Ben', abductors: 'Ben',
+  hamstrings: 'Bakre kedjan', glutes: 'Bakre kedjan', 'lower back': 'Bakre kedjan'
+}
+// Bara stängerna styr något i appen (plattraden och höjningens steg), övrig utrustning lämnas tom
+const DB_BAR: Record<string, string> = { barbell: 'skivstång', 'e-z curl bar': 'ez-stång' }
+
+/** Databasposten vars svenska eller engelska namn är exakt namnet (gemener, trimmat), annars null. */
+export function findDbExerciseByName(all: readonly DbExercise[], name: string): DbExercise | null {
+  const wanted = name.trim().toLowerCase()
+  return all.find(e => e.name.trim().toLowerCase() === wanted || e.nameEn.trim().toLowerCase() === wanted) ?? null
+}
+
+/**
+ * Katalogfälten för en övning som läggs till ur databasen: muskelgrupp, stång och typ, bara de som
+ * går att härleda. Kondition blir gruppen Kondition; en styrkeövning med bara kroppen är en
+ * kroppsviktsövning (kg är extra vikt). Stretch får inget.
+ */
+export function metaFromDbExercise(e: DbExercise): { muscleGroup?: string; equipment?: string; kind?: 'bodyweight' } {
+  if (e.category === 'stretching') return {}
+  const muscleGroup = e.category === 'cardio' ? 'Kondition' : DB_MUSCLE_GROUP[e.primaryMuscles[0]]
+  const equipment = e.equipment === null ? undefined : DB_BAR[e.equipment]
+  return {
+    ...(muscleGroup ? { muscleGroup } : {}),
+    ...(equipment ? { equipment } : {}),
+    ...(e.equipment === 'body only' && e.category !== 'cardio' ? { kind: 'bodyweight' as const } : {})
+  }
+}
+
+/**
+ * Databas-id för ett eget övningsnamn: namnkartan först (utan att ladda databasen), annars
+ * databasens eget svenska eller engelska namn. Ett laddfel (ingen chunk offline) ger null.
+ */
+export async function resolveDbId(name: string): Promise<string | null> {
+  const mapped = dbIdForName(name)
+  if (mapped) return mapped
+  try {
+    return findDbExerciseByName(await loadExerciseDb(), name)?.id ?? null
+  } catch {
+    return null
+  }
+}
+
 // Exponerad för testet som kontrollerar att varje id i kartan finns i datan
 export const EXERCISE_DB_MAP_IDS = Object.values(EXERCISE_DB_MAP)

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import data from '../data/exerciseDb.json'
 import {
   CATEGORY_SV, EQUIPMENT_SV, EXERCISE_DB_MAP_IDS, LEVEL_SV, MUSCLE_SV, NO_STRETCH,
-  dbIdForName, exerciseImageUrl, ownNamesForDbId, searchExerciseDb, muscleLabel, equipmentLabel, loadExerciseDb, type DbExercise
+  dbIdForName, findDbExerciseByName, metaFromDbExercise, resolveDbId, exerciseImageUrl, ownNamesForDbId, searchExerciseDb, muscleLabel, equipmentLabel, loadExerciseDb, type DbExercise
 } from './exerciseDb'
 
 const all = data as DbExercise[]
@@ -28,6 +28,34 @@ describe('exerciseDb', () => {
       if (!CATEGORY_SV[e.category]) unlabeled.add('category:' + e.category)
     }
     expect([...unlabeled]).toEqual([])
+  })
+
+  it('ett namn hittas på databasens svenska eller engelska namn, exakt och skiftlägesokänsligt', () => {
+    const sv = all.find(e => e.id === 'Barbell_Deadlift')!
+    expect(findDbExerciseByName(all, `  ${sv.name.toUpperCase()} `)?.id).toBe('Barbell_Deadlift')
+    expect(findDbExerciseByName(all, 'barbell deadlift')?.id).toBe('Barbell_Deadlift')
+    expect(findDbExerciseByName(all, 'Barbell Dead')).toBeNull()
+  })
+
+  it('katalogfälten härleds ur posten: grupp, stång och typ', () => {
+    const meta = (id: string) => metaFromDbExercise(all.find(e => e.id === id)!)
+    expect(meta('Barbell_Deadlift')).toEqual({ muscleGroup: 'Bakre kedjan', equipment: 'skivstång' })
+    expect(meta('EZ-Bar_Curl')).toEqual({ muscleGroup: 'Biceps', equipment: 'ez-stång' })
+    expect(meta('Pushups')).toEqual({ muscleGroup: 'Bröst', kind: 'bodyweight' })
+    expect(meta('Dumbbell_Bicep_Curl')).toEqual({ muscleGroup: 'Biceps' })
+    expect(meta('90_90_Hamstring')).toEqual({})
+    expect(meta('Rope_Jumping').muscleGroup).toBe('Kondition')
+  })
+
+  it('varje primär muskel utom nacke har en muskelgrupp i appen', () => {
+    const without = new Set(all.filter(e => e.category !== 'stretching' && e.category !== 'cardio' && !metaFromDbExercise(e).muscleGroup).map(e => e.primaryMuscles[0]))
+    expect([...without]).toEqual(['neck'])
+  })
+
+  it('resolveDbId tar namnkartan först och annars databasens eget namn', async () => {
+    expect(await resolveDbId('Bänk')).toBe('Barbell_Bench_Press_-_Medium_Grip')
+    expect(await resolveDbId('Barbell Deadlift')).toBe('Barbell_Deadlift')
+    expect(await resolveDbId('Påhittad övning')).toBeNull()
   })
 
   it('namnkartan är skiftlägesokänslig och går att slå upp baklänges', () => {

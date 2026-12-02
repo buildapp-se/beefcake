@@ -27,6 +27,23 @@ describe('getOrCreateExercise', () => {
   })
 })
 
+// 2026-12-02: en övning tillagd från /ovningar saknas i namnkartorna och hamnade under Övrigt
+describe('getOrCreateExercise med ett namn ur övningsdatabasen', () => {
+  it('får muskelgrupp och stång ur databasposten, på engelskt eller svenskt namn', async () => {
+    expect(await getOrCreateExercise('Barbell Deadlift')).toMatchObject({ muscleGroup: 'Bakre kedjan', equipment: 'skivstång' })
+    const db = (await import('../data/exerciseDb.json')).default as { id: string; name: string }[]
+    const sv = db.find(e => e.id === 'Pushups')!.name
+    expect(await getOrCreateExercise(sv)).toMatchObject({ muscleGroup: 'Bröst', kind: 'bodyweight' })
+  })
+
+  it('namnkartan går före databasen, och ett okänt namn skapas utan grupp som förut', async () => {
+    expect(await getOrCreateExercise('Marklyft')).toMatchObject({ muscleGroup: 'Bakre kedjan', equipment: 'skivstång' })
+    const unknown = await getOrCreateExercise('Egen påhittad övning')
+    expect(unknown.muscleGroup).toBeUndefined()
+    expect(unknown).not.toHaveProperty('equipment')
+  })
+})
+
 // 2026-12-02: egna val per övning (stångvikt, vilotid) ligger på övningen och följer med snapshoten
 describe('saveExerciseSettings', () => {
   it('sätter ett val, lämnar de andra och tar bort ett som är undefined', async () => {
