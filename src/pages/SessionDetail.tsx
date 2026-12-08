@@ -252,6 +252,7 @@ export function SessionDetail() {
       setToastMessage(`Pass "${templateName}" uppdaterat.`)
     } catch (err) {
       console.error('Failed to save session:', err)
+      setToastMessage('Kunde inte spara passet. Försök igen.')
     } finally {
       setSaving(false)
     }

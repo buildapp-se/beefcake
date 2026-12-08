@@ -271,6 +271,7 @@ export function History() {
       setShowUndoToast(true)
     } catch (err) {
       console.error('Kunde inte radera pass:', err)
+      setToastMessage('Kunde inte radera passet. Försök igen.')
     }
   }
 
@@ -286,6 +287,7 @@ export function History() {
       setToastMessage(`Pass "${restoredSession.templateName}" (${restoredSession.date}) återställt.`)
     } catch (err) {
       console.error('Kunde inte återställa pass:', err)
+      setToastMessage('Kunde inte återställa passet. Försök igen.')
     }
   }
 
