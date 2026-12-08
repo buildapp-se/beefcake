@@ -271,10 +271,13 @@ export function SessionDetail() {
             const ex = await getOrCreateExercise(e.exerciseName)
             exerciseId = ex.id
           }
+          // Passet bär inte supersetkopplingen, programmet gör det: behåll den (samma som Program)
+          const supersetWith = template.exercises.find(te => te.exerciseId === exerciseId)?.supersetWith
           return {
             exerciseId,
             defaultSetEntry: e.setEntries[0] || { sets: 3, reps: 10, weight: 0 },
-            order: i
+            order: i,
+            ...(supersetWith ? { supersetWith } : {})
           }
         })
       )
