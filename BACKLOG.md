@@ -50,6 +50,10 @@
 
 ## Byggt
 
+- Buggjakt i Program och passredigeringen 2026-12-08 (gren `natt4/2026-12-08`), två fel hittade i headless Chromium mot Vite utan moln, båda med ett skript som föll före rättningen och gick igenom efter. 375 tester, lint och build gröna. **Inte sett:** telefon och inloggat
+  - Namnbyte på en övning sparades fel (`07852fe`): i programredigeraren behöll raden den gamla övningens id, så Benböj omdöpt till en ny övning sparades som Benböj och namnbytet försvann. I passredigeringen visade passet det nya namnet men historiken (och därmed statistik och rekord) hamnade på den gamla övningen: Chins omdöpt gav en rad med nytt namn och Chins id. Nu byter ett nytt namn övning, samma regel som i loggvyn: en befintlig övning med samma namn (skiftläge spelar ingen roll) eller en ny
+  - Spara i programredigeraren gjorde ingenting utan namn eller övning, och ett fel i sparningen syntes inte (`d778897`). Nu är Spara avstängd med raden "Ge programmet ett namn för att kunna spara." respektive "Lägg till minst en övning för att kunna spara.", och ett fel ger "Kunde inte spara programmet. Försök igen." (felfallet är inte framtvingat i webbläsaren)
+
 - Buggjakt i passdetaljen 2026-12-08 (gren `natt/2026-12-08`), tre fel hittade i headless Chromium mot Vite utan moln, alla med ett skript som föll före rättningen och gick igenom efter. 375 tester, lint och build gröna. **Inte sett:** telefon och inloggat
   - Supersetkopplingen försvann ur programmet när ett pass sparades till det (`f573d56`): "Spara övningarna till programmet" i passredigeringen byggde om programmets övningar utan `supersetWith`, eftersom passet inte bär kopplingen. Nu behålls den från programmet, samma som i Program. Sett: före `supersetWith=null` efter sparningen, efter kopplingen kvar
   - Passredigering efter Slutför (`a59b7cc`): kvittot sa det gamla programnamnet (Ben efter byte till Ben & mage), och kortet "Passet är sparat" stod kvar med siffror från före redigeringen ("605 kg mindre än förra Ben & mage (30 okt 2025)", jämfört mot förra Ben). Nu nämner kvittot det nya namnet och kortet tas bort när passet sparas om
