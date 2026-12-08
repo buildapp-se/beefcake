@@ -247,7 +247,9 @@ export function SessionDetail() {
       })))
       setEditing(false)
       setSaved(true)
-      setToastMessage(`Pass "${session.templateName}" uppdaterat.`)
+      // Översikten räknades på passet före redigeringen (program, volym, rekord) och vore nu fel
+      setSummary(null)
+      setToastMessage(`Pass "${templateName}" uppdaterat.`)
     } catch (err) {
       console.error('Failed to save session:', err)
     } finally {
