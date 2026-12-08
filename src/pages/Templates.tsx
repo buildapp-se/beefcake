@@ -171,6 +171,20 @@ export function Templates() {
     cancelEdit()
   }
 
+  // Spara gjorde förut ingenting utan namn eller övning, och ett fel i sparningen syntes inte
+  const missingForSave = !formName.trim() ? 'Ge programmet ett namn för att kunna spara.'
+    : !formExercises.some(fe => fe.exerciseName.trim()) ? 'Lägg till minst en övning för att kunna spara.'
+    : null
+
+  async function trySave() {
+    try {
+      await handleSave()
+    } catch (err) {
+      console.error('Kunde inte spara program:', err)
+      setToastMessage('Kunde inte spara programmet. Försök igen.')
+    }
+  }
+
   async function handleDelete(id: string) {
     const template = templates.find(t => t.id === id)
     if (template) {
@@ -373,9 +387,10 @@ export function Templates() {
           <Button variant="secondary" class="mb" onClick={addFormExercise}>+ Lägg till övning</Button>
 
           <div class="flex gap">
-            <Button onClick={handleSave}>Spara</Button>
+            <Button onClick={trySave} disabled={missingForSave !== null}>Spara</Button>
             <Button variant="secondary" onClick={cancelEdit}>Avbryt</Button>
           </div>
+          {missingForSave && <p class="text-xs text-muted mt-1 m-0">{missingForSave}</p>}
           {editingId && <button type="button" class="template-delete-link" onClick={() => handleDelete(editingId)}>Radera program</button>}
         </Card>
       )}
