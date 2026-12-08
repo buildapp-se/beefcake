@@ -430,6 +430,13 @@ export function SessionDetail() {
       const newSetEntries = [...exercise.setEntries]
       newSetEntries[setIdx] = { ...newSetEntries[setIdx], [nestedField]: value }
       updateExercise(idx, 'setEntries', newSetEntries)
+    } else if (field === 'exerciseName') {
+      // Nytt namn är en annan övning: med kvar id visade passet det nya namnet men historiken hamnade på den gamla
+      const name = String(value)
+      const matched = allExercises.find(e => e.name.trim().toLowerCase() === name.trim().toLowerCase())
+      const newExercises = [...formExercises]
+      newExercises[idx] = { ...newExercises[idx], exerciseName: name, exerciseId: matched ? matched.id : `new-${Date.now()}` }
+      setFormExercises(newExercises)
     } else {
       updateExercise(idx, field, value)
     }

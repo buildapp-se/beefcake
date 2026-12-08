@@ -219,6 +219,13 @@ export function Templates() {
 
     if (nestedField && field === 'defaultSetEntry') {
       updateFormExercise(idx, field, { ...formExercises[idx].defaultSetEntry, [nestedField]: value })
+    } else if (field === 'exerciseName') {
+      // Nytt namn är en annan övning: behölls id:t sparades programmet med den gamla och namnbytet försvann
+      const name = String(value)
+      const matched = allExercises.find(e => e.name.trim().toLowerCase() === name.trim().toLowerCase())
+      const newExercises = [...formExercises]
+      newExercises[idx] = { ...newExercises[idx], exerciseName: name, exerciseId: matched ? matched.id : `new-${Date.now()}` }
+      setFormExercises(newExercises)
     } else {
       updateFormExercise(idx, field, value)
     }
