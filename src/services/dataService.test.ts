@@ -7,7 +7,7 @@ vi.mock('./cloudSyncService', async (importOriginal) => ({
   syncSnapshot: async () => {},
 }))
 
-import { backfillExerciseMeta, createSession, createTemplate, deleteSession, exportSessionsCSV, deleteTemplate, getAllSessions, getAllTemplates, getExerciseHistory, getSession, restoreSession, saveActiveWorkout, clearActiveWorkout, getResumableWorkout, isDraftTakenElsewhere, updateTemplate } from './dataService'
+import { backfillExerciseMeta, createCardioSession, createSession, createTemplate, deleteSession, exportSessionsCSV, deleteTemplate, getAllSessions, getAllTemplates, getExerciseHistory, getSession, restoreSession, saveActiveWorkout, clearActiveWorkout, getResumableWorkout, isDraftTakenElsewhere, updateSession, updateTemplate } from './dataService'
 import { getDB } from '../models'
 import type { Template } from '../models'
 
@@ -228,5 +228,17 @@ describe('isDraftTakenElsewhere', () => {
   it('svarar ja när en annan flik startat ett nytt pass', async () => {
     await saveActiveWorkout(draft('2026-11-25T07:00:00.000Z'))
     expect(await isDraftTakenElsewhere('2026-11-25T06:00:00.000Z')).toBe(true)
+  })
+})
+
+describe('passets datum', () => {
+  it('sparar inget pass med tomt eller ogiltigt datum', async () => {
+    const before = (await getAllSessions()).length
+    await expect(createCardioSession('', 'Promenad', { minutes: 30 })).rejects.toThrow('Ogiltigt datum')
+    await expect(createSession('', 'tpl-ben', 'Ben', [])).rejects.toThrow('Ogiltigt datum')
+    const session = await createSession('2026-12-09', 'tpl-ben', 'Ben', [])
+    await expect(updateSession(session.id, { date: '' })).rejects.toThrow('Ogiltigt datum')
+    expect((await getSession(session.id))?.date).toBe('2026-12-09')
+    expect(await getAllSessions()).toHaveLength(before + 1)
   })
 })

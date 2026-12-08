@@ -2,7 +2,7 @@ import { useState, useEffect } from 'preact/hooks'
 import { useLocation } from 'wouter'
 import { createCardioSession, getSession, updateSession } from '../services/dataService'
 import { CARDIO_ACTIVITIES } from '../lib/cardio'
-import { todayISO } from '../lib/date'
+import { isISODate, todayISO } from '../lib/date'
 import { Card } from '../components/Card'
 import { Button } from '../components/Button'
 import { Field } from '../components/Field'
@@ -61,7 +61,8 @@ export function LogCardio() {
   // Decimalkomma i km-fältet: "3,2" ska bli 3.2, inte NaN
   const minutesValue = Number(minutes)
   const kmValue = km.trim() ? Number(km.replace(',', '.')) : undefined
-  const valid = activity.trim() !== '' && Number.isFinite(minutesValue) && minutesValue > 0 && (kmValue === undefined || (Number.isFinite(kmValue) && kmValue >= 0))
+  const dateValid = isISODate(date)
+  const valid = dateValid && activity.trim() !== '' && Number.isFinite(minutesValue) && minutesValue > 0 && (kmValue === undefined || (Number.isFinite(kmValue) && kmValue >= 0))
 
   async function handleSave(e: Event) {
     e.preventDefault()
@@ -116,6 +117,7 @@ export function LogCardio() {
           <Field label="Anteckning (valfritt)" class="mb">
             <input type="text" value={notes} onInput={e => setNotes((e.target as HTMLInputElement).value)} />
           </Field>
+          {!dateValid && <p class="text-xs text-muted m-0 mb">Välj ett datum för att kunna spara passet.</p>}
           {error && <p class="field-error">{error}</p>}
           <div class="flex gap-sm justify-end">
             <Button variant="secondary" onClick={() => { if (!editId) writeDraft(null); history.back() }}>Avbryt</Button>

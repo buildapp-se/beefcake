@@ -1,7 +1,7 @@
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
 import {
   daysBetween, daysAgoText, formatDateTime, mondayISO, isoWeek,
-  formatDateShort, formatDateWithWeekday, formatDateCompact, formatDateFull, getMonthKey, todayISO
+  formatDateShort, formatDateWithWeekday, formatDateCompact, formatDateFull, getMonthKey, todayISO, isISODate
 } from './date'
 
 // Fasta datum överallt: 2026-09-01 är en tisdag.
@@ -149,5 +149,16 @@ describe('formatDateCompact', () => {
 
   it('visar år utan veckodag för andra år', () => {
     expect(formatDateCompact('2025-07-28')).toBe('28 jul 2025')
+  })
+})
+
+describe('isISODate', () => {
+  it('godtar riktiga datum och avvisar tomt fält och omöjliga datum', () => {
+    expect(isISODate('2026-12-09')).toBe(true)
+    expect(isISODate('2024-02-29')).toBe(true)
+    expect(isISODate('')).toBe(false)
+    expect(isISODate('2026-02-30')).toBe(false)
+    expect(isISODate('2026-13-01')).toBe(false)
+    expect(isISODate('9 dec 2026')).toBe(false)
   })
 })

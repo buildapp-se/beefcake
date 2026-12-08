@@ -19,7 +19,7 @@ import { setsVolume, exercisesVolume } from '../lib/volume'
 import { cardioSummary } from '../lib/cardio'
 import { formatDuration, previousSameProgram, sessionRecords, volumeChange, type SessionRecord } from '../lib/sessionSummary'
 import { beefcakeStatusText, streakFromSessions } from '../lib/streak'
-import { todayISO } from '../lib/date'
+import { isISODate, todayISO } from '../lib/date'
 import { Card } from '../components/Card'
 import { Button } from '../components/Button'
 import { EmptyState } from '../components/EmptyState'
@@ -196,7 +196,7 @@ export function SessionDetail() {
   }
 
   async function handleSave() {
-    if (formExercises.length === 0) return
+    if (formExercises.length === 0 || !isISODate(formDate)) return
     setSaving(true)
     
     try {
@@ -671,7 +671,7 @@ export function SessionDetail() {
             <Button 
               size="sm" 
               onClick={handleSave} 
-              disabled={saving || formExercises.length === 0}
+              disabled={saving || formExercises.length === 0 || !isISODate(formDate)}
             >
               {saving ? 'Sparar…' : 'Spara'}
             </Button>
@@ -680,6 +680,7 @@ export function SessionDetail() {
 
         <Field label="Datum" class="mb">
           <input type="date" value={formDate} onChange={handleDateChange} />
+          {!isISODate(formDate) && <p class="text-xs text-muted m-0 mt-1">Välj ett datum för att kunna spara passet.</p>}
         </Field>
 
         <Field label="Program" class="mb">

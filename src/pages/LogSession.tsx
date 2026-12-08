@@ -22,7 +22,7 @@ import {
 } from '../services/dataService'
 import { setCompletedInSuperset, supersetGroup, unlinkAt } from '../lib/superset'
 import { startRestTimer, triggerHaptic } from '../services/timerService'
-import { formatDateShort } from '../lib/date'
+import { formatDateShort, isISODate } from '../lib/date'
 import { formatSet, formatSetCompact, formatWeight, parseDecimal } from '../lib/format'
 import { barWeightFor, formatPlatesPerSide } from '../lib/plates'
 import { epley1RM } from '../lib/exerciseMetrics'
@@ -774,7 +774,7 @@ export function LogSession() {
   // Blandat bockat och obockat går inte att tolka: glömt att bocka, eller aldrig kört? Då frågar rutan.
   // Allt bockat sparas direkt, och inget bockat alls också: den som aldrig bockar ska inte få frågan varje pass.
   function handleFinishSession() {
-    if (totalSetsCount === 0 || unnamedWithSets || saving) return
+    if (totalSetsCount === 0 || unnamedWithSets || !dateValid || saving) return
     if (completedSetsCount > 0 && completedSetsCount < totalSetsCount) setFinishDialogOpen(true)
     else void finishSession(false)
   }
@@ -898,6 +898,8 @@ export function LogSession() {
   const totalSetsCount = exercises.reduce((sum, e) => sum + e.setEntries.length, 0)
   // En namnlös övning med set skulle sparas som en övning utan namn, och den gör snapshoten ogiltig för Workern
   const unnamedWithSets = exercises.some(e => e.setEntries.length > 0 && !e.exerciseName.trim())
+  // Ett tömt datumfält gav ett pass utan datum, som kalendern och historiken inte visar
+  const dateValid = isISODate(date)
 
   if (loading) {
     return (
@@ -1395,7 +1397,7 @@ export function LogSession() {
             size="lg"
             class="btn-block"
             onClick={handleFinishSession}
-            disabled={saving || totalSetsCount === 0 || unnamedWithSets}
+            disabled={saving || totalSetsCount === 0 || unnamedWithSets || !dateValid}
           >
             {saving ? 'Sparar pass…' : 'Slutför och spara pass'}
           </Button>
@@ -1404,6 +1406,9 @@ export function LogSession() {
           )}
           {totalSetsCount > 0 && unnamedWithSets && !saving && (
             <p class="text-xs text-muted mt-1 m-0 log-session-hint">Ge varje övning ett namn för att kunna spara passet.</p>
+          )}
+          {totalSetsCount > 0 && !unnamedWithSets && !dateValid && !saving && (
+            <p class="text-xs text-muted mt-1 m-0 log-session-hint">Välj ett datum för att kunna spara passet.</p>
           )}
           {showSaveTemplate && (
             <Card class="mt">

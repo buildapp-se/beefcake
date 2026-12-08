@@ -21,7 +21,7 @@ import { signOutUser } from './authService'
 import { parseImportData } from '../lib/importValidation'
 import { setVolume, setsVolume } from '../lib/volume'
 import { findDbExerciseByName, loadExerciseDb, metaFromDbExercise } from '../lib/exerciseDb'
-import { localDateISO, parseLocalDate } from '../lib/date'
+import { isISODate, localDateISO, parseLocalDate } from '../lib/date'
 import { epley1RM } from '../lib/exerciseMetrics'
 
 // Active Workout Service (pågående pass sparat lokalt i realtid)
@@ -269,6 +269,11 @@ export async function getSession(id: string): Promise<Session | undefined> {
   return db.get('sessions', id)
 }
 
+// Ett tömt datumfält gav ett pass med datum '' som varken kalendern eller historiken visar ("NaN undefined NaN")
+function assertSessionDate(date: string): void {
+  if (!isISODate(date)) throw new Error(`Ogiltigt datum för pass: "${date}"`)
+}
+
 export async function createSession(
   date: string,
   templateId: string,
@@ -276,6 +281,7 @@ export async function createSession(
   exercises: Omit<SessionExercise, 'order'>[],
   durationMinutes?: number
 ): Promise<Session> {
+  assertSessionDate(date)
   const db = await getDB()
   const session: Session = {
     id: generateId(),
@@ -330,6 +336,7 @@ export async function createSession(
 
 /** Cardiopass: ett vanligt pass utan övningar, så historik, kalender och synk tar det som det är. Redigering går via updateSession. */
 export async function createCardioSession(date: string, activity: string, cardio: CardioEntry): Promise<Session> {
+  assertSessionDate(date)
   const db = await getDB()
   const session: Session = { id: generateId(), date, templateId: 'cardio', templateName: activity, exercises: [], createdAt: nowISO(), cardio }
   await db.put('sessions', session)
@@ -338,6 +345,7 @@ export async function createCardioSession(date: string, activity: string, cardio
 }
 
 export async function updateSession(id: string, updates: Partial<Session>): Promise<Session> {
+  if (updates.date !== undefined) assertSessionDate(updates.date)
   const db = await getDB()
   const existing = await db.get('sessions', id)
   if (!existing) throw new Error(`Session ${id} not found`)

@@ -75,6 +75,11 @@ export function localDateISO(d: Date): string {
   return `${y}-${m}-${day}`
 }
 
+/** Ett riktigt kalenderdatum som YYYY-MM-DD. Ett tömt datumfält ger '' och får inte sparas som pass. */
+export function isISODate(value: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) && localDateISO(parseLocalDate(value)) === value
+}
+
 /**
  * Returnera dagens datum som ISO-string (YYYY-MM-DD) i lokal tid
  */
