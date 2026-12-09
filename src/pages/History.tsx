@@ -349,6 +349,23 @@ export function History() {
     setToastMessage(null)
   }
 
+  // Ångra måste synas också när raderingen tömde listan (nattpass 14: det sista passet gick inte att ångra)
+  const toasts = (
+    <>
+      {showUndoToast && deletedSession && (
+        <UndoToast
+          message={`Pass "${deletedSession.templateName}" (${deletedSession.date}) raderat.`}
+          onUndo={handleUndoDelete}
+          onDismiss={() => {
+            setShowUndoToast(false)
+            setDeletedSession(null)
+          }}
+        />
+      )}
+      {toastMessage && <Toast message={toastMessage} onDismiss={dismissToast} />}
+    </>
+  )
+
   // Render loading state
   if (loading) {
     // Egen nyckel: Preact återanvänder annars skelettets noder för innehållet och flyttar dem, vilket räknas som layoutskift
@@ -374,6 +391,21 @@ export function History() {
     )
   }
 
+  // Inga pass alls (ny gäst): filtren hjälper inte, visa vägen till första passet
+  if (allSessions.length === 0) {
+    return (
+      <div>
+        <h1 class="page-title">Historik</h1>
+        <EmptyState
+          title="Inga pass loggade ännu"
+          message="Dina pass och cardiopass visas här när du sparat dem."
+          action={<Button href="/log">Logga pass</Button>}
+        />
+        {toasts}
+      </div>
+    )
+  }
+
   // Render empty state
   if (filteredSessions.length === 0) {
     return (
@@ -387,7 +419,7 @@ export function History() {
           message="Prova med andra filterinställningar."
         />
         
-        {toastMessage && <Toast message={toastMessage} onDismiss={dismissToast} />}
+        {toasts}
       </div>
     )
   }
@@ -631,20 +663,7 @@ export function History() {
         message={`Är du säker på att du vill radera pass "${deleteDialog?.session.templateName}" från ${formatDateShort(deleteDialog?.session.date || '')}?`}
       />
 
-      {/* Undo Toast */}
-      {showUndoToast && deletedSession && (
-        <UndoToast
-          message={`Pass "${deletedSession.templateName}" (${deletedSession.date}) raderat.`}
-          onUndo={handleUndoDelete}
-          onDismiss={() => {
-            setShowUndoToast(false)
-            setDeletedSession(null)
-          }}
-        />
-      )}
-
-      {/* Regular Toast */}
-      {toastMessage && <Toast message={toastMessage} onDismiss={dismissToast} />}
+      {toasts}
     </div>
   )
 }
