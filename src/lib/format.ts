@@ -35,7 +35,15 @@ export function formatSetCompact(set: { weight: number; reps: number }): string 
   return set.weight > 0 ? `${formatWeight(set.weight)}×${set.reps}` : `${set.reps} reps`
 }
 
+/**
+ * En rad per utfört set. Excel-passen bär "3 × 12" som en rad med `sets: 3`; utan det här
+ * visades de som ett set. `sets` under 1 visas som ett, raden finns ju.
+ */
+export function bySets<T extends { sets?: number }>(entries: readonly T[]): T[] {
+  return entries.flatMap(e => Array<T>(Math.max(1, e.sets ?? 1)).fill(e))
+}
+
 /** Flera set på en rad: "82,5 kg × 8, 82,5 kg × 8, 82,5 kg × 7". */
-export function formatSets(sets: { weight: number; reps: number; rpe?: number }[]): string {
-  return sets.map(formatSet).join(', ')
+export function formatSets(sets: { weight: number; reps: number; rpe?: number; sets?: number }[]): string {
+  return bySets(sets).map(formatSet).join(', ')
 }

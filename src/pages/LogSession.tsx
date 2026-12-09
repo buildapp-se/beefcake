@@ -23,7 +23,7 @@ import {
 import { setCompletedInSuperset, supersetGroup, unlinkAt } from '../lib/superset'
 import { startRestTimer, triggerHaptic } from '../services/timerService'
 import { formatDateCompact, formatDateShort, isISODate } from '../lib/date'
-import { formatSet, formatSetCompact, formatWeight, parseDecimal } from '../lib/format'
+import { bySets, formatSet, formatSetCompact, formatWeight, parseDecimal } from '../lib/format'
 import { barWeightFor, formatPlatesPerSide } from '../lib/plates'
 import { epley1RM } from '../lib/exerciseMetrics'
 import { warmupSets } from '../lib/warmup'
@@ -1124,7 +1124,7 @@ export function LogSession() {
                       <div class="exercise-prev-banner mb-sm">
                         <span class="text-xs text-muted">
                           Förra gången ({formatDateShort(prev.date)}):{' '}
-                          <strong>{prev.setEntries.map(s => formatSet(s) + (s.calibration ? ' (test)' : '')).join(', ')}</strong>
+                          <strong>{bySets(prev.setEntries).map(s => formatSet(s) + (s.calibration ? ' (test)' : '')).join(', ')}</strong>
                           {prev.notes && <span class="exercise-prev-notes"> · {prev.notes}</span>}
                         </span>
                       </div>

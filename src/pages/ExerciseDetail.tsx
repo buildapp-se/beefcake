@@ -7,7 +7,7 @@ import {
   getAllSessions
 } from '../services/dataService'
 import { formatDateShort, formatDateCompact } from '../lib/date'
-import { formatSets, formatWeight } from '../lib/format'
+import { bySets, formatSets, formatWeight } from '../lib/format'
 import { EXERCISE_METRIC_LABELS, repRecords, sessionMetric, type ExerciseMetric } from '../lib/exerciseMetrics'
 import { Field } from '../components/Field'
 import { Card } from '../components/Card'
@@ -334,7 +334,7 @@ export function ExerciseDetail() {
           {history.map(item => {
             const session = allSessions.find(s => s.id === item.sessionId)
             return <button type="button" class="session-summary-row" key={item.id} onClick={() => navigate(`/history/${item.sessionId}`)}>
-              <span><strong>{session?.templateName || 'Pass'}</strong><small>{formatDateCompact(item.date)} · {item.setEntries.length} set</small></span>
+              <span><strong>{session?.templateName || 'Pass'}</strong><small>{formatDateCompact(item.date)} · {bySets(item.setEntries).length} set</small></span>
               <strong>{item.volume.toLocaleString('sv-SE')} kg</strong>
             </button>
           })}

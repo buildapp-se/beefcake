@@ -82,6 +82,17 @@ describe('formatSets', () => {
       { weight: 82.5, reps: 7 }
     ])).toBe('82,5 kg × 8, 82,5 kg × 7')
   })
+
+  it('skriver en rad med sets: 3 (Excel-passen) som tre set', () => {
+    expect(formatSets([
+      { weight: 27.5, reps: 10, sets: 2 },
+      { weight: 30, reps: 8, sets: 1 }
+    ])).toBe('27,5 kg × 10, 27,5 kg × 10, 30 kg × 8')
+  })
+
+  it('visar en rad med sets: 0 som ett set', () => {
+    expect(formatSets([{ weight: 20, reps: 12, sets: 0 }])).toBe('20 kg × 12')
+  })
 })
 
 describe('formatSetCompact', () => {
