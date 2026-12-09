@@ -584,12 +584,13 @@ export function LogSession() {
     }
   }
 
-  // Uppvärmning: tre set före första arbetssetet, 40, 60, 80 % avrundat till 2,5 kg
+  // Uppvärmning: tre set före första arbetssetet, 40, 60, 80 % avrundat till 2,5 kg, aldrig under stången
   function addWarmup(exerciseIdx: number) {
     const ex = exercises[exerciseIdx]
     const working = ex.setEntries.find(s => s.type !== 'warmup' && s.weight > 0)
     if (!working) return
-    const warm: ActiveSetEntry[] = warmupSets(working.weight).map(s => ({ sets: 1, reps: s.reps, weight: s.weight, completed: false, type: 'warmup' }))
+    const meta = allExercises.find(e => e.id === ex.exerciseId)
+    const warm: ActiveSetEntry[] = warmupSets(working.weight, barWeightFor(meta?.equipment, meta?.barWeight)).map(s => ({ sets: 1, reps: s.reps, weight: s.weight, completed: false, type: 'warmup' }))
     const newExercises = [...exercises]
     newExercises[exerciseIdx] = { ...ex, setEntries: [...warm, ...ex.setEntries] }
     setExercises(newExercises)

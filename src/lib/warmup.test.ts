@@ -10,4 +10,9 @@ describe('warmupSets', () => {
     expect(roundToPlate(33.4)).toBe(32.5)
     expect(roundToPlate(33.8)).toBe(35)
   })
+  it('går aldrig under stången', () => {
+    expect(warmupSets(30, 20).map(s => s.weight)).toEqual([20, 20, 25])
+    expect(warmupSets(30, 10).map(s => s.weight)).toEqual([12.5, 17.5, 25])
+    expect(warmupSets(30).map(s => s.weight)).toEqual([12.5, 17.5, 25])
+  })
 })
