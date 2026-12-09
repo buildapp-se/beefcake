@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'preact/hooks'
-import { useLocation } from 'wouter'
+import { Link, useLocation } from 'wouter'
 import { getAllSessions, getAllTemplates, deleteSession, restoreSession } from '../services/dataService'
 import { icon } from '../icons'
 import { formatDateShort, formatDateCompact, formatDateFull, getMonthKey, monthNames, todayISO, parseLocalDate, localDateISO, isoWeek } from '../lib/date'
@@ -548,8 +548,8 @@ export function History() {
                   </thead>
                   <tbody>
                     {monthSessions.map(session => (
-                      <tr key={session.id} onClick={() => goToDetail(session.id)}>
-                        <td class="nowrap">{formatDateCompact(session.date)}</td>
+                      <tr key={session.id} onClick={(e: MouseEvent) => { if (!(e.target as Element).closest('a')) goToDetail(session.id) }}>
+                        <td class="nowrap"><Link href={`/history/${session.id}`} class="exercise-link">{formatDateCompact(session.date)}</Link></td>
                         <td><span class={`badge ${session.cardio ? 'badge-cardio' : 'badge-primary'}`}>{session.templateName}</span></td>
                         <td>{session.cardio ? 'Cardio' : session.exercises.length}</td>
                         <td class="volume-hero">{session.cardio ? cardioSummary(session.cardio) : `${calculateTotalVolume(session).toLocaleString('sv-SE')} kg`}</td>

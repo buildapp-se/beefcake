@@ -315,10 +315,10 @@ export function ExerciseDetail() {
               </thead>
               <tbody>
                 {records.map(r => (
-                  <tr key={r.reps} onClick={() => navigate(`/history/${sessionIdForDate(r.date)}`)} style="cursor: pointer;">
+                  <tr key={r.reps} onClick={(e: MouseEvent) => { if (!(e.target as Element).closest('a')) navigate(`/history/${sessionIdForDate(r.date)}`) }} style="cursor: pointer;">
                     <td class="tabular-nums">{r.reps}</td>
                     <td class="volume-hero tabular-nums">{formatWeight(r.weight)} kg</td>
-                    <td>{formatDateCompact(r.date)}</td>
+                    <td><Link href={`/history/${sessionIdForDate(r.date)}`} class="exercise-link">{formatDateCompact(r.date)}</Link></td>
                   </tr>
                 ))}
               </tbody>
@@ -355,10 +355,10 @@ export function ExerciseDetail() {
                 return (
                   <tr
                     key={item.id}
-                    onClick={() => navigate(`/history/${item.sessionId}`)}
+                    onClick={(e: MouseEvent) => { if (!(e.target as Element).closest('a')) navigate(`/history/${item.sessionId}`) }}
                     style="cursor: pointer;"
                   >
-                    <td>{formatDateCompact(item.date)}</td>
+                    <td><Link href={`/history/${item.sessionId}`} class="exercise-link">{formatDateCompact(item.date)}</Link></td>
                     <td>
                       <span class="badge badge-primary">{session?.templateName || 'Pass'}</span>
                     </td>

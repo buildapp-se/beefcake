@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'preact/hooks'
-import { useLocation } from 'wouter'
+import { Link, useLocation } from 'wouter'
 import { getAllSessions, getActiveWorkout, getPRs, getWeeklyHardSetsPerMuscleGroup } from '../services/dataService'
 import { formatDateWithWeekday, formatDateCompact, daysBetween, daysAgoText, todayISO, mondayISO } from '../lib/date'
 import { classifyWeeklySets, SET_LOAD_LABELS } from '../lib/hypertrophy'
@@ -199,9 +199,9 @@ export function Home() {
                   return (
                     <tr
                       key={session.id}
-                      onClick={() => navigate(`/history/${session.id}`)}
+                      onClick={(e: MouseEvent) => { if (!(e.target as Element).closest('a')) navigate(`/history/${session.id}`) }}
                     >
-                      <td>{formatDateWithWeekday(session.date)}</td>
+                      <td><Link href={`/history/${session.id}`} class="exercise-link">{formatDateWithWeekday(session.date)}</Link></td>
                       <td><span class={`badge ${session.cardio ? 'badge-cardio' : 'badge-primary'}`}>{session.templateName}</span></td>
                       <td>{session.cardio ? 'Cardio' : session.exercises.length}</td>
                       <td class="volume-hero">{session.cardio ? cardioSummary(session.cardio) : `${sessionVolume.toLocaleString('sv-SE')} kg`}</td>
