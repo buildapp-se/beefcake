@@ -35,7 +35,7 @@ describe('formatPlatesPerSide', () => {
   })
 
   it('säger vad som saknas när skivorna inte räcker', () => {
-    expect(formatPlatesPerSide(21, 20)).toBe('bara stången (20 kg)')
+    expect(formatPlatesPerSide(21, 20)).toBe('bara stången (20 kg), 1 kg saknas')
     expect(formatPlatesPerSide(23.5, 20)).toBe('1,25 per sida, 1 kg saknas')
   })
 })

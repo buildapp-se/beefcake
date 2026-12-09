@@ -37,8 +37,8 @@ export function calculatePlates(targetWeight: number, barWeight = 20): { platesP
 /** "20 + 10 + 2,5 per sida", eller "bara stången" när vikten inte överstiger stången. */
 export function formatPlatesPerSide(targetWeight: number, barWeight: number): string {
   const { platesPerSide, remainingWeight } = calculatePlates(targetWeight, barWeight)
-  if (platesPerSide.length === 0) return `bara stången (${formatWeight(barWeight)} kg)`
-  const parts = platesPerSide.flatMap(p => Array.from({ length: p.count }, () => formatWeight(p.weight)))
   const rest = remainingWeight > 0 ? `, ${formatWeight(remainingWeight)} kg saknas` : ''
+  if (platesPerSide.length === 0) return `bara stången (${formatWeight(barWeight)} kg)${rest}`
+  const parts = platesPerSide.flatMap(p => Array.from({ length: p.count }, () => formatWeight(p.weight)))
   return `${parts.join(' + ')} per sida${rest}`
 }
