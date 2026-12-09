@@ -139,7 +139,7 @@ src/lib/format.ts         vikt och set som text, svensk notation
 src/lib/volume.ts         volymformeln, enda stället
 src/lib/hypertrophy.ts    set per vecka mot bandet 10-20
 src/lib/streak.ts         beefcake-nivån ur passdatumen, cardio separat
-src/lib/cardio.ts         aktivitetsförslag och raden "45 min · 3,2 km"
+src/lib/cardio.ts         aktivitetsförslag, raden "45 min · 3,2 km" och formulärets kontroll (1 till 1 440 min, 0 till 1 000 km)
 src/lib/superset.ts       supersetgrupper och avbockning över gruppen
 src/lib/nextPrograms.ts   nästa pass i rotationen ur historiken för Hem
 src/lib/plates.ts         skivor per sida och stångvikt per utrustning
