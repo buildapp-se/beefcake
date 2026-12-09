@@ -102,9 +102,9 @@ describe('loadSnapshotFromCloud', () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ revision: 1, data: snapshot(['A']) })))
     vi.stubGlobal('fetch', fetchMock)
     await loadSnapshotFromCloud(async () => snapshot([]), vi.fn())
-    expect(fetchMock).toHaveBeenCalledWith('https://api.test/api/snapshot', {
+    expect(fetchMock).toHaveBeenCalledWith('https://api.test/api/snapshot', expect.objectContaining({
       headers: { Authorization: 'Bearer token' }
-    })
+    }))
   })
 
   it('märker en ny enhet med kontot även när servern är tom på revision 0', async () => {
@@ -489,5 +489,27 @@ describe('isCloudSyncConfigured och URL-hantering', () => {
 
     vi.resetModules()
     vi.stubEnv('VITE_BEEFCAKE_API_URL', 'https://api.test')
+  })
+})
+
+describe('nätfel och servern som aldrig svarar (nattpass 14)', () => {
+  beforeEach(() => { settings.clear() })
+
+  it('säger "Ingen kontakt med servern" på svenska i stället för webbläsarens engelska', async () => {
+    for (const text of ['Failed to fetch', 'Load failed', 'NetworkError when attempting to fetch resource.']) {
+      vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError(text) }))
+      await expect(loadSnapshotFromCloud(async () => snapshot([]), vi.fn())).rejects.toThrow('Ingen kontakt med servern.')
+      expect(getCloudSyncError()).not.toContain(text)
+    }
+  })
+
+  it('ger upp efter en tidsgräns i stället för att vänta för evigt', async () => {
+    let signal: AbortSignal | undefined
+    vi.stubGlobal('fetch', vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      signal = init?.signal ?? undefined
+      throw new DOMException('signal timed out', 'TimeoutError')
+    }))
+    await expect(loadSnapshotFromCloud(async () => snapshot([]), vi.fn())).rejects.toThrow('Servern svarar inte.')
+    expect(signal).toBeInstanceOf(AbortSignal)
   })
 })

@@ -94,7 +94,7 @@ async function authHeaders(): Promise<Record<string, string>> {
 }
 
 async function getServerSnapshot(): Promise<ServerSnapshot> {
-  const response = await fetch(`${apiUrl}/api/snapshot`, { headers: await authHeaders() })
+  const response = await fetch(`${apiUrl}/api/snapshot`, { headers: await authHeaders(), signal: timeoutSignal() })
   if (!response.ok) throw new Error(`Servern kunde inte läsas (${response.status}).`)
   return response.json() as Promise<ServerSnapshot>
 }
@@ -208,6 +208,7 @@ async function syncSnapshotNow(snapshot: SnapshotData): Promise<void> {
 
     const response = await fetch(`${apiUrl}/api/snapshot`, {
       method: 'POST',
+      signal: timeoutSignal(),
       headers: { ...await authHeaders(), 'Content-Type': 'application/json' },
       body: JSON.stringify({ expectedRevision, data })
     })
@@ -228,7 +229,7 @@ async function syncSnapshotNow(snapshot: SnapshotData): Promise<void> {
 
 /** Latmask-mejlet, valfritt per konto. Bor i D1, inte i snapshoten: det är ingen träningsdata. */
 export async function getReminderEnabled(): Promise<boolean> {
-  const response = await fetch(`${apiUrl}/api/reminders`, { headers: await authHeaders() })
+  const response = await fetch(`${apiUrl}/api/reminders`, { headers: await authHeaders(), signal: timeoutSignal() })
   if (!response.ok) throw new Error(`Inställningen kunde inte läsas (${response.status}).`)
   return ((await response.json()) as { enabled: boolean }).enabled
 }
@@ -236,6 +237,7 @@ export async function getReminderEnabled(): Promise<boolean> {
 export async function setReminderEnabled(enabled: boolean): Promise<void> {
   const response = await fetch(`${apiUrl}/api/reminders`, {
     method: 'PUT',
+    signal: timeoutSignal(),
     headers: { ...await authHeaders(), 'Content-Type': 'application/json' },
     body: JSON.stringify({ enabled })
   })
@@ -246,7 +248,7 @@ export interface CloudRevision { revision: number; createdAt: string; sessions: 
 
 /** Sparade versioner på kontot, nyast först: de 20 senaste och månadens första två år bakåt. */
 export async function listCloudRevisions(): Promise<CloudRevision[]> {
-  const response = await fetch(`${apiUrl}/api/revisions`, { headers: await authHeaders() })
+  const response = await fetch(`${apiUrl}/api/revisions`, { headers: await authHeaders(), signal: timeoutSignal() })
   if (!response.ok) throw new Error(`Versionerna kunde inte läsas (${response.status}).`)
   return ((await response.json()) as { revisions: CloudRevision[] }).revisions
 }
@@ -259,6 +261,7 @@ export async function restoreCloudRevision(revision: number): Promise<void> {
   const next = syncQueue.then(async () => {
     const response = await fetch(`${apiUrl}/api/restore`, {
       method: 'POST',
+      signal: timeoutSignal(),
       headers: { ...await authHeaders(), 'Content-Type': 'application/json' },
       body: JSON.stringify({ revision, expectedRevision: await getKnownRevision() })
     })
@@ -286,13 +289,32 @@ export async function reportClientError(message: string, route: string): Promise
     reportedErrors.add(text)
     await fetch(`${apiUrl}/api/client-error`, {
       method: 'POST',
+      signal: timeoutSignal(),
       headers: { ...await authHeaders(), 'Content-Type': 'application/json' },
       body: JSON.stringify({ message: text, route: route.slice(0, 200), build: String(import.meta.env.VITE_BUILD ?? 'dev') })
     })
   } catch { /* se ovan */ }
 }
 
+/**
+ * Varje anrop ger upp efter en stund: ett nät som tar emot men aldrig svarar (hotell-wifi,
+ * dålig täckning) lämnade annars "Hämtar dina pass…" på skärmen för alltid (nattpass 14).
+ * ponytail: ett tak för alla anrop, snapshoten är störst; dela upp om den växer förbi några MB
+ */
+const REQUEST_TIMEOUT_MS = 30_000
+
+function timeoutSignal(): AbortSignal {
+  return AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+}
+
+/** fetch kastar TypeError med webbläsarens engelska ("Failed to fetch", "Load failed") när nätet är borta. */
+function isNetworkError(error: unknown): boolean {
+  return error instanceof TypeError && /fetch|load failed|network/i.test(error.message)
+}
+
 function syncErrorMessage(error: unknown, fallback: string): string {
-  const detail = error instanceof Error && error.message ? error.message : fallback
+  const detail = error instanceof DOMException && error.name === 'TimeoutError' ? 'Servern svarar inte.'
+    : isNetworkError(error) ? 'Ingen kontakt med servern.'
+    : error instanceof Error && error.message ? error.message : fallback
   return `${detail} Ändringarna finns kvar på denna enhet men är inte sparade i D1.`
 }
