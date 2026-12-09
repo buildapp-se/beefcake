@@ -22,7 +22,7 @@ import {
 } from '../services/dataService'
 import { setCompletedInSuperset, supersetGroup, unlinkAt } from '../lib/superset'
 import { startRestTimer, triggerHaptic } from '../services/timerService'
-import { formatDateShort, isISODate } from '../lib/date'
+import { formatDateCompact, formatDateShort, isISODate } from '../lib/date'
 import { formatSet, formatSetCompact, formatWeight, parseDecimal } from '../lib/format'
 import { barWeightFor, formatPlatesPerSide } from '../lib/plates'
 import { epley1RM } from '../lib/exerciseMetrics'
@@ -90,6 +90,8 @@ export function LogSession() {
   const [previousPerformances, setPreviousPerformances] = useState<Record<string, { date: string; setEntries: SetEntry[]; notes?: string }>>({})
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false)
   const [finishDialogOpen, setFinishDialogOpen] = useState(false)
+  // Nästa pass eller Kör igen medan ett annat pass pågår: utkastet visas, det nya startas först på tryck
+  const [pendingStart, setPendingStart] = useState<{ search: string; label: string } | null>(null)
   // Öppna övningskort på telefon, per plats i listan. Flera får vara öppna: du jämför och hoppar mellan övningar.
   const [openExercises, setOpenExercises] = useState<ReadonlySet<number>>(() => new Set([0]))
   // Setet och fältet som telefonens stegknappar verkar på: det du senast tryckte i
@@ -192,8 +194,19 @@ export function LogSession() {
       setTemplates(ts)
       setAllExercises(es)
 
+      // Ett pågående pass med set skrevs förut tyst över av första setet i det nya passet.
+      // Nu visas utkastet, och samma program som utkastet är bara att fortsätta.
+      const draftWithSets = activeDraft && activeDraft.exercises.some(e => e.setEntries.length > 0) ? activeDraft : undefined
+      const requestedTemplate = templateParam ? ts.find(t => t.name.toLowerCase() === templateParam.toLowerCase()) : undefined
+      const resumeInstead = !!draftWithSets && (!!fromSessionId || !!templateParam)
+      setPendingStart(null)
+      if (draftWithSets && (fromSessionId || (requestedTemplate && requestedTemplate.id !== draftWithSets.templateId))) {
+        const label = fromSessionId ? (await getSession(fromSessionId))?.templateName : requestedTemplate?.name
+        if (label) setPendingStart({ search: window.location.search, label })
+      }
+
       // Priority 1: explicitly requested ?from=<sessionId>
-      if (fromSessionId) {
+      if (fromSessionId && !resumeInstead) {
         try {
           const session = await getSession(fromSessionId)
           if (session) {
@@ -213,7 +226,7 @@ export function LogSession() {
         }
       }
       // Priority 2: explicitly requested ?template=<name>
-      else if (templateParam) {
+      else if (templateParam && !resumeInstead) {
         const matchedTemplate = ts.find(t => t.name.toLowerCase() === templateParam.toLowerCase())
         if (matchedTemplate) {
           setSelectedTemplateId(matchedTemplate.id)
@@ -236,7 +249,7 @@ export function LogSession() {
         if (existing) void fetchPreviousPerformances([existing.id])
       }
       // Priority 3: ett faktiskt påbörjat utkast i IndexedDB
-      else if (activeDraft && activeDraft.exercises.some(e => e.setEntries.length > 0)) {
+      else if (activeDraft && draftWithSets) {
         ownDraftRef.current = activeDraft.startTime ?? ''
         setSelectedTemplateId(activeDraft.templateId)
         setDate(activeDraft.date || todayISO())
@@ -834,6 +847,19 @@ export function LogSession() {
     }
   }
 
+  async function startPendingInstead() {
+    if (!pendingStart) return
+    if (!(await draftTakenElsewhere())) await clearActiveWorkout()
+    ownDraftRef.current = null
+    setExercises([])
+    setSelectedTemplateId('')
+    setDate(todayISO())
+    setStartTime(nowISO())
+    setPreviousPerformances({})
+    window.history.replaceState({}, '', window.location.pathname + pendingStart.search)
+    await initSession()
+  }
+
   async function handleCancelSession() {
     // En annan flik kan redan ha ett nytt pass i utkastet: det får en inaktuell flik inte radera
     if (!(await draftTakenElsewhere())) await clearActiveWorkout()
@@ -966,6 +992,16 @@ export function LogSession() {
             </select>
           </div>
         </div>
+
+        {pendingStart && (
+          <Card class="mb" role="status">
+            <p class="m-0 mb-sm"><strong>Du har ett pågående pass:</strong> {templates.find(t => t.id === selectedTemplateId)?.name || 'Fritt pass'}, {totalSetsCount} set, startat {formatDateCompact(date)}.</p>
+            <div class="flex gap-sm flex-wrap">
+              <Button onClick={() => setPendingStart(null)}>Fortsätt det pågående passet</Button>
+              <Button variant="secondary" onClick={() => void startPendingInstead()}>Avbryt det och starta {pendingStart.label}</Button>
+            </div>
+          </Card>
+        )}
 
         {/* Övningslista */}
         <div class="exercise-section mb">
