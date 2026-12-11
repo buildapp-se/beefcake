@@ -1447,6 +1447,10 @@ export function LogSession() {
           {totalSetsCount > 0 && !unnamedWithSets && !dateValid && !saving && (
             <p class="text-xs text-muted mt-1 m-0 log-session-hint">Välj ett datum för att kunna spara passet.</p>
           )}
+          {/* Synlig under Slutför: bara i ⋯-menyn hittade Patrik den inte (2026-12-11) */}
+          {exercises.length > 0 && (
+            <Button variant="secondary" class="btn-block mt text-danger" onClick={() => setCancelDialogOpen(true)}>Avbryt pass</Button>
+          )}
           {showSaveTemplate && (
             <Card class="mt">
               <form

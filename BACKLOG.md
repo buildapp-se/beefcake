@@ -51,6 +51,9 @@
 
 ## Byggt
 
+- Avbryt pass synligt 2026-12-11 (Patrik: "jag kan inte avbryta pass"): knappen fanns bara i loggvyns ⋯-meny, som ser ut som övningskortets ⋯, och Hem-kortet "Pågående pass" kunde bara fortsätta. Nu "Avbryt pass" (röd sekundärknapp) under Slutför i loggvyn och "Avbryt" bredvid "Fortsätt passet" på Hem, båda med samma bekräftelse; ⋯-menyn har kvar sin. `.btn-secondary.text-danger` behövdes, annars vann `.btn-secondary`:s färg. Chromium 390 utan moln: båda vägarna rensar utkastet, inget kort efter omladdning, inga sidfel. **Inte sett:** på telefon. Obs: lokala `.env.local` med `VITE_BEEFCAKE_API_URL` får tre `syncSeed`-tester att fela (authService-mocken saknar `getIdToken`); med variabeln tom går alla 385 igenom
+- Programmet "Uppstart helkropp" 2026-12-11 inlagt direkt i D1 på Patriks konto som revision 58 (`json_insert` på revision 57, samma revisionsvillkor som Workern; payloaden är 617 KB och D1 tar högst 100 KB per sats). Validerad med `validateSnapshot`, övrig data byte-lik revision 57
+
 - Tomma lägen och fellägen 2026-12-09, nattpass 14 (gren `natt14/2026-12-09`), fyra fel hittade i headless Chromium mot Vite, i gästläge med tom databas (moln påslaget mot en död API-port, Firebase påhittad med Playwright `route`) och inloggat mot ett API som är dött, svarar 500 eller aldrig svarar. Alla fyra sågs röda före rättningen och gröna efter
   - Cardio (`a7c71d7`): 0, -5 eller tomt i Minuter och -1 eller "abc" i Kilometer gav en avstängd Spara utan förklaring; 99 999 minuter, 99 999 km och "1e5" km sparades. Nu en rad med `role="alert"` som säger vad som är fel, och tak 1 440 minuter och 1 000 km (taket är mitt val, mot felskrivningar). Kontrollen ligger i `cardioInputProblem` i `src/lib/cardio.ts` med test, sett rött före
   - Historik för en ny gäst (`d93c878`): "Inga pass matchar filtret, prova med andra filterinställningar" fast det inte fanns ett enda pass. Nu "Inga pass loggade ännu" med knappen Logga pass, utan filter

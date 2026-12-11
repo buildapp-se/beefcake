@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'preact/hooks'
 import { Link, useLocation } from 'wouter'
-import { getAllSessions, getActiveWorkout, getPRs, getWeeklyHardSetsPerMuscleGroup } from '../services/dataService'
+import { getAllSessions, getActiveWorkout, clearActiveWorkout, getPRs, getWeeklyHardSetsPerMuscleGroup } from '../services/dataService'
 import { formatDateWithWeekday, formatDateCompact, daysBetween, daysAgoText, todayISO, mondayISO } from '../lib/date'
 import { classifyWeeklySets, SET_LOAD_LABELS } from '../lib/hypertrophy'
 import { exercisesVolume } from '../lib/volume'
@@ -23,6 +23,7 @@ export function Home() {
   const [upcoming, setNextPrograms] = useState<NextProgram[]>([])
   const [totalSessions, setTotalSessions] = useState(0)
   const [activeWorkout, setActiveWorkout] = useState<ActiveWorkout | null>(null)
+  const [cancelOpen, setCancelOpen] = useState(false)
   // Veckan från måndag: pass, volym, nya PR (maxvikt eller maxvolym daterade i veckan) och set per muskelgrupp
   const [week, setWeek] = useState<{ sessions: number; volume: number; newPRs: number; groups: { muscleGroup: string; sets: number }[] }>({ sessions: 0, volume: 0, newPRs: 0, groups: [] })
   const [loading, setLoading] = useState(true)
@@ -112,15 +113,30 @@ export function Home() {
                 {activeWorkout.exercises.length} {activeWorkout.exercises.length === 1 ? 'övning påbörjad' : 'övningar påbörjade'} · Startat {formatDateCompact(activeWorkout.date)}
               </p>
             </div>
-            <Button
-              variant="primary"
-              size="lg"
-              onClick={() => navigate('/log')}
-            >
-              Fortsätt passet
-            </Button>
+            <div class="flex gap-sm">
+              <Button variant="secondary" size="lg" class="text-danger" onClick={() => setCancelOpen(true)}>Avbryt</Button>
+              <Button
+                variant="primary"
+                size="lg"
+                onClick={() => navigate('/log')}
+              >
+                Fortsätt passet
+              </Button>
+            </div>
           </div>
         </Card>
+      )}
+      {cancelOpen && (
+        <div class="dialog-overlay" onClick={() => setCancelOpen(false)}>
+          <div class="dialog" onClick={e => e.stopPropagation()}>
+            <h2 class="m-0 mb-sm">Avbryt träningspass?</h2>
+            <p>Om du avbryter rensas ditt påbörjade pass och ändringarna försvinner.</p>
+            <div class="flex gap mt justify-end">
+              <Button variant="secondary" onClick={() => setCancelOpen(false)}>Fortsätt träna</Button>
+              <Button variant="danger" onClick={async () => { await clearActiveWorkout(); setCancelOpen(false); setActiveWorkout(null) }}>Avbryt pass</Button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Utan mallar har kortet inget innehåll: tomma kortet ersätts av CTA:n i "Senaste pass". */}
