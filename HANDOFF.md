@@ -220,3 +220,7 @@ Verifierat på grenen: 185 tester, lint, `server:check`, build.
 Överhoppade, kräver Patrik: Resend-brevet (P0, väntar på ett riktigt uppehåll i produktion), webb-push för vilotimern (P1, ny VAPID-hemlighet och delad Cloudflare-kvot), eget ansikte på Cartman (P3, smakbeslut och bilder), IndexedDB-migreringen (P3, posten säger själv "om det dyker upp på en riktig enhet", och den rör lagrad användardata).
 
 **2026-10-29, säkerhetsheaders.** beefcake-api fick CSP, frame, referrer och permissions i `corsHeaders` (`605ed52`, version `5ea1972b`), mätt 6 av 6 live. beefcake.buildapp.se lämnas på 1 av 6 med flit: Firebase Auth-domänen, frame-headers skulle bryta `/__/auth/iframe`. Deployfälla: en `CLOUDFLARE_API_TOKEN` i Windows användarmiljö utan åtkomst tar över OAuth; deploya med `env -u CLOUDFLARE_API_TOKEN npx wrangler deploy`. (Löst 2026-10-29: tokenen var tillvaxts, heter nu `TILLVAXT_CLOUDFLARE_TOKEN`; vanlig deploy fungerar igen.)
+
+## 2026-12-11, utläggsregeln
+
+- Beroendeuppdateringen 2026-10-17 ("lokala commits, inte pushade") och de lokala commitsen från 2026-09 ligger på `master`. Push till `master` lägger ut webbappen av sig själv (`deploy.yml`); API-Workern läggs ut med `npm run server:deploy` och är från 2026-12-02 kl. 20.12, utan ändringar i `server/` sedan.
