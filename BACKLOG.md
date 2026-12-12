@@ -49,7 +49,24 @@
 - [x] `[P3]` Hem för en ny gäst har välkomstrad, exempelpass och en tydlig väg till program och första passet.
 - [ ] `[P3]` Dialogerna i Historik, passdetaljen, Inställningar (två) och Program samt en i loggvyn saknar `role="dialog"`, `aria-modal` och en koppling till rubriken (hittat 2026-12-09, nattpass 14: Playwright `getByRole('dialog')` hittar inte Radera pass i Historik). En skärmläsare läser dem som vanlig text på sidan. Slutför-dialogen i loggvyn och PlateauDialog har det redan
 
+- [ ] `[P3]` Från utvärderingen 2026-12-12, inte byggt: satt RPE syns inte på telefon när väljaren stängts (`.col-rpe` dold under 768 px); plattraderna listar även klara uppvärmningsvikter; "+ Superset" mellan varje kort tar mycket plats på dator (placeringen är Patriks val); `.exdb-search-filter` har headerns höjd hårdkodad (77 px), glider under en radbruten header
+
 ## Byggt
+
+- Förbättringsvarv med utvärderare 2026-12-12 (gren `chunk/2026-12-12`). Gemini 4 Neon via agy (läsande, ingen skrivrätt) granskade skärmbilder och kod i två varv, och varv 2 granskade varv 1:s diff och hittade fem fel i den, alla rättade. Claude kontrollerade varje påstående i koden innan något byggdes. Codex var slut i 5-timmarsfönstret. 386 tester, lint och `tsc -b` gröna; headless Chromium mot Vite utan moln: 390, 768, 1200 och 1600 px utan sidledsscroll eller sidfel på åtta rutter
+  - Loggvyn: "Hela passet som förra gången" är huvudknapp i full bredd innan något set finns; hopfällda kort visar "Förra 70×10" i stället för "0 av 0 klara"; tomt tabellhuvud och "0 av 0 set klara" döljs utan set; stegknapparna flyttar till nästa obockade set efter Klar; ingen vilotimer efter passets sista set
+  - Lika set i följd slås ihop: "70 kg × 10 (3 set)" i passdetaljen, övningssidan och raden Förra gången (`joinSetTexts` i `src/lib/format.ts`, test)
+  - Program: Starta och Redigera på varje program (tabellraden är inte längre fokuserbar, inga nästlade kontroller); startprogrammen bakom "Visa 9 startprogram" när egna program finns; redigeraren skrollas i bild
+  - Hem: "På tur" på första raden i Nästa pass, Alla program, Fritt pass och Cardio samlade i kortet; Fritt pass hålls utanför rotationen (gav en rad som inte öppnade något program)
+  - `Button` med intern `href` navigerar i klienten (förut laddades hela appen om vid "Logga nytt", "Cardio" med flera, 21 ställen); vyn skrollas till toppen vid ruttbyte
+  - Felgräns runt rutterna (`RouteErrorBoundary`): ett renderfel ger en felruta med menyn kvar i stället för vit skärm, rapporteras till `client_errors`, återställs vid ruttbyte. Provat med ett tillfälligt kast
+  - Passdetaljen: passets namn som rubrik, datum, total och antal övningar överst; hela övningskortet (och Statistikens rekordkort) öppnar övningen
+  - Historik: filtret heter Program och tar med Fritt pass, cardio och borttagna program; mobilkorten är länkar (Enter och klick sedda)
+  - Statistik: rullande perioder (7, 30, 90 dagar, ett år) i stället för kalenderperioder som gav tom graf i början av kvartal och år; Kondition (0 kg) borta ur volymlistan
+  - Övningssidan: grafen och rekorden före Teknik, mobillistan visar seten
+  - Övningsdatabasen: startar på "Allt utom stretch" (valet "Alla" minns), träffantalet syns på telefon, sökfältet stannar under headern
+  - CSS: `.m-0` slog inte igenom på `Field` (24 px glapp i Inställningar, Cardio, Historik, Statistik), "Välj fil" såg ut som ett textfält, "Vila3:00" i vilotimerns viloläge, Starta syntes knappt mot den mörka panelen
+  - **Inte gjort, med skäl:** synk utan GET före POST (ändrar konfliktskyddet, kräver beslut), IndexedDB-omskrivning i Statistik (uppmätt 0,4 s med 4x CPU, liten vinst). **Inte sett:** telefon och inloggat
 
 - Avbryt pass synligt 2026-12-11 (Patrik: "jag kan inte avbryta pass"): knappen fanns bara i loggvyns ⋯-meny, som ser ut som övningskortets ⋯, och Hem-kortet "Pågående pass" kunde bara fortsätta. Nu "Avbryt pass" (röd sekundärknapp) under Slutför i loggvyn och "Avbryt" bredvid "Fortsätt passet" på Hem, båda med samma bekräftelse; ⋯-menyn har kvar sin. `.btn-secondary.text-danger` behövdes, annars vann `.btn-secondary`:s färg. Chromium 390 utan moln: båda vägarna rensar utkastet, inget kort efter omladdning, inga sidfel. **Inte sett:** på telefon. Obs: lokala `.env.local` med `VITE_BEEFCAKE_API_URL` får tre `syncSeed`-tester att fela (authService-mocken saknar `getIdToken`); med variabeln tom går alla 385 igenom
 - Programmet "Uppstart helkropp" 2026-12-11 inlagt direkt i D1 på Patriks konto som revision 58 (`json_insert` på revision 57, samma revisionsvillkor som Workern; payloaden är 617 KB och D1 tar högst 100 KB per sats). Validerad med `validateSnapshot`, övrig data byte-lik revision 57
