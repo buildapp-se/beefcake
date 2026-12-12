@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact'
+import { Link, useRouter } from 'wouter'
 
 export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'ghost'
 export type ButtonSize = 'sm' | 'md' | 'lg'
@@ -34,6 +35,16 @@ export function Button({
     size !== 'md' ? `btn-${size}` : '',
     className
   ].filter(Boolean).join(' ')
+
+  const { base } = useRouter()
+  // Inne i appens router: klientnavigering. En vanlig länk laddade om hela appen (IndexedDB, Firebase) vid varje tryck
+  if (href?.startsWith('/') && base) {
+    return (
+      <Link href={href} class={classes} aria-label={ariaLabel} title={title}>
+        {children}
+      </Link>
+    )
+  }
 
   if (href) {
     const targetHref = href.startsWith('/')

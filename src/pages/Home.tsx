@@ -143,12 +143,18 @@ export function Home() {
       {upcoming.length > 0 && (
       <Card class="next-programs-card">
         <h2 class="m-0 mb-sm">Nästa pass</h2>
-        {upcoming.map((p) => (
-          <button type="button" class="next-program-row" key={p.name} onClick={() => navigate(`/log?template=${encodeURIComponent(p.name)}`)}>
-            <span><strong>{p.name}</strong><small>{daysAgoText(daysBetween(p.date, todayISO()))}</small></span>
+        {upcoming.map((p, i) => (
+          <button type="button" class={`next-program-row${i === 0 ? ' next-program-first' : ''}`} key={p.name} onClick={() => navigate(`/log?template=${encodeURIComponent(p.name)}`)}>
+            <span><strong>{p.name}</strong><small>{i === 0 && <span class="next-program-tag">På tur</span>}{daysAgoText(daysBetween(p.date, todayISO()))}</small></span>
             <span aria-hidden="true">›</span>
           </button>
         ))}
+        {/* Alla sätt att börja ett pass på ett ställe; Senaste pass är historik */}
+        <div class="next-program-more">
+          <Button href="/templates" variant="secondary" size="sm">Alla program</Button>
+          <Button href="/log" variant="secondary" size="sm">Fritt pass</Button>
+          <Button href="/cardio" variant="secondary" size="sm">Cardio</Button>
+        </div>
       </Card>
       )}
 
@@ -175,12 +181,12 @@ export function Home() {
       </section>
 
       <Card padding="none">
-        <div class="flex flex-wrap justify-between items-center gap-sm mb-sm" style="padding: var(--space-6) var(--space-6) var(--space-2) var(--space-6)">
+        <div class="flex flex-wrap justify-between items-center gap-sm mb-sm home-recent-header">
           <h2 class="m-0">Senaste pass</h2>
-          <div class="flex flex-wrap gap-sm">
+          {upcoming.length === 0 && <div class="flex flex-wrap gap-sm">
             <Button href="/cardio" variant="secondary" size="sm">Cardio</Button>
             <Button href="/log" variant="secondary" size="sm">Logga nytt</Button>
-          </div>
+          </div>}
         </div>
 
         {recentSessions.length === 0 ? (
