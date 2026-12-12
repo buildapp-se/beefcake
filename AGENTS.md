@@ -1,4 +1,4 @@
-# AGENTS.md — läs detta först
+# AGENTS.md: läs detta först
 
 Beständigt projektminne för AI-agenter som arbetar i det här repot. Du har inget minne mellan sessioner. Den här filen är minnet. Läs den innan du rör en enda fil.
 
@@ -17,16 +17,18 @@ Beständigt projektminne för AI-agenter som arbetar i det här repot. Du har in
 
 **Läs `CONTEXT.md` innan du rör kod.** Datamodellen, rutterna och konventionerna står där och står bara där. Upprepa dem inte här, det var precis så båda filerna hann bli fel samtidigt.
 
-Versalerna är ett krav: cockpiten (`cockpit.buildapp.se`) hämtar exakt `HANDOFF.md`, `CONTEXT.md` och `BACKLOG.md`, och GitHubs API är skiftlägeskänsligt. Döp dem inte till gemener. Uppdatera `HANDOFF.md`, inklusive `reviewedAt`, när du rapporterar klart.
+Versalerna är ett krav: cockpiten (`cockpit.buildapp.se`) hämtar exakt `HANDOFF.md`, `CONTEXT.md` och `BACKLOG.md`, och GitHubs API är skiftlägeskänsligt. Döp dem inte till gemener.
+
+De allmänna reglerna (repodokumenten och `reviewedAt`, strikt TypeScript, svenska konventioner utan tankstreck, inga ögonblicksdokument som `AUDIT.md`) står i `C:\dev\CLAUDE.md` och upprepas inte här.
 
 ## Hårda regler
 
 1. **`src/db/seedData.ts` är genererad. Redigera den aldrig för hand.** Den innehåller alla verkliga träningspass. Kör `python scripts/generate-seed.py` om den ska byggas om.
 2. **Radera eller skriv aldrig om historisk träningsdata.** Inte i seed, inte i IndexedDB, inte i en migrering. Additivt eller inget.
 3. **Excel-filen `C:\dev\Styrkepass v2.xlsx` öppnas bara för läsning.** Aldrig skrivning.
-4. TypeScript strict. Ingen `any`. `npm run build` måste gå igenom.
-5. Svenskt gränssnitt och svenska konventioner, **aldrig tankstreck**. Se `CONTEXT.md`.
-6. Minsta ändring som helt löser uppgiften. Inga refaktoreringar på vägen.
+4. Ingen `any`. `npm run build` måste gå igenom.
+5. Svenskt gränssnitt, se `CONTEXT.md`.
+6. **Minsta ändring som helt löser uppgiften, inga refaktoreringar på vägen.** Claude Code och Mistral arbetar ibland i samma arbetsträd (se Flera agenter i samma repo), och en refaktorering utanför uppgiften krockar med deras okommitterade ändringar. Är refaktoreringen själva uppgiften gäller regeln inte.
 7. **Återställ aldrig en fil du blivit tillsagd att inte röra.** Ligger det okommitterade ändringar där är de någon annans pågående arbete. Lämna dem. Se nedan.
 
 ## Minor som kostat tid
@@ -47,7 +49,6 @@ Versalerna är ett krav: cockpiten (`cockpit.buildapp.se`) hämtar exakt `HANDOF
 - **`createTemplate` räknar själv ut `order`**, men `updateTemplate` kräver att övningarna redan har `order`. Anropa aldrig `updateTemplate` med `Omit<TemplateExercise, 'order'>[]`.
 - **`geist`-npm-paketet fungerar inte i Vite/Preact.** Det är byggt för Next.js och har `next` som peer-dependency. Variant-fonten ligger i `node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2` och är vendored till `src/assets/fonts/` med `@font-face` i app.css. Återställ det inte till en Google Fonts-länk, PWA:n ska fungera offline.
 - **Button/Card/Stat/EmptyState/Field raderades en gång som "unused"** (`194249a`) och fick återskapas i design-sprinten 2026-08-09. De används av alla sidor nu. En komponent utan importer är inte automatiskt död.
-- **Ett dokument som beskriver koden hinner bli fel.** AUDIT.md, MISTRAL-WORKPLAN.md och DESIGN-AUDIT.md var ögonblicksbilder som påstod saker som inte längre stämde, och två av dem hade var sin kopia av datamodellen. Raderade 2026-08-09. Skriv inte nya. Öppna poster hör hemma i `BACKLOG.md`, allt annat i git-historiken.
 - **Port 5173 är ofta Familjehubbens dev-server.** Starta Beefcake på egen port med `--strictPort` (`VITE_BEEFCAKE_API_URL= npx vite --port 5731 --strictPort --host 127.0.0.1`) och kontrollera att `<title>` är Beefcake innan du litar på en skärmbild: genomlysningen 2026-09-01 fotograferade först en tom sida från fel app. Tom API-URL gör att appen seedar lokalt utan moln.
 - **`.playwright-shots/` och `.playwright-mcp/` ignoreras av ESLint** sedan 2026-09-01. Verifieringsskript där gav tolv `no-undef`-fel lokalt fast CI var grön; skripten hör hemma i scratchpad, inte i repot.
 - **`PlateCalculatorModal` monteras först när den öppnas.** Den läser `initialWeight` och `initialBarWeight` med `useState`, alltså bara vid första renderingen; en alltid monterad modal visade 60 kg oavsett set.
@@ -85,7 +86,7 @@ npm run dev       # http://localhost:5173/beefcake/
 
 Utan `VITE_BEEFCAKE_API_URL` finns ingen inloggningsgrind: appen seedar lokalt och öppnar direkt. Med moln krävs ett Firebase-konto med bekräftad adress.
 
-Gå igenom alla rutter på 390 px, 768 px, 1200 px och 1600 px: `/beefcake/`, `/log`, `/templates`, `/stats`, `/settings`. Konsolen ska vara ren, ingen vågrät scroll på 390 px, alla tryckytor på mobil minst 44 × 44 px.
+Rör ändringen gränssnittet: gå, när den är klar, igenom alla rutter på 390 px, 768 px, 1200 px och 1600 px: `/beefcake/`, `/log`, `/templates`, `/stats`, `/settings`. Konsolen ska vara ren, ingen vågrät scroll på 390 px, alla tryckytor på mobil minst 44 × 44 px.
 
 Databasen kan nollställas i DevTools under Application, IndexedDB, radera `beefcake-db`. Appen seedar om sig automatiskt vid omladdning.
 
