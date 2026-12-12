@@ -571,9 +571,11 @@ export function LogSession() {
       // Rekordet får den långa vibrationen, samma som när passet sparas
       triggerHaptic(isRecordSet(ex.exerciseId, newSetEntries[setIdx]) ? [60, 40, 100] : 50)
       // Övningens egen vilotid om den har en, annars timerns valda snabbval
-      startRestTimer(meta?.restSeconds)
+      // Efter passets sista set väntar Slutför, inte en vila
+      if (!newExercises.every(e => e.setEntries.length > 0 && e.setEntries.every(s => s.completed))) startRestTimer(meta?.restSeconds)
       // Under vilan justeras nästa set, inte det som nyss gjordes; ingen öppen rad kvar stänger stegknapparna
-      const nextOpen = newSetEntries.findIndex((s, i) => i > setIdx && !s.completed)
+      const after = newSetEntries.findIndex((s, i) => i > setIdx && !s.completed)
+      const nextOpen = after !== -1 ? after : newSetEntries.findIndex(s => !s.completed)
       setFocusedSet(prev => nextOpen === -1 ? null : { exIdx: exerciseIdx, setIdx: nextOpen, field: prev?.field ?? 'kg' })
       // Efter testsetet stannar kortet öppet: resultatet och "Resten på N kg" står där
       // Ett superset är klart först när hela gruppen är det, och då fälls hela gruppen ihop
@@ -1061,7 +1063,7 @@ export function LogSession() {
                     <button type="button" class={`exercise-collapse-toggle ${allDone ? 'exercise-collapse-done' : ''}`} aria-expanded={expanded} onClick={toggleOpen}>
                       <span>{ex.exerciseName || 'Ny övning'}</span>
                       <span>{ex.setEntries.length === 0
-                        ? (prevTop ? `Förra: ${formatSet(prevTop)}` : 'Inga set')
+                        ? (prevTop ? `Förra ${formatSetCompact(prevTop)}` : 'Inga set')
                         : `${allDone ? '✓ ' : ''}${doneCount} av ${ex.setEntries.length} klara`}</span>
                     </button>
                     <div class={expanded ? 'exercise-live-body' : 'exercise-live-body exercise-live-body-collapsed'}>
@@ -1388,7 +1390,7 @@ export function LogSession() {
                         + Lägg till set
                       </Button>
                       {prevSets.length > ex.setEntries.length && (
-                        <Button variant={ex.setEntries.length === 0 ? 'primary' : 'secondary'} size="sm" onClick={() => fillFromLast(exIdx)}>
+                        <Button variant={ex.setEntries.length === 0 && totalSetsCount > 0 ? 'primary' : 'secondary'} size="sm" onClick={() => fillFromLast(exIdx)}>
                           Som förra gången
                         </Button>
                       )}

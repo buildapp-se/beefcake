@@ -254,7 +254,7 @@ export function Stats() {
       setSessionYears(years)
       setPRs(prsData)
       // Kondition har volym 0 per definition: en 0 kg-rad med stapel säger inget i en volymlista
-      setMuscleGroupStats(muscleStats.filter(mg => mg.volume > 0))
+      setMuscleGroupStats(muscleStats.filter(mg => mg.muscleGroup !== 'Kondition'))
       setWeeklySets(weeks)
       setBodyWeights(bws)
       setLatestSessionDate(sessions[0]?.date ?? null)

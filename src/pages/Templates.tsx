@@ -78,6 +78,7 @@ export function Templates() {
   const [formName, setFormName] = useState('')
   const [formExercises, setFormExercises] = useState<FormExercise[]>([])
   const [showForm, setShowForm] = useState(false)
+  const [showStarters, setShowStarters] = useState(false)
   // Redigeraren öppnas överst på sidan: utan skroll gav ett tryck längre ned inget synligt svar på telefon
   useEffect(() => {
     if (showForm) document.getElementById('template-form')?.scrollIntoView({ block: 'start' })
@@ -436,7 +437,7 @@ export function Templates() {
                   <th>Namn</th>
                   <th>Övningar</th>
                   <th>Senast kört</th>
-                  <th><span class="visually-hidden">Starta</span></th>
+                  <th><span class="visually-hidden">Åtgärder</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -445,19 +446,14 @@ export function Templates() {
                     key={t.id}
                     class="template-row-clickable"
                     onClick={() => startEdit(t)}
-                    onKeyDown={event => {
-                      if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
-                        event.preventDefault()
-                        startEdit(t)
-                      }
-                    }}
-                    tabIndex={0}
-                    aria-label={`Redigera program ${t.name}`}
                   >
                     <td><strong>{t.name}</strong></td>
                     <td>{t.exercises.length} {t.exercises.length === 1 ? 'övning' : 'övningar'}</td>
                     <td>{lastRuns[t.name.trim().toLocaleLowerCase('sv-SE')] ? formatDateCompact(lastRuns[t.name.trim().toLocaleLowerCase('sv-SE')]) : 'Inte kört än'}</td>
-                    <td class="text-right"><Button size="sm" onClick={e => { e.stopPropagation(); startProgram(t.name) }} ariaLabel={`Starta ${t.name}`}>Starta</Button></td>
+                    <td class="text-right"><div class="flex gap-sm justify-end">
+                      <Button size="sm" onClick={e => { e.stopPropagation(); startProgram(t.name) }} ariaLabel={`Starta ${t.name}`}>Starta</Button>
+                      <Button size="sm" variant="secondary" onClick={e => { e.stopPropagation(); startEdit(t) }} ariaLabel={`Redigera ${t.name}`}>Redigera</Button>
+                    </div></td>
                   </tr>
                 ))}
               </tbody>
@@ -471,8 +467,10 @@ export function Templates() {
       <Card title="Startprogram" class="mt">
         <p class="text-sm text-muted m-0 mb">Appen föreslår inte vikter, du lägger på själv. Vikten är 0 tills du sätter den, sedan visas förra passets vikt.</p>
         {/* Med egna program är listan uppslag, inte startpunkt: den tog 3 500 px på telefon */}
-        <details class="starter-details" open={templates.length === 0}>
-        <summary class="btn btn-secondary">Visa {STARTER_PROGRAMS.length} startprogram</summary>
+        {templates.length > 0 && <Button variant="secondary" class="mb" onClick={() => setShowStarters(v => !v)}>
+          {showStarters ? 'Dölj startprogram' : `Visa ${STARTER_PROGRAMS.length} startprogram`}
+        </Button>}
+        {(templates.length === 0 || showStarters) && <>
         <div class="starter-list" role="list" aria-label="Startprogram">
           {STARTER_PROGRAMS.map(p => (
             <div key={p.id} class="starter-item" role="listitem">
@@ -489,7 +487,7 @@ export function Templates() {
             </div>
           ))}
         </div>
-        </details>
+        </>}
       </Card>
 
       {/* Delete dialog */}

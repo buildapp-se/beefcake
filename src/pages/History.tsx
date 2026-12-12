@@ -322,7 +322,7 @@ export function History() {
 
   // Template options
   // Även Fritt pass, cardio och borttagna program: filtret matchar passets namn, inte programlistan
-  const templateOptions = ['Alla', ...[...new Set([...templates.map(t => t.name), ...allSessions.map(s => s.templateName)])].filter(Boolean).sort((a, b) => a.localeCompare(b, 'sv'))]
+  const templateOptions = ['Alla', ...[...new Set([...templates.map(t => t.name), ...allSessions.map(s => s.templateName)])].filter(n => n && n !== 'Alla').sort((a, b) => a.localeCompare(b, 'sv'))]
   const today = todayISO()
   const isWeek = calendarView === 'week'
   const calendarStart = isWeek ? weekStart(cursor) : monthStart(cursor)

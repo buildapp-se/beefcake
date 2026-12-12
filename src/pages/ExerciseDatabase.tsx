@@ -117,7 +117,7 @@ function DbExerciseList({ all }: { all: DbExercise[] }) {
 
   useEffect(() => {
     getDB().then(db => db.get('settings', CATEGORY_KEY)).then(s => {
-      if (typeof s?.value === 'string' && (s.value === NO_STRETCH || CATEGORY_SV[s.value])) setCategory(s.value)
+      if (typeof s?.value === 'string' && (s.value === '' || s.value === NO_STRETCH || CATEGORY_SV[s.value])) setCategory(s.value)
     }).catch(() => undefined)
   }, [])
 
@@ -138,7 +138,7 @@ function DbExerciseList({ all }: { all: DbExercise[] }) {
             <input type="search" value={q} placeholder="Namn, svenska eller engelska" enterKeyHint="search"
               onInput={(e: Event) => setQ((e.target as HTMLInputElement).value)} />
           </Field>
-          <button type="button" class="exdb-filter-toggle" aria-expanded={filterOpen} onClick={() => setFilterOpen(open => !open)}>Filter{[muscle,equipment,category].filter(Boolean).length ? ` (${[muscle,equipment,category].filter(Boolean).length})` : ''}</button>
+          <button type="button" class="exdb-filter-toggle" aria-expanded={filterOpen} onClick={() => setFilterOpen(open => !open)}>Filter{[muscle, equipment, category === NO_STRETCH ? '' : category].filter(Boolean).length ? ` (${[muscle, equipment, category === NO_STRETCH ? '' : category].filter(Boolean).length})` : ''}</button>
       </div>
       <Card class={`mb exdb-filter-card ${filterOpen ? 'exdb-filter-card-open' : ''}`}>
         <div class={`exdb-filters ${filterOpen ? 'exdb-filters-open' : ''}`}>

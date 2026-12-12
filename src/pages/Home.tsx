@@ -62,7 +62,7 @@ export function Home() {
         setActiveWorkout(null)
       }
       if (sessions.length > 0) {
-        setNextPrograms(nextPrograms(sessions.filter(s => !s.cardio)))
+        setNextPrograms(nextPrograms(sessions.filter(s => !s.cardio && s.templateId !== 'custom')))
       }
     } catch (err) {
       setError('Kunde inte ladda data. Försök igen.')
@@ -145,7 +145,7 @@ export function Home() {
         <h2 class="m-0 mb-sm">Nästa pass</h2>
         {upcoming.map((p, i) => (
           <button type="button" class={`next-program-row${i === 0 ? ' next-program-first' : ''}`} key={p.name} onClick={() => navigate(`/log?template=${encodeURIComponent(p.name)}`)}>
-            <span><strong>{p.name}</strong><small>{i === 0 && <span class="next-program-tag">På tur</span>}{daysAgoText(daysBetween(p.date, todayISO()))}</small></span>
+            <span><strong>{p.name}</strong><small>{i === 0 && <span class="next-program-tag">På tur</span>}{i === 0 && ' '}{daysAgoText(daysBetween(p.date, todayISO()))}</small></span>
             <span aria-hidden="true">›</span>
           </button>
         ))}

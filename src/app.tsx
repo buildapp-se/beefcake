@@ -176,6 +176,7 @@ function Shell() {
     document.title = location === '/'
       ? 'Beefcake · Träningslogg för styrketräning'
       : `${VIEW_TITLES[location.split('/')[1]] ?? 'Sidan hittades inte'} · Beefcake`
+    window.scrollTo(0, 0)
   }, [location])
   const streak = useBeefcakeStreak()
   // Cartman visas bara när inloggning finns och användaren passerat LoginGate.
