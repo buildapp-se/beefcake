@@ -535,7 +535,7 @@ export function SessionDetail() {
     return (
       <div>
         <Button href="/history" variant="secondary" size="sm">‹ Historik</Button>
-        <h1 class="page-title">Passdetaljer</h1>
+        <h1 class="page-title">{session.templateName}</h1>
 
         {summary && (() => {
           const change = summary.previous ? volumeChange(session, summary.previous) : 0
@@ -565,10 +565,12 @@ export function SessionDetail() {
 
         <Card>
           <div class="flex justify-between items-center mb session-detail-head">
-            <div>
-              <h2 class="mb-1">{session.templateName}</h2>
-              <p class="m-0 text-muted">{formatDateCompact(session.date)}</p>
-            </div>
+            {/* Namnet är sidans rubrik; här det man letar efter först: när, hur mycket och hur länge */}
+            <p class="m-0 text-muted">
+              {formatDateCompact(session.date)}
+              {!session.cardio && <> · <strong class="tabular-nums">{calculateTotalVolume(session.exercises).toLocaleString('sv-SE')} kg</strong> · {session.exercises.length} {session.exercises.length === 1 ? 'övning' : 'övningar'}</>}
+              {session.durationMinutes !== undefined && <> · {formatDuration(session.durationMinutes)}</>}
+            </p>
             <div class="flex gap-sm flex-wrap session-detail-actions">
               <Button size="sm" onClick={handleRunAgain}>Kör igen</Button>
               <Button variant="secondary" size="sm" onClick={toggleEdit}>Redigera</Button>

@@ -625,13 +625,10 @@ export function History() {
               <div key={monthKey} class="history-month-group-mobile">
                 <h3 class="history-month-header">{monthKey}</h3>
                 {monthSessions.map(session => (
-                  <div 
-                    key={session.id} 
-                    class="history-card" 
-                    onClick={() => goToDetail(session.id)}
-                  >
+                  <div key={session.id} class="history-card history-card-linked">
                     <div class="history-card-header">
-                      <span class="history-card-date">{formatDateCompact(session.date)}</span>
+                      {/* Länken täcker kortet: nås med tangentbord och skärmläsare, inte bara med klick */}
+                      <Link href={`/history/${session.id}`} class="history-card-date history-card-link">{formatDateCompact(session.date)}</Link>
                       <span class={`badge ${session.cardio ? 'badge-cardio' : 'badge-primary'}`}>{session.templateName}</span>
                     </div>
                     <div class="history-card-body">
