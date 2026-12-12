@@ -8,7 +8,7 @@ blockers:
 reviewedAt: 2026-12-12
 ---
 
-**2026-12-12, förbättringsvarv med utvärderare (gren `chunk/2026-12-12`, worktree `C:\dev\_wt\beefcake-1212c`, pågår).** Patrik: analys, research och förbättringar i flera varv, agenter utvärderar, aifabriken på det. Codex (85 % kvar) utvärderar, Claude (32 % kvar till 16 dec) granskar och bygger.
+**2026-12-12, förbättringsvarv med utvärderare (gren `chunk/2026-12-12`, worktree `C:\dev\_wt\beefcake-1212c`, klar).** Patrik: analys, research och förbättringar i flera varv, agenter utvärderar, aifabriken på det. Codex var slut i 5-timmarsfönstret (till 15.37), så Gemini 4 Neon via agy (läsande, nekad skrivning och kommandon) utvärderade i två varv; Claude kontrollerade och byggde. Tre varv, detaljer under Byggt i BACKLOG, rester som P3. Pushad till `master` (`a467f88`), Pages-körningen 48976243399 grön; live utan service worker: bundeln `index-BxTI__uB.js` bär felgränsen och "På tur", inga sidfel. **Inte sett:** telefon och inloggat. Kolla på telefonen: öppna ett program från Hem, tryck "Hela passet som förra gången", bocka ett set och se att stegknapparna hoppar till nästa set.
 
 **2026-12-12, session instruktionsstädning (gren `instr/2026-12-12`, worktree `C:\dev\_wt\beefcake-instr`, klar).** Bara `AGENTS.md`. Regler som upprepade `C:\dev\CLAUDE.md` (reviewedAt, strikt TypeScript, tankstreck, ögonblicksdokument) är ersatta med en pekare; skälet till versalerna (cockpiten är skiftlägeskänslig) står kvar. Regel 6 (minsta ändring) har fått sitt skäl, parallella agenter i samma arbetsträd, och gäller inte när refaktoreringen är uppgiften. Rutterna på fyra bredder gäller ändringar i gränssnittet, när ändringen är klar.
 
