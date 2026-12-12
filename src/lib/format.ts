@@ -43,7 +43,18 @@ export function bySets<T extends { sets?: number }>(entries: readonly T[]): T[] 
   return entries.flatMap(e => Array<T>(Math.max(1, e.sets ?? 1)).fill(e))
 }
 
-/** Flera set på en rad: "82,5 kg × 8, 82,5 kg × 8, 82,5 kg × 7". */
+/** Flera set på en rad, lika set i följd ihop: "82,5 kg × 8 (2 set), 82,5 kg × 7". */
 export function formatSets(sets: { weight: number; reps: number; rpe?: number; sets?: number }[]): string {
-  return bySets(sets).map(formatSet).join(', ')
+  return joinSetTexts(bySets(sets).map(formatSet))
+}
+
+/** Lika texter i följd slås ihop till "x (N set)". */
+export function joinSetTexts(texts: string[]): string {
+  const runs: { text: string; n: number }[] = []
+  for (const text of texts) {
+    const last = runs[runs.length - 1]
+    if (last?.text === text) last.n++
+    else runs.push({ text, n: 1 })
+  }
+  return runs.map(r => r.n > 1 ? `${r.text} (${r.n} set)` : r.text).join(', ')
 }

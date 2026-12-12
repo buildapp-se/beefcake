@@ -103,7 +103,7 @@ function HistoryFilters({
 }) {
   return (
     <div class="history-filters-inline">
-      <Field label="Passtyp" class="m-0">
+      <Field label="Program" class="m-0">
         <select value={filters.template} onChange={onTemplateChange}>
           {templateOptions.map(t => <option key={t} value={t}>{t}</option>)}
         </select>
@@ -321,7 +321,8 @@ export function History() {
   }
 
   // Template options
-  const templateOptions = ['Alla', ...templates.map(t => t.name).sort((a, b) => a.localeCompare(b))]
+  // Även Fritt pass, cardio och borttagna program: filtret matchar passets namn, inte programlistan
+  const templateOptions = ['Alla', ...[...new Set([...templates.map(t => t.name), ...allSessions.map(s => s.templateName)])].filter(Boolean).sort((a, b) => a.localeCompare(b, 'sv'))]
   const today = todayISO()
   const isWeek = calendarView === 'week'
   const calendarStart = isWeek ? weekStart(cursor) : monthStart(cursor)

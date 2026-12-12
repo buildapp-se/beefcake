@@ -111,7 +111,7 @@ function DbExerciseList({ all }: { all: DbExercise[] }) {
   const [q, setQ] = useState(() => new URLSearchParams(search).get('q') ?? '')
   const [muscle, setMuscle] = useState('')
   const [equipment, setEquipment] = useState('')
-  const [category, setCategory] = useState('')
+  const [category, setCategory] = useState(NO_STRETCH)
   const [shown, setShown] = useState(PAGE)
   const [filterOpen, setFilterOpen] = useState(false)
 
@@ -162,8 +162,9 @@ function DbExerciseList({ all }: { all: DbExercise[] }) {
             </select>
           </Field>
         </div>
-        <p class="text-xs text-muted m-0 mt-2" aria-live="polite">{hits.length} av {all.length} övningar</p>
       </Card>
+      {/* Utanför filterkortet, som är dolt på telefon */}
+      <p class="text-xs text-muted m-0 mb-sm" aria-live="polite">{hits.length} av {all.length} övningar</p>
 
       {hits.length === 0 ? (
         <Card><EmptyState title="Inga träffar" message="Prova ett kortare ord eller ta bort ett filter." /></Card>

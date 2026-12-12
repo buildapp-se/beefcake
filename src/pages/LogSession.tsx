@@ -23,7 +23,7 @@ import {
 import { setCompletedInSuperset, supersetGroup, unlinkAt } from '../lib/superset'
 import { startRestTimer, triggerHaptic } from '../services/timerService'
 import { formatDateCompact, formatDateShort, isISODate } from '../lib/date'
-import { bySets, formatSet, formatSetCompact, formatWeight, parseDecimal } from '../lib/format'
+import { bySets, formatSet, joinSetTexts, formatSetCompact, formatWeight, parseDecimal } from '../lib/format'
 import { barWeightFor, formatPlatesPerSide } from '../lib/plates'
 import { epley1RM } from '../lib/exerciseMetrics'
 import { warmupSets } from '../lib/warmup'
@@ -572,6 +572,9 @@ export function LogSession() {
       triggerHaptic(isRecordSet(ex.exerciseId, newSetEntries[setIdx]) ? [60, 40, 100] : 50)
       // Övningens egen vilotid om den har en, annars timerns valda snabbval
       startRestTimer(meta?.restSeconds)
+      // Under vilan justeras nästa set, inte det som nyss gjordes; ingen öppen rad kvar stänger stegknapparna
+      const nextOpen = newSetEntries.findIndex((s, i) => i > setIdx && !s.completed)
+      setFocusedSet(prev => nextOpen === -1 ? null : { exIdx: exerciseIdx, setIdx: nextOpen, field: prev?.field ?? 'kg' })
       // Efter testsetet stannar kortet öppet: resultatet och "Resten på N kg" står där
       // Ett superset är klart först när hela gruppen är det, och då fälls hela gruppen ihop
       const group = supersetGroup(newExercises, exerciseIdx)
@@ -976,12 +979,12 @@ export function LogSession() {
               </div>
             </details>}
           </div>
-          {exercises.length > 0 && (
+          {totalSetsCount > 0 && (
             <span class="text-xs text-muted">
               {completedSetsCount} av {totalSetsCount} set klara • Lyft volym: {totalVolume.toLocaleString('sv-SE')} kg
             </span>
           )}
-          {exercises.length > 0 && <div class="log-progress" role="progressbar" aria-label="Klara set" aria-valuenow={completedSetsCount} aria-valuemin={0} aria-valuemax={totalSetsCount || 1}>
+          {totalSetsCount > 0 && <div class="log-progress" role="progressbar" aria-label="Klara set" aria-valuenow={completedSetsCount} aria-valuemin={0} aria-valuemax={totalSetsCount || 1}>
             <span style={{ width: `${totalSetsCount ? completedSetsCount / totalSetsCount * 100 : 0}%` }} />
           </div>}
           {/* Datum och program alltid synliga, som en slimmad rad utan etiketter (Patrik 2026-09-04, ersätter pennan från 2026-09-01) */}
@@ -1021,7 +1024,8 @@ export function LogSession() {
           ) : (
             <>
             {exercises.some(ex => previousWorkSets(ex.exerciseId).length > ex.setEntries.length) && (
-              <Button variant="secondary" size="sm" class="mb-sm" onClick={fillAllFromLast}>
+              // Inget set loggat ännu: det här är passets vanligaste första tryck, så det får vara huvudknappen
+              <Button variant={totalSetsCount === 0 ? 'primary' : 'secondary'} size={totalSetsCount === 0 ? undefined : 'sm'} class={totalSetsCount === 0 ? 'btn-block mb' : 'mb-sm'} onClick={fillAllFromLast}>
                 Hela passet som förra gången
               </Button>
             )}
@@ -1056,7 +1060,9 @@ export function LogSession() {
                   >
                     <button type="button" class={`exercise-collapse-toggle ${allDone ? 'exercise-collapse-done' : ''}`} aria-expanded={expanded} onClick={toggleOpen}>
                       <span>{ex.exerciseName || 'Ny övning'}</span>
-                      <span>{allDone ? '✓ ' : ''}{doneCount} av {ex.setEntries.length} klara</span>
+                      <span>{ex.setEntries.length === 0
+                        ? (prevTop ? `Förra: ${formatSet(prevTop)}` : 'Inga set')
+                        : `${allDone ? '✓ ' : ''}${doneCount} av ${ex.setEntries.length} klara`}</span>
                     </button>
                     <div class={expanded ? 'exercise-live-body' : 'exercise-live-body exercise-live-body-collapsed'}>
                     <div class="exercise-live-header flex justify-between items-center mb-sm">
@@ -1124,7 +1130,7 @@ export function LogSession() {
                       <div class="exercise-prev-banner mb-sm">
                         <span class="text-xs text-muted">
                           Förra gången ({formatDateShort(prev.date)}):{' '}
-                          <strong>{bySets(prev.setEntries).map(s => formatSet(s) + (s.calibration ? ' (test)' : '')).join(', ')}</strong>
+                          <strong>{joinSetTexts(bySets(prev.setEntries).map(s => formatSet(s) + (s.calibration ? ' (test)' : '')))}</strong>
                           {prev.notes && <span class="exercise-prev-notes"> · {prev.notes}</span>}
                         </span>
                       </div>
@@ -1151,7 +1157,7 @@ export function LogSession() {
                       </div>
                     )}
 
-                    <div class="set-rows-table-wrap">
+                    {ex.setEntries.length > 0 && <div class="set-rows-table-wrap">
                       <table class="set-rows-table">
                         <thead>
                           <tr>
@@ -1300,7 +1306,7 @@ export function LogSession() {
                           })}
                         </tbody>
                       </table>
-                    </div>
+                    </div>}
                     {/* Stegknapparna följer fältet du står i och säger sin enhet: "+1" ensamt gick inte att skilja på kg och reps */}
                     {tool && (
                       <div class={`mobile-set-tools mobile-set-tools-${tool.field}`} role="group" aria-label={`Ändra ${tool.field} på set ${tool.setIdx + 1}`}>
@@ -1382,7 +1388,7 @@ export function LogSession() {
                         + Lägg till set
                       </Button>
                       {prevSets.length > ex.setEntries.length && (
-                        <Button variant="secondary" size="sm" onClick={() => fillFromLast(exIdx)}>
+                        <Button variant={ex.setEntries.length === 0 ? 'primary' : 'secondary'} size="sm" onClick={() => fillFromLast(exIdx)}>
                           Som förra gången
                         </Button>
                       )}

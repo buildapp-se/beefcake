@@ -7,7 +7,7 @@ import {
   getAllSessions
 } from '../services/dataService'
 import { formatDateShort, formatDateCompact } from '../lib/date'
-import { bySets, formatSets, formatWeight } from '../lib/format'
+import { formatSets, formatWeight } from '../lib/format'
 import { EXERCISE_METRIC_LABELS, repRecords, sessionMetric, type ExerciseMetric } from '../lib/exerciseMetrics'
 import { Field } from '../components/Field'
 import { Card } from '../components/Card'
@@ -268,21 +268,6 @@ export function ExerciseDetail() {
         </Card>
       </div>
 
-      {/* Teknik ur övningsdatabasen när namnet har en koppling, annars en sökning på namnet */}
-      <Card title="Teknik" class="mb">
-        <div class="exdb-detail-row">
-          {dbId && <ExerciseAnimation id={dbId} name={exercise.name} class="exdb-anim-medium" />}
-          <div>
-            <p class="text-sm text-muted m-0 mb-sm">
-              {dbId ? 'Utförande, muskler och steg för steg i övningsdatabasen.' : 'Övningen har ingen koppling till databasen än, sök på namnet.'}
-            </p>
-            <Link href={dbId ? `/ovningar/${dbId}` : `/ovningar?q=${encodeURIComponent(exercise.name)}`} class="btn btn-sm btn-secondary">
-              {dbId ? 'Visa i övningsdatabasen' : 'Sök i övningsdatabasen'}
-            </Link>
-          </div>
-        </div>
-      </Card>
-
       {/* Progressionsdiagram med valbart mått */}
       <Card title="Progression över tid" class="mb">
         {!bodyweight && <Field label="Mått" class="mb-sm">
@@ -328,13 +313,28 @@ export function ExerciseDetail() {
         </Card>
       )}
 
+      {/* Teknik ur övningsdatabasen när namnet har en koppling, annars en sökning på namnet */}
+      <Card title="Teknik" class="mb">
+        <div class="exdb-detail-row">
+          {dbId && <ExerciseAnimation id={dbId} name={exercise.name} class="exdb-anim-medium" />}
+          <div>
+            <p class="text-sm text-muted m-0 mb-sm">
+              {dbId ? 'Utförande, muskler och steg för steg i övningsdatabasen.' : 'Övningen har ingen koppling till databasen än, sök på namnet.'}
+            </p>
+            <Link href={dbId ? `/ovningar/${dbId}` : `/ovningar?q=${encodeURIComponent(exercise.name)}`} class="btn btn-sm btn-secondary">
+              {dbId ? 'Visa i övningsdatabasen' : 'Sök i övningsdatabasen'}
+            </Link>
+          </div>
+        </div>
+      </Card>
+
       {/* Historiklista */}
       <Card title="Tidigare genomföranden" padding="none">
         <div class="exercise-history-list">
           {history.map(item => {
             const session = allSessions.find(s => s.id === item.sessionId)
             return <button type="button" class="session-summary-row" key={item.id} onClick={() => navigate(`/history/${item.sessionId}`)}>
-              <span><strong>{session?.templateName || 'Pass'}</strong><small>{formatDateCompact(item.date)} · {bySets(item.setEntries).length} set</small></span>
+              <span><strong>{session?.templateName || 'Pass'}</strong><small>{formatDateCompact(item.date)} · {formatSets(item.setEntries)}</small></span>
               <strong>{item.volume.toLocaleString('sv-SE')} kg</strong>
             </button>
           })}

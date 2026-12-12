@@ -9,7 +9,7 @@ import { EmptyState } from '../components/EmptyState'
 import { Field } from '../components/Field'
 import { ExerciseAnimation } from '../components/ExerciseAnimation'
 import { dbIdForName } from '../lib/exerciseDb'
-import { Link } from 'wouter'
+import { Link, useLocation } from 'wouter'
 import { STARTER_PROGRAMS, type StarterProgram } from '../data/starterPrograms'
 import type { Template, Exercise, SetEntry } from '../models'
 
@@ -71,11 +71,17 @@ function Toast({ message, onDismiss }: { message: string; onDismiss: () => void 
 export function Templates() {
   const [templates, setTemplates] = useState<Template[]>([])
   const [allExercises, setAllExercises] = useState<Exercise[]>([])
+  const [, navigate] = useLocation()
+  const startProgram = (name: string) => navigate(`/log?template=${encodeURIComponent(name)}`)
   const [lastRuns, setLastRuns] = useState<Record<string, string>>({})
   const [editingId, setEditingId] = useState<string | null>(null)
   const [formName, setFormName] = useState('')
   const [formExercises, setFormExercises] = useState<FormExercise[]>([])
   const [showForm, setShowForm] = useState(false)
+  // Redigeraren öppnas överst på sidan: utan skroll gav ett tryck längre ned inget synligt svar på telefon
+  useEffect(() => {
+    if (showForm) document.getElementById('template-form')?.scrollIntoView({ block: 'start' })
+  }, [showForm, editingId])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [deleteDialog, setDeleteDialog] = useState<{ id: string; name: string } | null>(null)
@@ -310,7 +316,7 @@ export function Templates() {
       </div>
 
       {showForm && (
-        <Card>
+        <Card id="template-form">
           <h3 class="mb">{editingId ? 'Redigera program' : 'Nytt program'}</h3>
 
           <Field label="Programnamn" class="mb">
@@ -407,25 +413,18 @@ export function Templates() {
           {/* Telefon: ett kort per program. Tabellen krävde sidled-scroll och bröt namnen på tre rader. */}
           <div class="history-list-cards" style="padding: var(--space-4)">
             {templates.map(t => (
-              <div
-                key={t.id}
-                class="history-card"
-                role="button"
-                tabIndex={0}
-                onClick={() => startEdit(t)}
-                onKeyDown={event => {
-                  if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault()
-                    startEdit(t)
-                  }
-                }}
-              >
+              <div key={t.id} class="history-card template-card">
                 <div class="history-card-header">
-                  <span class="history-card-date"><span class="visually-hidden">Redigera program </span>{t.name}</span>
+                  <span class="history-card-date">{t.name}</span>
                 </div>
                 <div class="history-card-body">
                   <span>{t.exercises.length} {t.exercises.length === 1 ? 'övning' : 'övningar'}</span>
                   <span class="tabular-nums">{lastRuns[t.name.trim().toLocaleLowerCase('sv-SE')] ? `Senast kört ${formatDateCompact(lastRuns[t.name.trim().toLocaleLowerCase('sv-SE')])}` : 'Inte kört än'}</span>
+                </div>
+                {/* Programsidan startar passet också, inte bara redigerar: Nästa pass på Hem visar bara tre */}
+                <div class="template-card-actions">
+                  <Button size="sm" onClick={() => startProgram(t.name)} ariaLabel={`Starta ${t.name}`}>Starta</Button>
+                  <Button size="sm" variant="secondary" onClick={() => startEdit(t)} ariaLabel={`Redigera ${t.name}`}>Redigera</Button>
                 </div>
               </div>
             ))}
@@ -437,6 +436,7 @@ export function Templates() {
                   <th>Namn</th>
                   <th>Övningar</th>
                   <th>Senast kört</th>
+                  <th><span class="visually-hidden">Starta</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -446,7 +446,7 @@ export function Templates() {
                     class="template-row-clickable"
                     onClick={() => startEdit(t)}
                     onKeyDown={event => {
-                      if (event.key === 'Enter' || event.key === ' ') {
+                      if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
                         event.preventDefault()
                         startEdit(t)
                       }
@@ -457,6 +457,7 @@ export function Templates() {
                     <td><strong>{t.name}</strong></td>
                     <td>{t.exercises.length} {t.exercises.length === 1 ? 'övning' : 'övningar'}</td>
                     <td>{lastRuns[t.name.trim().toLocaleLowerCase('sv-SE')] ? formatDateCompact(lastRuns[t.name.trim().toLocaleLowerCase('sv-SE')]) : 'Inte kört än'}</td>
+                    <td class="text-right"><Button size="sm" onClick={e => { e.stopPropagation(); startProgram(t.name) }} ariaLabel={`Starta ${t.name}`}>Starta</Button></td>
                   </tr>
                 ))}
               </tbody>
@@ -469,6 +470,9 @@ export function Templates() {
       {/* Startprogram: etablerade upplägg med källa, blir vanliga program med ett tryck */}
       <Card title="Startprogram" class="mt">
         <p class="text-sm text-muted m-0 mb">Appen föreslår inte vikter, du lägger på själv. Vikten är 0 tills du sätter den, sedan visas förra passets vikt.</p>
+        {/* Med egna program är listan uppslag, inte startpunkt: den tog 3 500 px på telefon */}
+        <details class="starter-details" open={templates.length === 0}>
+        <summary class="btn btn-secondary">Visa {STARTER_PROGRAMS.length} startprogram</summary>
         <div class="starter-list" role="list" aria-label="Startprogram">
           {STARTER_PROGRAMS.map(p => (
             <div key={p.id} class="starter-item" role="listitem">
@@ -485,6 +489,7 @@ export function Templates() {
             </div>
           ))}
         </div>
+        </details>
       </Card>
 
       {/* Delete dialog */}

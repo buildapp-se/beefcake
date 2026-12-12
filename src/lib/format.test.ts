@@ -87,7 +87,14 @@ describe('formatSets', () => {
     expect(formatSets([
       { weight: 27.5, reps: 10, sets: 2 },
       { weight: 30, reps: 8, sets: 1 }
-    ])).toBe('27,5 kg × 10, 27,5 kg × 10, 30 kg × 8')
+    ])).toBe('27,5 kg × 10 (2 set), 30 kg × 8')
+  })
+
+  it('slår ihop lika set i följd men inte åtskilda', () => {
+    expect(formatSets([
+      { weight: 70, reps: 10 }, { weight: 70, reps: 10 }, { weight: 70, reps: 10 },
+      { weight: 75, reps: 8 }, { weight: 70, reps: 10 }, { weight: 70, reps: 10, rpe: 8 }
+    ])).toBe('70 kg × 10 (3 set), 75 kg × 8, 70 kg × 10, 70 kg × 10 @8')
   })
 
   it('visar en rad med sets: 0 som ett set', () => {

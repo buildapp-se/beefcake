@@ -116,10 +116,10 @@ function sortByRecentUse<T extends RecentUseItem>(items: T[], counts: Map<string
 }
 
 const periodLabels: Record<Period, string> = {
-  week: 'Vecka',
-  month: 'Månad',
-  quarter: 'Kvartal',
-  year: 'År'
+  week: '7 dagar',
+  month: '30 dagar',
+  quarter: '90 dagar',
+  year: 'Ett år'
 }
 
 const WEEKS_BACK = 8
@@ -253,7 +253,8 @@ export function Stats() {
       setRecentCounts(counts)
       setSessionYears(years)
       setPRs(prsData)
-      setMuscleGroupStats(muscleStats)
+      // Kondition har volym 0 per definition: en 0 kg-rad med stapel säger inget i en volymlista
+      setMuscleGroupStats(muscleStats.filter(mg => mg.volume > 0))
       setWeeklySets(weeks)
       setBodyWeights(bws)
       setLatestSessionDate(sessions[0]?.date ?? null)
@@ -288,26 +289,14 @@ export function Stats() {
   }, [frequencyRange])
 
   // Filter volume data by period
+  // Rullande perioder: kalenderkvartal och kalenderår gav en tom graf i början av varje kvartal och år
   function getPeriodStartDate(period: Period): string {
-    const now = parseLocalDate(todayISO())
-    switch (period) {
-      case 'week': {
-        return mondayISO()
-      }
-      case 'month': {
-        return localDateISO(new Date(now.getFullYear(), now.getMonth(), 1))
-      }
-      case 'quarter': {
-        const quarter = Math.floor(now.getMonth() / 3)
-        return localDateISO(new Date(now.getFullYear(), quarter * 3, 1))
-      }
-      case 'year': {
-        return localDateISO(new Date(now.getFullYear(), 0, 1))
-      }
-      default:
-        return localDateISO(now)
-    }
+    const days = { week: 6, month: 29, quarter: 89, year: 364 }[period]
+    const start = parseLocalDate(todayISO())
+    start.setDate(start.getDate() - days)
+    return localDateISO(start)
   }
+
 
   function handlePeriodChange(e: Event) {
     const target = e.target as HTMLSelectElement

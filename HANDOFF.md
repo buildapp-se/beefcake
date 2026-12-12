@@ -8,6 +8,8 @@ blockers:
 reviewedAt: 2026-12-12
 ---
 
+**2026-12-12, förbättringsvarv med utvärderare (gren `chunk/2026-12-12`, worktree `C:\dev\_wt\beefcake-1212c`, pågår).** Patrik: analys, research och förbättringar i flera varv, agenter utvärderar, aifabriken på det. Codex (85 % kvar) utvärderar, Claude (32 % kvar till 16 dec) granskar och bygger.
+
 **2026-12-12, session instruktionsstädning (gren `instr/2026-12-12`, worktree `C:\dev\_wt\beefcake-instr`, klar).** Bara `AGENTS.md`. Regler som upprepade `C:\dev\CLAUDE.md` (reviewedAt, strikt TypeScript, tankstreck, ögonblicksdokument) är ersatta med en pekare; skälet till versalerna (cockpiten är skiftlägeskänslig) står kvar. Regel 6 (minsta ändring) har fått sitt skäl, parallella agenter i samma arbetsträd, och gäller inte när refaktoreringen är uppgiften. Rutterna på fyra bredder gäller ändringar i gränssnittet, när ändringen är klar.
 
 **2026-12-11, Patriks pass och Avbryt (master, huvudcheckouten, klar).** Programmet "Uppstart helkropp" inlagt direkt i D1 som revision 58 på Patriks konto. "Avbryt pass" synlig under Slutför i loggvyn och på Hem-kortet (`de6eeb3`), detaljer i BACKLOG under Byggt. Väntar på Patriks svar: ska "förra gången" betyda förra gången i samma program, annars programmets värden (i dag vinner förra gången i vilket program som helst över programmets värden, `addSet` i `LogSession.tsx`). Inte sett på telefon.

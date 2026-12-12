@@ -13,6 +13,7 @@ import { getResumableWorkout } from './services/dataService'
 import { Card } from './components/Card'
 import { Button } from './components/Button'
 import { EmptyState } from './components/EmptyState'
+import { RouteErrorBoundary } from './components/RouteErrorBoundary'
 import { Home } from './pages/Home'
 import { LogSession } from './pages/LogSession'
 import { LogCardio } from './pages/LogCardio'
@@ -209,6 +210,7 @@ function Shell() {
         <CloudSyncStatus />
         <GuestSaveBanner />
         {isHome && showCartman && <BeefcakeBadge streak={streak} />}
+        <RouteErrorBoundary>
         <Switch>
             <Route path="/" component={Home} />
             <Route path="/log" component={LogSession} />
@@ -234,6 +236,7 @@ function Shell() {
             />
           </Route>
         </Switch>
+        </RouteErrorBoundary>
       </main>
       <BottomNav />
     </div>

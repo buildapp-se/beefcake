@@ -445,6 +445,9 @@ th, td {
 .rest-timer-notification:hover { color: var(--timer-text); }
 .rest-timer-notification-ready { color: var(--timer-ready); }
 .rest-timer-stop-sound { width: 100%; margin-top: var(--space-3); padding: 7px; border: 1px solid rgba(227, 232, 240, 0.25); border-radius: var(--radius-sm); background: transparent; color: var(--surface-deep-text); font: inherit; font-size: var(--text-xs); cursor: pointer; }
+/* Huvudknappen ljus på den mörka panelen, Återställ diskret (Starta försvann mot marinblått) */
+.rest-timer .rest-timer-main-action, .rest-timer .rest-timer-main-action:hover:not(:disabled) { background: var(--brand-cream); border-color: var(--brand-cream); color: var(--brand-ink); }
+.rest-timer .rest-timer-reset, .rest-timer .rest-timer-reset:hover:not(:disabled) { background: rgba(255,255,255,0.08); border-color: rgba(227, 232, 240, 0.25); color: var(--surface-deep-text); }
 .rest-timer-stop-sound:hover { background: rgba(255, 255, 255, 0.1); color: var(--timer-text); }
 .rest-timer-finished { box-shadow: 0 0 0 2px var(--accent), var(--shadow-lg); }
 
@@ -753,7 +756,8 @@ th, td {
 
 /* Input Group: airy spacing, 44px fields */
 .input-group { margin-bottom: var(--space-5); }
-.input-group label { display: block; font-weight: 500; margin-bottom: var(--space-2); color: var(--text); font-size: var(--text-sm); }
+.input-group.m-0 { margin: 0; }
+.input-group label:not(.btn) { display: block; font-weight: 500; margin-bottom: var(--space-2); color: var(--text); font-size: var(--text-sm); }
 .input-group input, .input-group select, .input-group textarea {
   width: 100%; min-height: var(--touch-target);
   padding: var(--space-2) var(--space-3); border: 1px solid var(--border);
@@ -1062,6 +1066,13 @@ body:has(.exercise-row-dragging) { -webkit-user-select: none; user-select: none;
   transition: transform var(--motion-normal), box-shadow var(--motion-normal);
 }
 .history-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); }
+.starter-details > summary { list-style: none; }
+.starter-details > summary::-webkit-details-marker { display: none; }
+.starter-details[open] > summary { display: none; }
+.template-card { cursor: default; }
+.template-card:hover { transform: none; box-shadow: none; }
+.template-card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin-top: var(--space-3); }
+.template-card-actions .btn { min-height: var(--touch-target); }
 .history-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-2); }
 .history-card-date { font-weight: 500; color: var(--text); }
 .history-card-body { display: flex; flex-wrap: wrap; column-gap: var(--space-2); justify-content: space-between; align-items: center; font-size: var(--text-sm); color: var(--text-muted); }
@@ -1446,11 +1457,11 @@ body:has(.exercise-row-dragging) { -webkit-user-select: none; user-select: none;
   .mobile-set-menu .text-danger { margin-left: auto; color: var(--danger); }
   .rest-timer-active { left: 0; right: 0; bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px)); min-height: 56px; padding: 0 var(--space-4); gap: var(--space-2); border-radius: 0; box-shadow: none; }
   .rest-timer-active .rest-timer-display { display: flex; align-items: center; gap: var(--space-2); font-size: 1.75rem; white-space: nowrap; }
-  .rest-timer-mobile-label { display: inline; font-family: var(--font-sans); font-size: var(--text-sm); font-weight: 600; letter-spacing: 0; }
+  .rest-timer-active .rest-timer-mobile-label { display: inline; font-family: var(--font-sans); font-size: var(--text-sm); font-weight: 600; letter-spacing: 0; }
   .rest-timer-active .rest-timer-adjust-group, .rest-timer-active .rest-timer-actions { display: none; }
   .rest-timer-active .rest-timer-mobile-actions { display: flex; margin-left: auto; gap: 4px; }
   /* Smala telefoner: ordet "Vila" ger plats åt knapparna, klockan säger samma sak */
-  @media (max-width: 374px) { .rest-timer-mobile-label { display: none; } }
+  @media (max-width: 374px) { .rest-timer-active .rest-timer-mobile-label { display: none; } }
   .rest-timer-mobile-actions .rest-timer-mobile-icon { display: grid; place-items: center; width: 48px; padding: 0; }
   .rest-timer-mobile-actions button { min-height: 48px; padding: 0 var(--space-2); border: 1px solid var(--surface-deep-muted); border-radius: var(--radius-sm); background: transparent; color: var(--timer-text); font: inherit; font-size: var(--text-xs); font-weight: 700; white-space: nowrap; }
   .log-session-main { padding-bottom: 56px; }
@@ -1807,6 +1818,8 @@ body:has(.exercise-row-dragging) { -webkit-user-select: none; user-select: none;
 @media (max-width: 767px) {
   .exdb-filter-toggle { display: block; }
   .exdb-filter-card { display: none; }
+  /* shortcut: headerns höjd på telefon (77 px uppmätt vid 100 % text), mät om headern ändras */
+  .exdb-search-filter { top: 77px; }
   .exdb-filter-card-open { display: block; }
   .exdb-filters { grid-template-columns: 1fr; }
   .exdb-filters .input-group:first-child, .exdb-filters .input-group:last-child { grid-column: auto; }
