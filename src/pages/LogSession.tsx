@@ -48,6 +48,7 @@ import { SetDock } from '../components/SetDock'
 import { ExercisePicker } from '../components/ExercisePicker'
 import { PlateauDialog, type PlateauChoice, type PlateauItem } from '../components/PlateauDialog'
 import { Celebration } from '../components/Celebration'
+import { useDismiss } from '../components/useDismiss'
 import { beefcakeImage, useBeefcakeStreak } from '../components/BeefcakeBadge'
 import { isCloudSyncConfigured } from '../services/cloudSyncService'
 import { announceGuestSave, useIsGuest } from '../components/LoginGate'
@@ -125,6 +126,10 @@ export function LogSession() {
   }, [focusedSet])
   const [exerciseMenuOpen, setExerciseMenuOpen] = useState<number | null>(null)
   const [notesOpen, setNotesOpen] = useState<number | null>(null)
+  // Fältet ligger längst ned i kortet respektive sidan: valet i menyn tar dig dit
+  useEffect(() => { if (notesOpen !== null) document.querySelector<HTMLElement>(`[data-exercise-index="${notesOpen}"] .exercise-notes-input`)?.focus() }, [notesOpen])
+  const [actionsOpen, setActionsOpen] = useState(false)
+  useDismiss(actionsOpen, '.log-actions-menu', () => setActionsOpen(false))
   // Rekord per övning vid passets start: ett bockat set som slår dem får PR-märket på raden
   const [records, setRecords] = useState<Record<string, { maxWeight: number; maxE1RM: number }>>({})
   const [plateCalcModal, setPlateCalcModal] = useState<{ isOpen: boolean; weight: number; barWeight: number; exIdx: number; setIdx: number }>({
@@ -159,6 +164,7 @@ export function LogSession() {
   // Samma övningar efter ett nej, för knuffen vid övningen
   const [stalled, setStalled] = useState<PlateauItem[]>([])
   const plateauCheckedRef = useRef('')
+  useEffect(() => { if (showSaveTemplate) document.querySelector<HTMLElement>('.save-template-name')?.focus() }, [showSaveTemplate])
   const [celebrating, setCelebrating] = useState(false)
   // Cartman visas bara inloggad, i den nivå kedjan ger just nu
   const beefcakeLevel = useBeefcakeStreak().level
@@ -215,13 +221,16 @@ export function LogSession() {
         setDate(requestedDate)
       }
 
-      const [ts, es, activeDraft, settings, counts] = await Promise.all([
+      const [ts, es, activeDraft, settings, counts, sessions] = await Promise.all([
         getAllTemplates(),
         getAllExercises(),
         getActiveWorkout(),
         loadLogSettings(),
-        getExerciseTrainingCounts(mondayISO(13))
+        getExerciseTrainingCounts(mondayISO(13)),
+        getAllSessions()
       ])
+      // Även ett återupptaget pass och Kör igen: annars frågar "Vill du höja?" mitt i ett pass efter ett långt uppehåll
+      const gapFor = (templateId: string, name: string) => ts.some(t => t.id === templateId) ? programGap(sessions, name, todayISO()) : null
       setLogSettings(settings)
       setTrainingCounts(counts)
 
@@ -252,6 +261,7 @@ export function LogSession() {
             }))
             pristineRef.current = formExercises
             setExercises(formExercises)
+            setGapDays(gapFor(session.templateId, session.templateName))
             setDate(todayISO())
             setStartTime(nowISO())
             void fetchPreviousPerformances(formExercises.map(e => e.exerciseId), session.templateName)
@@ -285,6 +295,7 @@ export function LogSession() {
           setDate(activeDraft.date)
           setStartTime(activeDraft.startTime)
           setDayLoad(activeDraft.dayLoad ?? 1)
+          setGapDays(gapFor(activeDraft.templateId, activeDraft.templateName))
           void fetchPreviousPerformances(activeDraft.exercises.map(e => e.exerciseId), activeDraft.templateName)
         }
         if (existing) void fetchPreviousPerformances([existing.id])
@@ -297,6 +308,7 @@ export function LogSession() {
         setStartTime(activeDraft.startTime || nowISO())
         setExercises(activeDraft.exercises)
         setDayLoad(activeDraft.dayLoad ?? 1)
+        setGapDays(gapFor(activeDraft.templateId, activeDraft.templateName))
         setOpenExercises(new Set([Math.max(0, activeDraft.exercises.findIndex(e => e.setEntries.some(s => !s.completed)))]))
         void fetchPreviousPerformances(activeDraft.exercises.map(e => e.exerciseId), activeDraft.templateName)
       }
@@ -814,7 +826,16 @@ export function LogSession() {
     updateTemplate(template.id, { exercises: templateExercises }).catch(err => console.error('Kunde inte spara supersetet i programmet:', err))
   }
 
+  // Väljare och tomma anteckningsfält hör till en plats i listan: när korten byter plats stängs de
+  function closeCardTools() {
+    setNotesOpen(null)
+    setRestPickerOpen(null)
+    setRpePicker(null)
+    setTypePicker(null)
+  }
+
   function removeExercise(idx: number) {
+    closeCardTools()
     setExercises(prev => unlinkAt(prev, idx).filter((_, i) => i !== idx))
     // Korten under den borttagna flyttar upp ett steg och tar sitt öppet-läge med sig
     setOpenExercises(prev => new Set([...prev].filter(i => i !== idx).map(i => i > idx ? i - 1 : i)))
@@ -861,6 +882,7 @@ export function LogSession() {
 
   function moveExercise(fromIndex: number, toIndex: number) {
     if (fromIndex === toIndex || toIndex < 0 || toIndex >= exercises.length) return
+    closeCardTools()
     // ponytail: en flyttad övning lämnar sitt superset och bryter det den passerar; flytta hela grupper om det blir ett behov
     setExercises(current => {
       const reordered = unlinkAt(current, fromIndex)
@@ -1127,11 +1149,11 @@ export function LogSession() {
         <div class="mb log-session-header">
           <div class="log-title-row">
             <h1 class="page-title m-0">{exercises.length > 0 ? (templates.find(t => t.id === selectedTemplateId)?.name || 'Fritt pass') : 'Logga pass'}</h1>
-            {exercises.length > 0 && <details class="log-actions-menu">
+            {exercises.length > 0 && <details class="log-actions-menu" open={actionsOpen} onToggle={e => setActionsOpen(e.currentTarget.open)}>
               <summary aria-label="Fler passåtgärder">⋯</summary>
               <div class="log-actions-list">
-                <button type="button" onClick={() => setShowSaveTemplate(v => !v)}>{showSaveTemplate ? 'Dölj programsparning' : 'Spara som nytt program'}</button>
-                <button type="button" class="text-danger" onClick={() => setCancelDialogOpen(true)}>Avbryt pass</button>
+                <button type="button" onClick={() => { setShowSaveTemplate(v => !v); setActionsOpen(false) }}>{showSaveTemplate ? 'Dölj programsparning' : 'Spara som nytt program'}</button>
+                <button type="button" class="text-danger" onClick={() => { setCancelDialogOpen(true); setActionsOpen(false) }}>Avbryt pass</button>
               </div>
             </details>}
           </div>
@@ -1635,7 +1657,7 @@ export function LogSession() {
                     value={templateName}
                     onInput={(e: Event) => setTemplateName((e.target as HTMLInputElement).value)}
                     placeholder="T.ex. Bröst & axlar tung"
-                    autoFocus
+                    class="save-template-name"
                   />
                 </Field>
                 <Button type="submit" disabled={!templateName.trim() || exercises.length === 0}>

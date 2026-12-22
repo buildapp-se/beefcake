@@ -8,6 +8,7 @@ import { CloudSyncStatus } from './components/CloudSyncStatus'
 import { UpdateBanner } from './components/UpdateBanner'
 import { BeefcakeBadge, BeefcakeAvatar, useBeefcakeStreak } from './components/BeefcakeBadge'
 import { BrandMark } from './components/BrandMark'
+import { useDismiss } from './components/useDismiss'
 import { isCloudSyncConfigured } from './services/cloudSyncService'
 import { getResumableWorkout } from './services/dataService'
 import { Card } from './components/Card'
@@ -130,6 +131,7 @@ function BottomNav() {
   const [location] = useLocation()
   const guest = useIsGuest()
   useEffect(() => setMoreOpen(false), [location])
+  useDismiss(moreOpen, '.mobile-more-menu, .mobile-more-button', () => setMoreOpen(false))
   const mobileNavItems = [navItems[0], navItems[1], navItems[4], navItems[5]]
   return (
     <>

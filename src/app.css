@@ -1906,7 +1906,7 @@ body:has(.exercise-row-dragging) { -webkit-user-select: none; user-select: none;
 
 .exercise-live-card.exercise-current { border-color: var(--border-strong); }
 .set-row-current > td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
-.set-row { scroll-margin: 160px 0 310px; }
+.set-row, .save-template-name, .exercise-notes-input { scroll-margin: 160px 0 310px; }
 .log-title-row .page-title { margin: 0; }
 
 .day-load-choices { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }

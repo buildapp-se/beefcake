@@ -195,10 +195,11 @@ export function RestTimer() {
   }
 
   function startOrResume() {
-    if (status === 'finished' || status === 'idle') {
-      setRemaining(presets[selectedPreset] * 60)
-    }
-    setDeadline(Date.now() + remaining * 1000)
+    stopTimerSound()
+    // Efter en färdig vila är remaining 0: "Kör igen" måste räkna från snabbvalet, inte från klockan
+    const seconds = status === 'paused' ? remaining : presets[selectedPreset] * 60
+    setRemaining(seconds)
+    setDeadline(Date.now() + seconds * 1000)
     setStatus('running')
   }
 
