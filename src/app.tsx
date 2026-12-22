@@ -2,7 +2,7 @@
 
 import { Router, Link, Switch, Route, useLocation } from 'wouter'
 import { lazy, Suspense } from 'preact/compat'
-import { useEffect, useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import { AccountPage, GuestSaveBanner, LoginGate, useIsGuest } from './components/LoginGate'
 import { CloudSyncStatus } from './components/CloudSyncStatus'
 import { UpdateBanner } from './components/UpdateBanner'
@@ -178,6 +178,15 @@ function Shell() {
       : `${VIEW_TITLES[location.split('/')[1]] ?? 'Sidan hittades inte'} · Beefcake`
     window.scrollTo(0, 0)
   }, [location])
+  // Det som är sticky under headern (sökfältet i övningsdatabasen) behöver headerns verkliga höjd
+  const headerRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const header = headerRef.current
+    if (!header) return
+    const observer = new ResizeObserver(() => document.documentElement.style.setProperty('--header-h', `${header.offsetHeight}px`))
+    observer.observe(header)
+    return () => observer.disconnect()
+  }, [])
   const streak = useBeefcakeStreak()
   // Cartman visas bara när inloggning finns och användaren passerat LoginGate.
   const guest = useIsGuest()
@@ -199,7 +208,7 @@ function Shell() {
     <div class="app">
       <SidebarNav avatar={avatar} />
       <RailNav avatar={avatar} />
-      <header class="header">
+      <header ref={headerRef} class="header">
         <Link href="/" class="header-brand brand-link" aria-label="Beefcake, till Hem" onClick={scrollToTop}>
           {avatar ? <BeefcakeAvatar streak={avatar} /> : <BrandMark />}
           <h1>Beefcake</h1>

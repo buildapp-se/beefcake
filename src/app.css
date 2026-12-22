@@ -889,6 +889,7 @@ canvas { display: block; max-width: 100%; }
 .dialog {
   background: var(--surface-raised); border-radius: var(--radius); box-shadow: var(--shadow-lg);
   padding: var(--space-6); max-width: 500px; width: 90%;
+  max-height: 90dvh; overflow-y: auto; /* låg telefon: knapparna längst ned ska gå att nå */
   outline: none; /* rutan får bara fokus när den öppnas, det som går att trycka på behåller sin fokusram */
 }
 /* Dialogrubriken är h2 (dialogen ligger direkt under sidans h1) med h3-storleken */
@@ -896,7 +897,6 @@ canvas { display: block; max-width: 100%; }
 .dialog p { color: var(--text); line-height: 1.6; margin-bottom: var(--space-4); }
 
 /* Höjningsförslaget mot platå: dialogen "Vill du höja?" och förslagsraden vid övningen */
-.plateau-dialog { max-height: 90vh; overflow-y: auto; }
 .plateau-list { list-style: none; margin: 0 0 var(--space-4); padding: 0; display: grid; gap: var(--space-2); font-size: var(--text-sm); }
 .plateau-list li { padding-bottom: var(--space-2); border-bottom: 1px solid var(--border); }
 .plateau-hold { display: flex; align-items: center; gap: var(--space-2); min-height: var(--touch-target); color: var(--text-muted); cursor: pointer; }
@@ -1309,6 +1309,7 @@ body:has(.exercise-row-dragging) { -webkit-user-select: none; user-select: none;
 }
 
 .set-rows-table .col-rpe .set-input { width: 56px; }
+.set-rpe-phone { display: none; }
 
 .exercise-notes-input {
   min-width: 0;
@@ -1441,6 +1442,8 @@ body:has(.exercise-row-dragging) { -webkit-user-select: none; user-select: none;
   .set-rows-table .input-with-steppers { width: 100%; }
   .set-rows-table .stepper-buttons { display: none; }
   .set-rows-table .set-type-badge:not(.rpe-badge) { width: 40px; height: 56px; }
+  .set-rows-table .col-type { position: relative; }
+  .set-rpe-phone { display: block; position: absolute; left: 3px; width: 40px; bottom: 6px; color: var(--text-muted); font-size: 0.6875rem; font-weight: 600; line-height: 1; text-align: center; pointer-events: none; }
   .set-rows-table .btn-check-set { width: 56px; height: 56px; }
   .set-rows-table-wrap { overflow: visible; }
   .mobile-set-menu button { min-height: 44px; padding: 2px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-hover); color: var(--text); font: inherit; font-size: var(--text-sm); font-weight: 600; }
@@ -1811,8 +1814,8 @@ body:has(.exercise-row-dragging) { -webkit-user-select: none; user-select: none;
 @media (max-width: 767px) {
   .exdb-filter-toggle { display: block; }
   .exdb-filter-card { display: none; }
-  /* shortcut: headerns höjd på telefon (77 px uppmätt vid 100 % text), mät om headern ändras */
-  .exdb-search-filter { top: 77px; }
+  /* --header-h mäts i Shell: headern växer med textstorleken och när den radbryts */
+  .exdb-search-filter { top: var(--header-h, 77px); }
   .exdb-filter-card-open { display: block; }
   .exdb-filters { grid-template-columns: 1fr; }
   .exdb-filters .input-group:first-child, .exdb-filters .input-group:last-child { grid-column: auto; }

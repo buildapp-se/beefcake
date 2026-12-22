@@ -1209,8 +1209,10 @@ export function LogSession() {
                 const suggestion = exerciseMeta?.progression?.next
                 const calibrationSet = ex.setEntries.find(s => s.calibration)
                 const calibrated = calibrationSet?.completed ? calibrationResult(ex, calibrationSet) : null
-                // En plattrad per distinkt vikt bland seten, så tre set på 82,5 ger en rad, inte tre
-                const plateWeights = barWeight === null ? [] : Array.from(new Set(ex.setEntries.map(s => s.weight).filter(w => w > 0)))
+                // En plattrad per distinkt vikt bland seten, så tre set på 82,5 ger en rad, inte tre.
+                // Klar uppvärmning är redan lastad av och tas bort ur listan
+                const needsPlates = (s: ActiveSetEntry) => s.weight > 0 && !(s.completed && s.type === 'warmup')
+                const plateWeights = barWeight === null ? [] : Array.from(new Set(ex.setEntries.filter(needsPlates).map(s => s.weight)))
                 const expanded = openExercises.has(exIdx)
                 const doneCount = ex.setEntries.filter(s => s.completed).length
                 const allDone = doneCount > 0 && doneCount === ex.setEntries.length
@@ -1373,6 +1375,8 @@ export function LogSession() {
                                   >
                                     {badgeLabel}
                                   </button>}
+                                  {/* Telefonen har ingen RPE-kolumn: ett satt värde står under setets nummer */}
+                                  {logSettings.rpe && set.rpe && <span class="set-rpe-phone tabular-nums"><span class="visually-hidden">RPE </span>@{formatWeight(set.rpe)}</span>}
                                 </td>
                                 {/* Telefonen visar den kompakta formen, desktop den fulla; CSS väljer */}
                                 <td class="col-prev text-xs text-muted tabular-nums" aria-label={prevSet ? formatSet(prevSet) : undefined}>
@@ -1537,7 +1541,7 @@ export function LogSession() {
                             key={w}
                             type="button"
                             class="plate-line"
-                            onClick={() => openPlateCalculator(w, barWeight ?? 20, exIdx, ex.setEntries.findIndex(s => s.weight === w))}
+                            onClick={() => openPlateCalculator(w, barWeight ?? 20, exIdx, ex.setEntries.findIndex(s => needsPlates(s) && s.weight === w))}
                           >
                             <span class="tabular-nums">{formatWeight(w)} kg:</span> {formatPlatesPerSide(w, barWeight ?? 20)}
                           </button>
