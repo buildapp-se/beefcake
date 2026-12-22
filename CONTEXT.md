@@ -55,7 +55,7 @@ BodyWeight       { date (YYYY-MM-DD, nyckel), kg }
 - **Panelen** (`SetDock`) verkar på setet på tur och ligger fast: ovanför menyn på telefon, i sidokolumnen på dator. Vilan ligger i panelens översta rad på telefon. "+ Set" får aldrig flytta sig.
 - **"Ändra alla set"** är på från början och sparas per enhet: vikt eller reps gäller övningens alla obockade arbetsset, aldrig klara set, uppvärmning eller testset. Blev olika set lika visas Ångra.
 - **Vikter i dag:** −30, −20, −10 %, Vanligt, + Lite (minsta steget per övning, bara kroppen en rep). Räknas från `ActiveSetEntry.base`; en vikt satt för hand saknar `base` och rörs inte. Ett lättare pass sparas med `Session.level`, nästa pass fortsätter där och Vanligt ger de gamla vikterna.
-- **Uppehåll:** 14, 28 eller 56 dagar sedan programmet kördes föreslår 10, 20 eller 30 % lättare, på Hem och i loggvyn (egna gränser utan källa). "Vill du höja?" ställs inte då.
+- **Uppehåll:** 14, 28 eller 56 dagar sedan programmet kördes föreslår 10, 20 eller 30 % lättare, på Hem och i loggvyn (egna gränser utan källa). "Vill du höja?" ställs inte då, inte heller i ett återupptaget pass eller vid Kör igen.
 - **RPE, uppvärmning och settyper** är av från början och slås på under Inställningar, Logga pass (`logSettings.ts`, per enhet). Sparade värden rörs inte.
 - **Övningar** läggs till och byts i `ExercisePicker`: mest tränade senaste kvartalet först, sök, eller skapa ny.
 
@@ -233,7 +233,7 @@ graph LR
 - Svenskt gränssnitt. Decimalkomma (12,5), mellanslag som tusentalsavgränsare (12 500), **aldrig tankstreck**.
 - Desktop är den primära upplevelsen, mobilen ska ändå vara fullvärdig. Brytpunkter: mobil under 768 px, tablet 768 till 1199 px, desktop från 1200 px. Tryckytor på mobil minst 44 × 44 px; enda undantaget är settypsbrickan i loggvyn (32 px, trycks sällan). Tabeller som inte ryms på telefon renderas som kort med `.history-list-cards` och `.history-list-table`, aldrig med sidled-scroll.
 - Loggvyn på telefon: inga stegknappar, inget tangentbordsbyte (`inputMode` decimal på kg, numeric på reps), RPE som bricka, plattor som text under tabellen. Tablet (768 till 1199 px) är finger, inte mus, och får samma kompakta Föregående och samma frånvaro av stegknappar; settabellen måste rymmas i kortet utan inre sidled-scroll på 768 px (574 px). Vilotimern är det enda som får `--font-mono`.
-- Alla vyer byggs med komponenterna i `src/components/`, aldrig ad-hoc `class="card"`.
+- Alla vyer byggs med komponenterna i `src/components/`, aldrig ad-hoc `class="card"`. Dialogrutor byggs med `Dialog` (roll, namn, fokus, Tab, Escape), öppna menyer stängs med `useDismiss`.
 - Listor som inte är `<ul>` (stapellistan, muskelgruppschipsen) får `role="list"` med aria-label och `role="listitem"` per rad, så skärmläsare läser antalet. Kompakt text som "27,5×10" får aria-label med den fulla texten på cellen.
 - Färger kommer alltid från tokens i `app.css`, också utanför `:root`: settypsbrickor, timern och plattkalkylatorn har egna tokens med mörk variant, `--on-accent` för text på fyllda ytor. Hårdkodad hex i `.tsx` är förbjudet (undantag: skivornas IPF-färger i PlateCalculator, en fysisk egenskap), Chart.js läser via `getCSSVar()`. Ljust läge är AA-räknat 2026-09-01: text, muted, accent, success, warning och danger håller minst 4,5:1 mot surface och surface-raised. Nya tokens dokumenteras med kommentar i `app.css`.
 - Typografi: Geist, self-hostad. Rubriker 800 med `-0.02em`, brödtext `line-height: 1.7`, `tabular-nums` på allt numeriskt. Geist Mono bara i vilotimerns siffror.
