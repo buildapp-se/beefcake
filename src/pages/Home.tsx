@@ -1,3 +1,4 @@
+import { Fragment } from 'preact'
 import { useState, useEffect } from 'preact/hooks'
 import { Link, useLocation } from 'wouter'
 import { getAllSessions, getActiveWorkout, clearActiveWorkout, getPRs, getWeeklyHardSetsPerMuscleGroup } from '../services/dataService'
@@ -5,6 +6,7 @@ import { formatDateWithWeekday, formatDateCompact, daysBetween, daysAgoText, tod
 import { classifyWeeklySets, SET_LOAD_LABELS } from '../lib/hypertrophy'
 import { exercisesVolume } from '../lib/volume'
 import { nextPrograms, type NextProgram } from '../lib/nextPrograms'
+import { comebackLoad, loadPercent } from '../lib/dayPlan'
 import { cardioSummary } from '../lib/cardio'
 import { Card } from '../components/Card'
 import { Button } from '../components/Button'
@@ -143,12 +145,17 @@ export function Home() {
       {upcoming.length > 0 && (
       <Card class="next-programs-card">
         <h2 class="m-0 mb-sm">Nästa pass</h2>
-        {upcoming.map((p, i) => (
-          <button type="button" class={`next-program-row${i === 0 ? ' next-program-first' : ''}`} key={p.name} onClick={() => navigate(`/log?template=${encodeURIComponent(p.name)}`)}>
-            <span><strong>{p.name}</strong><small>{i === 0 && <span class="next-program-tag">På tur</span>}{i === 0 && ' '}{daysAgoText(daysBetween(p.date, todayISO()))}</small></span>
+        {upcoming.map((p, i) => {
+          const gap = daysBetween(p.date, todayISO())
+          const lighter = i === 0 ? comebackLoad(gap) : null
+          return <Fragment key={p.name}>
+          <button type="button" class={`next-program-row${i === 0 ? ' next-program-first' : ''}`} onClick={() => navigate(`/log?template=${encodeURIComponent(p.name)}`)}>
+            <span><strong>{p.name}</strong><small>{i === 0 && <span class="next-program-tag">På tur</span>}{i === 0 && ' '}{daysAgoText(gap)}</small></span>
             <span aria-hidden="true">›</span>
           </button>
-        ))}
+          {lighter !== null && <Button variant="secondary" class="btn-block next-program-lighter" onClick={() => navigate(`/log?template=${encodeURIComponent(p.name)}&load=${lighter}`)}>Starta {loadPercent(lighter)} % lättare</Button>}
+          </Fragment>
+        })}
         {/* Alla sätt att börja ett pass på ett ställe; Senaste pass är historik */}
         <div class="next-program-more">
           <Button href="/templates" variant="secondary" size="sm">Alla program</Button>

@@ -547,6 +547,7 @@ export function SessionDetail() {
                   ? `${change === 0 ? 'Samma volym som' : `${Math.abs(change).toLocaleString('sv-SE')} kg ${change > 0 ? 'mer' : 'mindre'} än`} förra ${session.templateName} (${formatDateShort(summary.previous.date)}).`
                   : session.templateId === 'custom' ? 'Fritt pass, inget program att jämföra med.' : `Första gången du kör ${session.templateName}.`}
               </p>
+              {session.level !== undefined && <p class="m-0">Ett lättare pass, precis som planerat.</p>}
               {session.durationMinutes !== undefined && <p class="m-0 text-muted">Passet tog ungefär {formatDuration(session.durationMinutes)}.</p>}
               {summary.records.length > 0 && (
                 <>

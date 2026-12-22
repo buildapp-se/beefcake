@@ -15,9 +15,16 @@ import {
   saveRestTimerAlarmDuration,
   type RestTimerAlarmDuration
 } from '../services/timerService'
+import { DEFAULT_LOG_SETTINGS, loadLogSettings, saveLogSettings, type LogSettings } from '../services/logSettings'
 import { EmptyState } from '../components/EmptyState'
 import { Field } from '../components/Field'
 import type { Template, BodyWeight } from '../models'
+
+const LOG_EXTRAS: { key: 'rpe' | 'warmup' | 'setTypes'; label: string }[] = [
+  { key: 'rpe', label: 'RPE, ansträngning per set' },
+  { key: 'warmup', label: 'Knappen Uppvärmning' },
+  { key: 'setTypes', label: 'Settyper: uppvärmning, drop och failure' }
+]
 
 const MAX_BODY_WEIGHT_KG = 400 // ponytail: tak mot felskrivningar som 825 för 82,5, inte en medicinsk gräns
 
@@ -113,6 +120,20 @@ export function Settings() {
   const [alarmDuration, setAlarmDuration] = useState<RestTimerAlarmDuration>(DEFAULT_REST_TIMER_ALARM_DURATION)
   const [alarmSeconds, setAlarmSeconds] = useState(String(DEFAULT_REST_TIMER_ALARM_DURATION))
   const [alarmSaving, setAlarmSaving] = useState(false)
+  const [logSettings, setLogSettings] = useState<LogSettings>(DEFAULT_LOG_SETTINGS)
+
+  useEffect(() => {
+    loadLogSettings().then(setLogSettings).catch(err => console.error('Fel vid läsning av valen för Logga pass:', err))
+  }, [])
+
+  function toggleLogSetting(key: keyof LogSettings, on: boolean) {
+    const next = { ...logSettings, [key]: on }
+    setLogSettings(next)
+    saveLogSettings(next).catch(err => {
+      console.error('Fel vid sparning av valen för Logga pass:', err)
+      setError('Kunde inte spara valet. Försök igen.')
+    })
+  }
 
   useEffect(() => {
     if (!authUser) return
@@ -451,6 +472,16 @@ export function Settings() {
           </div>
         )}
         <p class="text-xs text-muted m-0 mt-sm">Ett värde per dag, samma datum skriver över. De tio senaste visas här, kurvan finns i Statistik.</p>
+      </Card>
+
+      <Card title="Logga pass">
+        {LOG_EXTRAS.map(({ key, label }) => (
+          <label class="toggle-row" key={key}>
+            <input type="checkbox" checked={logSettings[key]} onChange={e => toggleLogSetting(key, e.currentTarget.checked)} />
+            <span>{label}</span>
+          </label>
+        ))}
+        <p class="text-xs text-muted m-0 mt-sm">Avstängt syns inte när du loggar. Det du redan sparat ligger kvar. Gäller den här enheten.</p>
       </Card>
 
       <Card title="Vilotimer">

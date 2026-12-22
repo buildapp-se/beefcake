@@ -1,5 +1,6 @@
 import type { ExerciseKind } from '../models'
 import { epley1RM } from './exerciseMetrics'
+import { formatWeight } from './format'
 import { PLATE_WEIGHTS, barWeightFor } from './plates'
 
 /**
@@ -113,6 +114,15 @@ export function shouldRunPlateauCheck(state: {
 export function nextStep(top: SetLike, step: number): SetLike {
   if (top.weight === 0) return { weight: 0, reps: top.reps + 1 }
   return { weight: Math.round((top.weight + step) * 100) / 100, reps: top.reps }
+}
+
+/** Knuffen vid övningen när du svarat nej på "Vill du höja?": minsta steget, i skivor där det finns en stång. */
+export function nudgeText(item: SetLike & { run: number; step: number }, barbell: boolean): string {
+  const stuck = item.weight === 0 ? `${item.reps} reps` : `${formatWeight(item.weight)} kg`
+  const little = item.weight === 0 ? 'En enda rep till klarar du ju.'
+    : barbell ? `En liten ${formatWeight(item.step / 2)}:a på varje sida kan du ju lasta på.`
+    : `Ynka ${formatWeight(item.step)} kg kan du ju lasta på.`
+  return `Jo, kom igen! Nu har du harvat på ${stuck} i ${item.run} pass. ${little}`
 }
 
 /** Har förra passets toppset redan nått förslaget? Då är förslaget inaktuellt. */

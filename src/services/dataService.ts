@@ -9,7 +9,6 @@ import type {
   CardioEntry,
   SessionExercise,
   ExerciseHistory,
-  SetEntry,
   LegacySession,
   LegacyTemplateExercise,
   ActiveWorkout,
@@ -23,6 +22,7 @@ import { setVolume, setsVolume } from '../lib/volume'
 import { findDbExerciseByName, loadExerciseDb, metaFromDbExercise } from '../lib/exerciseDb'
 import { isISODate, localDateISO, parseLocalDate } from '../lib/date'
 import { epley1RM } from '../lib/exerciseMetrics'
+import type { LastPerformance } from '../lib/dayPlan'
 
 // Active Workout Service (pågående pass sparat lokalt i realtid)
 export async function getActiveWorkout(): Promise<ActiveWorkout | undefined> {
@@ -279,7 +279,8 @@ export async function createSession(
   templateId: string,
   templateName: string,
   exercises: Omit<SessionExercise, 'order'>[],
-  durationMinutes?: number
+  durationMinutes?: number,
+  level?: number
 ): Promise<Session> {
   assertSessionDate(date)
   const db = await getDB()
@@ -290,7 +291,8 @@ export async function createSession(
     templateName,
     exercises: exercises.map((e, i) => ({ ...e, order: i })),
     createdAt: nowISO(),
-    ...(durationMinutes !== undefined ? { durationMinutes } : {})
+    ...(durationMinutes !== undefined ? { durationMinutes } : {}),
+    ...(level !== undefined ? { level } : {})
   }
 
   const history: ExerciseHistory[] = exercises.map(e => {
@@ -423,17 +425,24 @@ export async function getVolumeOverTime(exerciseId: string): Promise<{ date: str
 }
 
 /** Förra gången övningen kördes: set, datum och passets anteckning (den bor bara på Session, inte i historiken). */
-export async function getLastPerformanceForExercise(exerciseId: string): Promise<{ date: string; setEntries: SetEntry[]; notes?: string } | null> {
+/** Med `program`: förra gången i det programmet går före ett nyare utförande i ett annat. */
+export async function getLastPerformanceForExercise(exerciseId: string, program?: string): Promise<LastPerformance | null> {
   const history = await getExerciseHistory(exerciseId)
   if (history.length === 0) return null
-  const latest = history[history.length - 1]
   const db = await getDB()
-  const session = await db.get('sessions', latest.sessionId)
+  const runs = await Promise.all(history.map(async row => ({ row, session: await db.get('sessions', row.sessionId) })))
+  const key = program?.trim().toLowerCase()
+  const inProgram = key ? runs.filter(r => r.session?.templateName.trim().toLowerCase() === key) : []
+  const pool = inProgram.length > 0 ? inProgram : runs
+  const { row, session } = pool[pool.length - 1]
+  const usual = session?.level !== undefined ? pool.filter(r => r.session?.level === undefined).pop() : undefined
   const notes = session?.exercises.find(e => e.exerciseId === exerciseId)?.notes
   return {
-    date: latest.date,
-    setEntries: latest.setEntries,
-    ...(notes ? { notes } : {})
+    date: row.date,
+    setEntries: row.setEntries,
+    ...(notes ? { notes } : {}),
+    ...(inProgram.length > 0 ? { sameProgram: true } : {}),
+    ...(usual ? { usual: usual.row.setEntries } : {})
   }
 }
 

@@ -53,6 +53,7 @@
 
 ## Byggt
 
+- Nytt flöde i loggvyn 2026-12-22 (Patrik: vikter ned efter fyra veckors sjukdom, samma vikt på alla set, bort med RPE och uppvärmning, Lägg till set på fast plats, lasta på lika enkelt). Beteendet i CONTEXT, "Flödet i loggvyn". Nya tester för `dayPlan`, programregeln och knuffen. Chromium mot Vite utan moln med påhittad data: hela passet på 393 px, "+ Set" på exakt samma plats efter tre set och under vila, omladdning mitt i passet, 320, 800, 1280 och 1600 px utan sidledsscroll eller sidfel. **Inte sett:** på telefon, inloggat
 - Förbättringsvarv med utvärderare 2026-12-12 (gren `chunk/2026-12-12`). Gemini 4 Neon via agy (läsande, ingen skrivrätt) granskade skärmbilder och kod i två varv, och varv 2 granskade varv 1:s diff och hittade fem fel i den, alla rättade. Claude kontrollerade varje påstående i koden innan något byggdes. Codex var slut i 5-timmarsfönstret. 386 tester, lint och `tsc -b` gröna; headless Chromium mot Vite utan moln: 390, 768, 1200 och 1600 px utan sidledsscroll eller sidfel på åtta rutter
   - Loggvyn: "Hela passet som förra gången" är huvudknapp i full bredd innan något set finns; hopfällda kort visar "Förra 70×10" i stället för "0 av 0 klara"; tomt tabellhuvud och "0 av 0 set klara" döljs utan set; stegknapparna flyttar till nästa obockade set efter Klar; ingen vilotimer efter passets sista set
   - Lika set i följd slås ihop: "70 kg × 10 (3 set)" i passdetaljen, övningssidan och raden Förra gången (`joinSetTexts` i `src/lib/format.ts`, test)

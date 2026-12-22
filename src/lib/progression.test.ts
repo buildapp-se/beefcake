@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calibratedWeight, calibrationTarget, isPlateau, nextStep, plateauCheckedKey, plateauLength, reachedTarget, shouldRunPlateauCheck, stepFor, topSet, workSets } from './progression'
+import { nudgeText, calibratedWeight, calibrationTarget, isPlateau, nextStep, plateauCheckedKey, plateauLength, reachedTarget, shouldRunPlateauCheck, stepFor, topSet, workSets } from './progression'
 
 const pass = (...sets: [number, number][]) => ({ setEntries: sets.map(([weight, reps]) => ({ weight, reps })) })
 
@@ -212,5 +212,13 @@ describe('plateauCheckedKey och shouldRunPlateauCheck', () => {
     const checkedKey = plateauCheckedKey(date, draftIds)
     expect(shouldRunPlateauCheck({ loading: true, date, exerciseIds: draftIds, checkedKey })).toBe(false)
     expect(shouldRunPlateauCheck({ loading: false, date, exerciseIds: '', checkedKey })).toBe(false)
+  })
+})
+
+describe('nudgeText', () => {
+  it('säger minsta steget så som det lastas', () => {
+    expect(nudgeText({ weight: 80, reps: 8, run: 3, step: 2.5 }, true)).toBe('Jo, kom igen! Nu har du harvat på 80 kg i 3 pass. En liten 1,25:a på varje sida kan du ju lasta på.')
+    expect(nudgeText({ weight: 14, reps: 10, run: 4, step: 1 }, false)).toContain('Ynka 1 kg')
+    expect(nudgeText({ weight: 0, reps: 9, run: 3, step: 2.5 }, false)).toContain('9 reps i 3 pass. En enda rep')
   })
 })

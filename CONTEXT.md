@@ -30,12 +30,12 @@ Exercise         { id, name, kind?, muscleGroup?, equipment?, progression?: { ho
 TemplateExercise { exerciseId, defaultSetEntry: SetEntry, order, supersetWith? (exerciseId) }
 Template         { id, name, exercises: TemplateExercise[], updatedAt }
 SessionExercise  { exerciseId, exerciseName, setEntries: SetEntry[], order, notes? }
-Session          { id, date (YYYY-MM-DD), templateId, templateName, exercises: SessionExercise[], createdAt, cardio?: CardioEntry, durationMinutes? }
+Session          { id, date (YYYY-MM-DD), templateId, templateName, exercises: SessionExercise[], createdAt, cardio?: CardioEntry, durationMinutes?, level? }
 CardioEntry      { minutes, km?, notes? }
 ExerciseHistory  { id, date, exerciseId, exerciseName, setEntries: SetEntry[], volume, sessionId }
 ActiveSetEntry   SetEntry plus { completed?, type?: 'normal'|'warmup'|'drop'|'failure' }; `calibration?` bor på SetEntry sedan 2026-10-11
 ActiveExercise   { exerciseId, exerciseName, setEntries: ActiveSetEntry[], order, notes?, supersetWithNext? }
-ActiveWorkout    { id, date, templateId, templateName, exercises: ActiveExercise[], startTime, updatedAt }
+ActiveWorkout    { id, date, templateId, templateName, exercises: ActiveExercise[], startTime, updatedAt, dayLoad? }
 BodyWeight       { date (YYYY-MM-DD, nyckel), kg }
 ```
 
@@ -48,6 +48,16 @@ BodyWeight       { date (YYYY-MM-DD, nyckel), kg }
 `setEntries` är en lista, så olika vikt eller reps per set fungerar. `Legacy*`-typerna och `migrate*`-funktionerna i `src/models/` konverterar gammal seed-struktur och får inte tas bort så länge `seedData.ts` har den gamla formen.
 
 `activeWorkout` håller **ett** påbörjat pass, sparat vid varje ändring i loggvyn **så snart minst ett set finns** (sedan 2026-09-04). Förvalda övningar utan set är en startpunkt, inte ett utkast: de lämnar inget spår, annars blev varje öppning av loggvyn ett "pågående pass" på Hem. Det är utkastet, inte ett pass: det blir en `Session` först när passet slutförs, och rensas då.
+
+**Flödet i loggvyn** (sedan 2026-12-22, ur försöket `C:\dev\beefcake-next`, reglerna i `src/lib/dayPlan.ts`):
+
+- **Seten är ifyllda från start** (ersätter noll set). Ordning: förra gången i samma program, programmets egna vikter, förra gången i ett annat program. Listan är en startpunkt tills något ändras (`pristineRef`) och lämnar då inget utkast; Slutför på ett orört pass frågar först.
+- **Panelen** (`SetDock`) verkar på setet på tur och ligger fast: ovanför menyn på telefon, i sidokolumnen på dator. Vilan ligger i panelens översta rad på telefon. "+ Set" får aldrig flytta sig.
+- **"Ändra alla set"** är på från början och sparas per enhet: vikt eller reps gäller övningens alla obockade arbetsset, aldrig klara set, uppvärmning eller testset. Blev olika set lika visas Ångra.
+- **Vikter i dag:** −30, −20, −10 %, Vanligt, + Lite (minsta steget per övning, bara kroppen en rep). Räknas från `ActiveSetEntry.base`; en vikt satt för hand saknar `base` och rörs inte. Ett lättare pass sparas med `Session.level`, nästa pass fortsätter där och Vanligt ger de gamla vikterna.
+- **Uppehåll:** 14, 28 eller 56 dagar sedan programmet kördes föreslår 10, 20 eller 30 % lättare, på Hem och i loggvyn (egna gränser utan källa). "Vill du höja?" ställs inte då.
+- **RPE, uppvärmning och settyper** är av från början och slås på under Inställningar, Logga pass (`logSettings.ts`, per enhet). Sparade värden rörs inte.
+- **Övningar** läggs till och byts i `ExercisePicker`: mest tränade senaste kvartalet först, sök, eller skapa ny.
 
 Loggvyn öppnas tom när användaren går direkt till `/log`. Ett program laddas bara genom ett uttryckligt `?template=`, ett tidigare pass genom `?from=`, eller ett faktiskt utkast med minst ett set. Hem-kortet "Nästa pass" använder `src/lib/nextPrograms.ts`: de tre senast körda programmen visas med det som väntat längst först, men förvalet förs aldrig över till loggvyn utan ett klick.
 
@@ -109,6 +119,7 @@ En fast regel mot att stå still på samma vikt (sedan 2026-10-06), inte en prog
 - **Nästa pass:** testsetet sparas med `calibration` i historiken (sedan 2026-10-11). "Som förra gången", "+ Lägg till set" från noll och Förra-kolumnen läser förra passet genom `workSets` i `progression.ts`, som byter testsetet mot passets arbetsset; raden "Förra gången" visar det som faktiskt gjordes, med "(test)". Pass sparade före 2026-10-11 saknar märkningen.
 - **Samma pass:** resultatraden efter testsetet har "Resten på N kg", som lägger in resten av dagens set på testets vikt med de vanliga repsen. Tas en höjning i dag rensas `next`, passet är då loggat på nya vikten. Aldrig automatiskt: efter ett set nära max är det användarens val. Klarat test firas med `Celebration` (konfetti, Cartman för inloggade).
 - **Lagring:** `Exercise.progression` bär `holdAt` ("Håll vikten med flit": toppvikten när valet gjordes, tystar tills toppvikten ändras) och `next` (väntande förslag). Fältet ligger på övningen och följer därför med snapshoten till D1 och fungerar i gästläget; `validateSnapshot` släpper igenom okända fält, så Workern behövde inte ändras. `settings` valdes bort: den storen är per enhet. Vid gästsammanslagning vinner kontots övning, gästens val för en övning med samma namn följer inte med.
+- **Efter svaret** (sedan 2026-12-22): "Höj bara ett steg" ändrar dagens set direkt. Ett nej lämnar knuffen "Jo, kom igen!" vid övningen (`nudgeText`), "Håll vikten med flit" gör det inte.
 - **Gränssnitt:** `PlateauDialog` visas en gång per pass i Logga pass (markeringen `plateau-asked`, datum och program, per enhet i `settings`). En övning med väntande förslag frågas inte om igen. Förslaget visas som en rad vid övningen och ändrar aldrig en vikt utan tryck; det göms när förra passets toppvikt redan nått förslaget.
 
 ## Muskelgrupper
@@ -141,6 +152,7 @@ src/lib/hypertrophy.ts    set per vecka mot bandet 10-20
 src/lib/streak.ts         beefcake-nivån ur passdatumen, cardio separat
 src/lib/cardio.ts         aktivitetsförslag, raden "45 min · 3,2 km" och formulärets kontroll (1 till 1 440 min, 0 till 1 000 km)
 src/lib/superset.ts       supersetgrupper och avbockning över gruppen
+src/lib/dayPlan.ts        ifyllda set, Vikter i dag, Ändra alla set, uppehåll
 src/lib/nextPrograms.ts   nästa pass i rotationen ur historiken för Hem
 src/lib/plates.ts         skivor per sida och stångvikt per utrustning
 src/lib/exerciseMetrics.ts Epley-1RM, grafens mått per genomförande, rekord per repsantal

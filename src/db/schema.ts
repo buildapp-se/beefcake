@@ -1,4 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
+import type { DayLoad } from '../lib/dayPlan'
 
 export type ExerciseKind = 'weight' | 'bodyweight' | 'time' | 'distance'
 
@@ -71,6 +72,8 @@ export interface Session {
   cardio?: CardioEntry
   /** Passets ungefärliga längd i minuter, från utkastets starttid till Slutför, se src/lib/sessionSummary.ts. Saknas före 2026-12-02 och för pass loggade i efterhand. */
   durationMinutes?: number
+  /** Kört lättare med flit: 0,7 till 0,9 av de vanliga vikterna. Nästa pass hittar de vanliga vikterna förbi det. Sedan 2026-12-22. */
+  level?: number
 }
 
 export interface CardioEntry {
@@ -144,6 +147,8 @@ export type SetType = 'normal' | 'warmup' | 'drop' | 'failure'
 export interface ActiveSetEntry extends SetEntry {
   completed?: boolean
   type?: SetType
+  /** Grundvärdet som "Vikter i dag" räknar från. Saknas när vikten är satt för hand, sparas inte i passet. */
+  base?: { weight: number; reps: number }
 }
 
 export interface ActiveExercise {
@@ -164,6 +169,8 @@ export interface ActiveWorkout {
   exercises: ActiveExercise[]
   startTime: string
   updatedAt: string
+  /** "Vikter i dag", saknas för vanliga vikter. Se src/lib/dayPlan.ts */
+  dayLoad?: DayLoad
 }
 
 export interface BeefcakeDB extends DBSchema {

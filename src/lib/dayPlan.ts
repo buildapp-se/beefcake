@@ -1,0 +1,106 @@
+import type { ActiveSetEntry, SetEntry } from '../models'
+import { daysBetween } from './date'
+import { nextStep, workSets } from './progression'
+import { barWeightFor } from './plates'
+
+/**
+ * Dagens pass: vilka set som är ifyllda från start, "Vikter i dag" och regeln att en ändring
+ * gäller alla set som är kvar. Rena funktioner, loggvyn äger tillståndet.
+ */
+
+/** Del av de vanliga vikterna, eller 'step': minsta steget upp på varje övning. */
+export type DayLoad = 0.7 | 0.8 | 0.9 | 1 | 'step'
+export const DAY_LOADS: readonly DayLoad[] = [0.7, 0.8, 0.9, 1, 'step']
+
+export interface LastPerformance {
+  date: string
+  setEntries: SetEntry[]
+  notes?: string
+  /** Kördes i samma program som passet som öppnas */
+  sameProgram?: boolean
+  /** Senaste passet med vanliga vikter, när `setEntries` kommer från ett lättare pass */
+  usual?: SetEntry[]
+}
+
+export const isOpenWorkSet = (s: ActiveSetEntry): boolean => !s.completed && s.type !== 'warmup' && !s.calibration
+
+/** Arbetsseten som en rad per set: raderna ur Excel-arket har sets: 3. */
+export function expandedWorkSets(sets: readonly SetEntry[], bodyweight = false): SetEntry[] {
+  return workSets(sets, bodyweight).flatMap(s => Array.from({ length: s.sets || 1 }, () => ({ ...s, sets: 1 })))
+}
+
+const planned = (weight: number, reps: number, base = weight): ActiveSetEntry =>
+  ({ sets: 1, reps, weight, completed: false, type: 'normal', base: { weight: base, reps } })
+
+/**
+ * Seten ett pass börjar med: förra gången i samma program, annars programmets egna vikter (ett nytt
+ * lättare program ska inte få ett annat programs tunga vikter), annars förra gången i vilket som helst.
+ */
+export function plannedSets(last: LastPerformance | null | undefined, programDefault?: SetEntry, bodyweight = false): ActiveSetEntry[] {
+  const fromProgram = () => programDefault
+    ? Array.from({ length: Math.max(1, programDefault.sets) }, () => planned(programDefault.weight, programDefault.reps || 10))
+    : []
+  if (!last || last.setEntries.length === 0) return fromProgram()
+  if (!last.sameProgram && programDefault && programDefault.weight > 0) return fromProgram()
+  const usual = last.usual ? expandedWorkSets(last.usual, bodyweight) : []
+  return expandedWorkSets(last.setEntries, bodyweight).map((s, i) => planned(s.weight, s.reps, (usual[i] ?? usual[usual.length - 1] ?? s).weight))
+}
+
+export interface LoadRules { step: number; barWeight: number | null; bodyweight: boolean }
+
+export function loadRules(step: number, exercise?: { equipment?: string; barWeight?: number; kind?: string }): LoadRules {
+  return { step, barWeight: barWeightFor(exercise?.equipment, exercise?.barWeight), bodyweight: exercise?.kind === 'bodyweight' }
+}
+
+/** Närmaste vikt som går att lasta, aldrig under tom stång. */
+function loadable(weight: number, { step, barWeight }: LoadRules): number {
+  const floor = barWeight ?? 0
+  return Math.round((floor + Math.max(0, Math.round((weight - floor) / step)) * step) * 100) / 100
+}
+
+/**
+ * "Vikter i dag", alltid räknat från grundvikten så att valen inte staplas. Klara set, uppvärmning,
+ * testset och vikter du satt för hand (utan `base`) rörs inte.
+ */
+export function applyDayLoad(set: ActiveSetEntry, load: DayLoad, rules: LoadRules): ActiveSetEntry {
+  const { base } = set
+  if (!base || !isOpenWorkSet(set)) return set
+  if (base.weight === 0) {
+    return rules.bodyweight ? { ...set, weight: 0, reps: load === 'step' ? nextStep(base, rules.step).reps : base.reps } : set
+  }
+  if (load === 'step') return { ...set, weight: nextStep(base, rules.step).weight }
+  return { ...set, weight: load === 1 ? base.weight : Math.min(base.weight, loadable(base.weight * load, rules)) }
+}
+
+/** Ändrar ett set. `all`: övningens alla kvarvarande arbetsset får samma värde, klara set aldrig. */
+export function changeSets(sets: readonly ActiveSetEntry[], setIdx: number, patch: { weight?: number; reps?: number }, all: boolean): ActiveSetEntry[] {
+  const edited = sets[setIdx]
+  const spread = all && !!edited && isOpenWorkSet(edited)
+  return sets.map((s, i) => {
+    if (i !== setIdx && !(spread && isOpenWorkSet(s))) return s
+    const { base, ...rest } = s
+    if (patch.weight !== undefined) return { ...rest, ...patch }
+    return { ...rest, ...patch, ...(base ? { base: { ...base, reps: patch.reps ?? base.reps } } : {}) }
+  })
+}
+
+/** Blev set som hade olika värden lika? Då ska ändringen gå att ångra. */
+export function flattened(before: readonly ActiveSetEntry[], after: readonly ActiveSetEntry[], field: 'weight' | 'reps'): boolean {
+  const open = before.flatMap((s, i) => isOpenWorkSet(s) ? [i] : [])
+  return new Set(open.map(i => before[i][field])).size > 1 && new Set(open.map(i => after[i]?.[field])).size === 1
+}
+
+/** Dagar sedan programmet kördes, null om det aldrig körts. */
+export function programGap(sessions: readonly { templateName: string; date: string; cardio?: unknown }[], name: string, today: string): number | null {
+  const key = name.trim().toLowerCase()
+  const last = sessions.reduce((max, s) => !s.cardio && s.date <= today && s.date > max && s.templateName.trim().toLowerCase() === key ? s.date : max, '')
+  return last ? daysBetween(last, today) : null
+}
+
+/** Förslaget efter ett uppehåll. Gränserna är egna val utan källa. */
+export function comebackLoad(gap: number | null): 0.7 | 0.8 | 0.9 | null {
+  if (gap === null || gap < 14) return null
+  return gap < 28 ? 0.9 : gap < 56 ? 0.8 : 0.7
+}
+
+export const loadPercent = (load: number): number => Math.round((1 - load) * 100)

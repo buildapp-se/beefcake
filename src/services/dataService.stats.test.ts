@@ -186,6 +186,17 @@ describe('statistik', () => {
     expect(await getVolumeOverTime('ex')).toEqual([{ date: '2026-01-01', volume: 50 }, { date: '2026-02-01', volume: 100 }])
   })
 
+  it('getLastPerformanceForExercise med program: samma program går före ett nyare, och ett lättare pass minns de vanliga vikterna', async () => {
+    const set = (weight: number) => [{ exerciseId: 'ex', exerciseName: 'Bänk', setEntries: [{ sets: 1, reps: 5, weight }] }]
+    await createSession('2026-11-01', 'a', 'Tungt', set(100))
+    await createSession('2026-12-01', 'a', 'Tungt', set(80), undefined, 0.8)
+    await createSession('2026-12-02', 'b', 'Lätt', set(40))
+    expect(await getLastPerformanceForExercise('ex', 'tungt')).toMatchObject({ date: '2026-12-01', sameProgram: true, setEntries: [{ weight: 80 }], usual: [{ weight: 100 }] })
+    const other = await getLastPerformanceForExercise('ex', 'Nytt program')
+    expect(other).toMatchObject({ date: '2026-12-02', setEntries: [{ weight: 40 }] })
+    expect(other).not.toHaveProperty('sameProgram')
+  })
+
   it('getLastPerformanceForExercise tar senaste raden och passets anteckning', async () => {
     expect(await getLastPerformanceForExercise('ex')).toBeNull()
     const db = await getDB()

@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest'
+import type { ActiveSetEntry } from '../models'
+import { applyDayLoad, changeSets, comebackLoad, flattened, loadRules, plannedSets, programGap } from './dayPlan'
+
+const open = (weight: number, reps = 8): ActiveSetEntry => ({ sets: 1, reps, weight, completed: false, type: 'normal', base: { weight, reps } })
+const done = (weight: number): ActiveSetEntry => ({ ...open(weight), completed: true })
+const bar = loadRules(2.5, { equipment: 'skivstång' })
+const weights = (sets: ActiveSetEntry[]) => sets.map(s => s.weight)
+
+describe('changeSets', () => {
+  it('toppsetet ändrar alla kvarvarande set, även dem som hade ett annat värde', () => {
+    expect(weights(changeSets([open(80), open(80), open(75)], 0, { weight: 60 }, true))).toEqual([60, 60, 60])
+  })
+  it('rör aldrig klara set, uppvärmning eller testset', () => {
+    const sets = [done(80), { ...open(40), type: 'warmup' as const }, { ...open(80), calibration: true }, open(80), open(80)]
+    expect(weights(changeSets(sets, 3, { weight: 60 }, true))).toEqual([80, 40, 80, 60, 60])
+  })
+  it('ett klart set rättas ensamt, liksom allt när valet är av', () => {
+    expect(weights(changeSets([done(80), open(80)], 0, { weight: 60 }, true))).toEqual([60, 80])
+    expect(weights(changeSets([open(80), open(80)], 0, { weight: 60 }, false))).toEqual([60, 80])
+  })
+  it('en vikt satt för hand ligger kvar när Vikter i dag ändras, ändrade reps också', () => {
+    expect(applyDayLoad(changeSets([open(80)], 0, { weight: 62 }, true)[0], 0.8, bar).weight).toBe(62)
+    expect(applyDayLoad(changeSets([open(80)], 0, { reps: 5 }, true)[0], 0.8, bar)).toMatchObject({ weight: 65, reps: 5 })
+  })
+  it('flattened säger till bara när olika värden blev lika', () => {
+    const pyramid = [open(60), open(70)]
+    expect(flattened(pyramid, changeSets(pyramid, 0, { weight: 65 }, true), 'weight')).toBe(true)
+    const same = [open(60), open(60)]
+    expect(flattened(same, changeSets(same, 0, { weight: 65 }, true), 'weight')).toBe(false)
+  })
+})
+
+describe('applyDayLoad', () => {
+  it('räknar från grundvikten, till en vikt som går att lasta, och tillbaka', () => {
+    const lighter = applyDayLoad(open(82.5), 0.8, bar)
+    expect(lighter.weight).toBe(65)
+    expect(applyDayLoad(lighter, 0.9, bar).weight).toBe(75)
+    expect(applyDayLoad(lighter, 1, bar).weight).toBe(82.5)
+    expect(applyDayLoad(lighter, 'step', bar).weight).toBe(85)
+  })
+  it('går aldrig under tom stång och aldrig över grundvikten', () => {
+    expect(applyDayLoad(open(22.5), 0.7, bar).weight).toBe(20)
+    expect(applyDayLoad(open(10), 0.9, bar).weight).toBe(10)
+  })
+  it('egen stång har sitt eget raster', () => {
+    expect(applyDayLoad(open(47), 0.8, loadRules(2.5, { equipment: 'skivstång', barWeight: 7 })).weight).toBe(37)
+  })
+  it('hantlar går ett kilo, bara kroppen en rep, tid rörs inte', () => {
+    expect(applyDayLoad(open(18.75), 'step', loadRules(1)).weight).toBe(19.75)
+    expect(applyDayLoad(open(0), 'step', loadRules(2.5, { kind: 'bodyweight' }))).toMatchObject({ weight: 0, reps: 9 })
+    expect(applyDayLoad(open(0, 60), 'step', loadRules(2.5, { kind: 'time' })).reps).toBe(60)
+  })
+  it('klara set ligger kvar', () => {
+    expect(applyDayLoad(done(80), 0.7, bar).weight).toBe(80)
+  })
+})
+
+describe('plannedSets', () => {
+  const heavy = { date: '2026-12-01', setEntries: [{ sets: 3, reps: 5, weight: 100 }] }
+  it('förra gången i samma program, en rad per set', () => {
+    expect(weights(plannedSets({ ...heavy, sameProgram: true }, { sets: 2, reps: 10, weight: 40 }))).toEqual([100, 100, 100])
+  })
+  it('ett nytt lättare program får sina egna vikter, inte ett annat programs', () => {
+    expect(weights(plannedSets(heavy, { sets: 2, reps: 10, weight: 40 }))).toEqual([40, 40])
+    expect(weights(plannedSets(heavy, { sets: 2, reps: 10, weight: 0 }))).toEqual([100, 100, 100])
+  })
+  it('efter ett lättare pass finns de vanliga vikterna kvar ett tryck bort', () => {
+    const [set] = plannedSets({ date: '2026-12-20', sameProgram: true, setEntries: [{ sets: 1, reps: 5, weight: 80 }], usual: heavy.setEntries })
+    expect(set.weight).toBe(80)
+    expect(applyDayLoad(set, 1, bar).weight).toBe(100)
+  })
+  it('utan historik och program blir det inga set', () => {
+    expect(plannedSets(null)).toEqual([])
+  })
+})
+
+describe('uppehåll', () => {
+  it('räknas per program och bortser från cardio', () => {
+    const sessions = [
+      { templateName: 'Ben', date: '2026-11-20' }, { templateName: 'Rygg', date: '2026-12-20' }, { templateName: 'Ben', date: '2026-12-21', cardio: {} }
+    ]
+    expect(programGap(sessions, 'ben', '2026-12-22')).toBe(32)
+    expect(programGap(sessions, 'Bröst', '2026-12-22')).toBeNull()
+  })
+  it('gränserna', () => {
+    expect([null, 13, 14, 27, 28, 55, 56].map(comebackLoad)).toEqual([null, null, 0.9, 0.9, 0.8, 0.8, 0.7])
+  })
+})
