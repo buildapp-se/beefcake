@@ -5,7 +5,7 @@ currentGoal: "Cardio och superset publicerade 2026-10-22, väntar på ett riktig
 nextAction: "Förbättringar, mutation och rubrikordning 2026-11-04 mergade och deployade via Pages (mörkt läge har nu marinblå text på röda ytor). Kör ett pass på telefonen med ett superset (plus mellan korten) och logga en promenad: kolla att bockningen följer med, att programmet minns kopplingen och att cardiot syns grönt och håller streaken. Öppet från 2026-10-22: ångra-buggen i Historik (P2). Sedan tidigare: prova på telefonen fynden från 2026-10-11: stegknapparna följer kg eller reps, flera övningar öppna, 'Som förra gången' efter ett pass med testset. Två nya öppna i BACKLOG: höjningsfrågan vid programbyte (P2), obockade set sparas (P3). Sedan tidigare: stäng och öppna appen (ska visa passen utan 'Hämtar dina pass…'), bocka av ett set (raden 'Vila' ska ligga ovanför menyn). Samma dag efter prov på telefon: vilans sluttid sparas och ett laddfel raderar inte utkastet (`b2d0e16`). Öppet i BACKLOG: var Julias pass tog vägen (P1), pass loggade utan nät (P1), Cloudflares cache av `sw.js` (P2), Patriks okända felmeddelande (P2). Sedan tidigare: prova höjningsförslaget inloggad på telefonen: öppna ett program med en övning som stått still, gå igenom popupen och se att valet finns kvar på en annan enhet. Öppet sedan tidigare: inloggat flöde och gästläge på iPhone efter designgranskningen, webb-push för vilotimer, latmask-brevets första utskick och Firebase sign-up-kontrollen."
 blockers:
   - "Firebase: Julia kan logga in på buildapp.se, så domänen fungerar; det är inte verifierat om sign-up är avstängt"
-reviewedAt: 2026-12-12
+reviewedAt: 2026-12-22
 ---
 
 **2026-12-12, förbättringsvarv med utvärderare (gren `chunk/2026-12-12`, worktree `C:\dev\_wt\beefcake-1212c`, klar).** Patrik: analys, research och förbättringar i flera varv, agenter utvärderar, aifabriken på det. Codex var slut i 5-timmarsfönstret (till 15.37), så Gemini 4 Neon via agy (läsande, nekad skrivning och kommandon) utvärderade i två varv; Claude kontrollerade och byggde. Tre varv, detaljer under Byggt i BACKLOG, rester som P3. Pushad till `master` (`a467f88`), Pages-körningen 48976243399 grön; live utan service worker: bundeln `index-BxTI__uB.js` bär felgränsen och "På tur", inga sidfel. **Inte sett:** telefon och inloggat. Kolla på telefonen: öppna ett program från Hem, tryck "Hela passet som förra gången", bocka ett set och se att stegknapparna hoppar till nästa set.
@@ -228,3 +228,7 @@ Verifierat på grenen: 185 tester, lint, `server:check`, build.
 ## 2026-12-11, utläggsregeln
 
 - Beroendeuppdateringen 2026-10-17 ("lokala commits, inte pushade") och de lokala commitsen från 2026-09 ligger på `master`. Push till `master` lägger ut webbappen av sig själv (`deploy.yml`); API-Workern läggs ut med `npm run server:deploy` och är från 2026-12-02 kl. 20.12, utan ändringar i `server/` sedan.
+
+## 2026-12-22: gammal gren sammanslagen
+
+Testerna från grenen `compute/2026-12-02` (backup, seed i olika skiftläge, e1RM) är sammanslagna till master. Bara tester, ingen ändrad appkod. `npm test` 392 gröna med `VITE_BEEFCAKE_API_URL=` tom; med `.env.local` faller fyra tester på nätet.
