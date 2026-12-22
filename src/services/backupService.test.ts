@@ -123,6 +123,11 @@ describe('saveBackupToFile', () => {
     expect(await findLastBackupAt()).toBeNull()
   })
 
+  it('ett annat DOMException än AbortError är ett fel som visas', async () => {
+    vi.stubGlobal('window', { showSaveFilePicker: async () => { throw new DOMException('Skrivning nekad', 'NotAllowedError') } })
+    expect(await saveBackupToFile()).toEqual({ success: false, error: 'Skrivning nekad' })
+  })
+
   it('filnamnet har det lokala datumet, inte UTC', async () => {
     vi.setSystemTime(new Date(2026, 10, 25, 0, 30))
     const picker = vi.fn(async () => fakeHandle('granted').handle)

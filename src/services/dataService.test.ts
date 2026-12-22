@@ -7,7 +7,7 @@ vi.mock('./cloudSyncService', async (importOriginal) => ({
   syncSnapshot: async () => {},
 }))
 
-import { backfillExerciseMeta, createSession, createTemplate, deleteSession, exportSessionsCSV, deleteTemplate, getAllSessions, getAllTemplates, getExerciseHistory, getSession, restoreSession, saveActiveWorkout, clearActiveWorkout, getResumableWorkout, isDraftTakenElsewhere, updateTemplate } from './dataService'
+import { backfillExerciseMeta, createSession, createTemplate, deleteSession, exportSessionsCSV, deleteTemplate, getAllSessions, getAllTemplates, getEstimated1RM, getExerciseHistory, getSession, muscleGroupForName, restoreSession, saveActiveWorkout, clearActiveWorkout, getResumableWorkout, isDraftTakenElsewhere, updateTemplate } from './dataService'
 import { getDB } from '../models'
 import type { Template } from '../models'
 
@@ -55,6 +55,26 @@ describe('exportSessionsCSV (OWASP 2026-11-24, A03)', () => {
     ])
     const line = (await exportSessionsCSV()).split('\n').find(l => l.startsWith('2026-10-22'))
     expect(line).toBe(`2026-10-22;"'=HYPERLINK(""http://x"")";"'+1 ""rodd""";1;1;10;10`)
+  })
+
+  it('rör inte ett namn där tecknet står inne i texten', async () => {
+    await createSession('2026-10-23', 'tpl-y', 'Ben + rumpa', [
+      { exerciseId: 'ex-hip', exerciseName: 'Hip-thrusts', setEntries: [{ sets: 1, reps: 1, weight: 10 }] }
+    ])
+    const line = (await exportSessionsCSV()).split('\n').find(l => l.startsWith('2026-10-23'))
+    expect(line).toBe('2026-10-23;"Ben + rumpa";"Hip-thrusts";1;1;10;10')
+  })
+})
+
+describe('namnkartan och e1RM, kanter', () => {
+  it('muscleGroupForName har grupp för övningar som bara finns i katalogen', () => {
+    expect([muscleGroupForName('Triceps övning'), muscleGroupForName('Ab roller'), muscleGroupForName('Axelpress maskin')]).toEqual(['Triceps', 'Mage', 'Axlar'])
+  })
+
+  it('getEstimated1RM ger null när inget set går att räkna (över tio reps)', async () => {
+    const db = await getDB()
+    await db.put('exerciseHistory', { id: 'h-manga', date: '2026-10-24', exerciseId: 'ex-manga', exerciseName: 'Många reps', setEntries: [{ sets: 1, reps: 30, weight: 60 }], volume: 1800, sessionId: 's-manga' })
+    expect(await getEstimated1RM('ex-manga')).toBeNull()
   })
 })
 
@@ -218,6 +238,11 @@ describe('isDraftTakenElsewhere', () => {
   it('svarar nej när det sparade utkastet är flikens eget', async () => {
     await saveActiveWorkout(draft('2026-11-25T06:00:00.000Z'))
     expect(await isDraftTakenElsewhere('2026-11-25T06:00:00.000Z')).toBe(false)
+  })
+
+  it('svarar nej för ett äldre utkast utan startTime, som loggvyn minns som tom sträng', async () => {
+    await saveActiveWorkout(draft(undefined as unknown as string))
+    expect(await isDraftTakenElsewhere('')).toBe(false)
   })
 
   it('svarar ja när en annan flik slutfört eller avbrutit passet', async () => {
