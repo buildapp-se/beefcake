@@ -22,6 +22,7 @@ import { beefcakeStatusText, streakFromSessions } from '../lib/streak'
 import { isISODate, todayISO } from '../lib/date'
 import { Card } from '../components/Card'
 import { Button } from '../components/Button'
+import { Dialog } from '../components/Dialog'
 import { EmptyState } from '../components/EmptyState'
 import { Field } from '../components/Field'
 import type { Session, Exercise, SessionExercise, SetEntry, Template } from '../models'
@@ -58,25 +59,23 @@ function DeleteDialog({
   if (!isOpen) return null
 
   return (
-    <div class="dialog-overlay" onClick={onClose}>
-      <div class="dialog" onClick={e => e.stopPropagation()}>
-        <div class="flex justify-between items-center mb">
-          <h2 class="m-0">Radera pass</h2>
-          <button class="banner-dismiss" onClick={onClose} aria-label="Stäng">
-            <svg width="16" height="16" viewBox="0 0 19 19"><use href={icon('x-icon')} /></svg>
-          </button>
-        </div>
-        <p>
-          Är du säker på att du vill radera pass <strong>"{sessionName}"</strong> från {sessionDate}?
-          <br />
-          Det går inte att ångra.
-        </p>
-        <div class="flex gap mt justify-end">
-          <Button variant="secondary" onClick={onClose}>Avbryt</Button>
-          <Button variant="danger" onClick={onConfirm}>Radera</Button>
-        </div>
+    <Dialog labelledBy="delete-dialog-title" onClose={onClose}>
+      <div class="flex justify-between items-center mb">
+        <h2 id="delete-dialog-title" class="m-0">Radera pass</h2>
+        <button class="banner-dismiss" onClick={onClose} aria-label="Stäng">
+          <svg width="16" height="16" viewBox="0 0 19 19"><use href={icon('x-icon')} /></svg>
+        </button>
       </div>
-    </div>
+      <p>
+        Är du säker på att du vill radera pass <strong>"{sessionName}"</strong> från {sessionDate}?
+        <br />
+        Det går inte att ångra.
+      </p>
+      <div class="flex gap mt justify-end">
+        <Button variant="secondary" onClick={onClose}>Avbryt</Button>
+        <Button variant="danger" onClick={onConfirm}>Radera</Button>
+      </div>
+    </Dialog>
   )
 }
 

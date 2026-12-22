@@ -39,6 +39,7 @@ import { icon } from '../icons'
 import { useLocation } from 'wouter'
 import { Card } from '../components/Card'
 import { Button } from '../components/Button'
+import { Dialog } from '../components/Dialog'
 import { EmptyState } from '../components/EmptyState'
 import { Field } from '../components/Field'
 import { PlateCalculatorModal } from '../components/PlateCalculator'
@@ -1645,37 +1646,33 @@ export function LogSession() {
 
         {/* Avbryt pass dialog */}
         {cancelDialogOpen && (
-          <div class="dialog-overlay" onClick={() => setCancelDialogOpen(false)}>
-            <div class="dialog" onClick={e => e.stopPropagation()}>
-              <h2 class="m-0 mb-sm">Avbryt träningspass?</h2>
-              <p>Om du avbryter rensas ditt påbörjade pass och ändringarna försvinner.</p>
-              <div class="flex gap mt justify-end">
-                <Button variant="secondary" onClick={() => setCancelDialogOpen(false)}>Fortsätt träna</Button>
-                <Button variant="danger" onClick={handleCancelSession}>Avbryt pass</Button>
-              </div>
+          <Dialog labelledBy="cancel-dialog-title" onClose={() => setCancelDialogOpen(false)}>
+            <h2 id="cancel-dialog-title" class="m-0 mb-sm">Avbryt träningspass?</h2>
+            <p>Om du avbryter rensas ditt påbörjade pass och ändringarna försvinner.</p>
+            <div class="flex gap mt justify-end">
+              <Button variant="secondary" onClick={() => setCancelDialogOpen(false)}>Fortsätt träna</Button>
+              <Button variant="danger" onClick={handleCancelSession}>Avbryt pass</Button>
             </div>
-          </div>
+          </Dialog>
         )}
 
         {/* Obockade set vid Slutför: säg vilka, så valet går att göra utan att bläddra tillbaka */}
         {finishDialogOpen && (
-          <div class="dialog-overlay" onClick={() => setFinishDialogOpen(false)}>
-            <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="finish-dialog-title" onClick={e => e.stopPropagation()}>
-              <h2 id="finish-dialog-title" class="m-0 mb-sm">{totalSetsCount - completedSetsCount} set är inte {totalSetsCount - completedSetsCount === 1 ? 'bockat' : 'bockade'}</h2>
-              <ul class="plateau-list">
-                {exercises.filter(e => e.setEntries.some(s => !s.completed)).map(e => (
-                  <li key={e.exerciseId}>
-                    <strong>{e.exerciseName || 'Ny övning'}</strong>: set {e.setEntries.flatMap((s, i) => s.completed ? [] : [`${i + 1}${s.calibration ? ' (test)' : ''}`]).join(', ')}
-                  </li>
-                ))}
-              </ul>
-              <div class="plateau-choices">
-                {completedSetsCount > 0 && <Button onClick={() => finishSession(true)}>Spara bara de bockade</Button>}
-                <Button variant="secondary" onClick={() => finishSession(false)}>Bocka i och spara alla</Button>
-                <Button variant="ghost" onClick={() => setFinishDialogOpen(false)}>Tillbaka till passet</Button>
-              </div>
+          <Dialog labelledBy="finish-dialog-title" onClose={() => setFinishDialogOpen(false)}>
+            <h2 id="finish-dialog-title" class="m-0 mb-sm">{totalSetsCount - completedSetsCount} set är inte {totalSetsCount - completedSetsCount === 1 ? 'bockat' : 'bockade'}</h2>
+            <ul class="plateau-list">
+              {exercises.filter(e => e.setEntries.some(s => !s.completed)).map(e => (
+                <li key={e.exerciseId}>
+                  <strong>{e.exerciseName || 'Ny övning'}</strong>: set {e.setEntries.flatMap((s, i) => s.completed ? [] : [`${i + 1}${s.calibration ? ' (test)' : ''}`]).join(', ')}
+                </li>
+              ))}
+            </ul>
+            <div class="plateau-choices">
+              {completedSetsCount > 0 && <Button onClick={() => finishSession(true)}>Spara bara de bockade</Button>}
+              <Button variant="secondary" onClick={() => finishSession(false)}>Bocka i och spara alla</Button>
+              <Button variant="ghost" onClick={() => setFinishDialogOpen(false)}>Tillbaka till passet</Button>
             </div>
-          </div>
+          </Dialog>
         )}
 
         {plateauItems && <PlateauDialog items={plateauItems} image={showCartman ? beefcakeImage(beefcakeLevel, 'plateau') : null} onChoose={handlePlateauChoice} />}

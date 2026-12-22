@@ -6,6 +6,7 @@ import { findLastBackupAt, saveBackupToFile } from '../services/backupService'
 import { icon } from '../icons'
 import { Card } from '../components/Card'
 import { Button } from '../components/Button'
+import { Dialog } from '../components/Dialog'
 import { useAuthUser, useIsGuest } from '../components/LoginGate'
 import { getReminderEnabled, listCloudRevisions, setReminderEnabled, type CloudRevision } from '../services/cloudSyncService'
 import {
@@ -75,21 +76,19 @@ function DeleteDialog({
   if (!isOpen) return null
 
   return (
-    <div class="dialog-overlay" onClick={onClose}>
-      <div class="dialog" onClick={e => e.stopPropagation()}>
-        <div class="flex justify-between items-center mb">
-          <h2 class="m-0">{title}</h2>
-          <button class="banner-dismiss" onClick={onClose} aria-label="Stäng">
-            <svg width="16" height="16" viewBox="0 0 19 19"><use href={icon('x-icon')} /></svg>
-          </button>
-        </div>
-        <p>{message}</p>
-        <div class="flex gap mt justify-end">
-          <Button variant="secondary" onClick={onClose}>Avbryt</Button>
-          <Button variant="danger" onClick={onConfirm}>{confirmLabel}</Button>
-        </div>
+    <Dialog labelledBy="import-dialog-title" onClose={onClose}>
+      <div class="flex justify-between items-center mb">
+        <h2 id="import-dialog-title" class="m-0">{title}</h2>
+        <button class="banner-dismiss" onClick={onClose} aria-label="Stäng">
+          <svg width="16" height="16" viewBox="0 0 19 19"><use href={icon('x-icon')} /></svg>
+        </button>
       </div>
-    </div>
+      <p>{message}</p>
+      <div class="flex gap mt justify-end">
+        <Button variant="secondary" onClick={onClose}>Avbryt</Button>
+        <Button variant="danger" onClick={onConfirm}>{confirmLabel}</Button>
+      </div>
+    </Dialog>
   )
 }
 
@@ -620,30 +619,29 @@ export function Settings() {
 
       {/* Clear all data dialog with text confirmation */}
       {clearDialogOpen && (
-        <div class="dialog-overlay" onClick={dismissClearDialog}>
-          <div class="dialog" onClick={e => e.stopPropagation()}>
-            <div class="flex justify-between items-center mb">
-              <h2 class="m-0">Radera all data</h2>
-              <button class="banner-dismiss" onClick={dismissClearDialog} aria-label="Stäng">
-                <svg width="16" height="16" viewBox="0 0 19 19"><use href={icon('x-icon')} /></svg>
-              </button>
-            </div>
-            <p>Detta raderar alla pass {guest ? 'på den här enheten' : 'på ditt konto och den här enheten'}. Är du säker?</p>
-            <p class="mt">Skriv "RADERA" för att bekräfta:</p>
-            <div class="input-group mt">
-              <input
-                type="text"
-                value={clearConfirmText}
-                onChange={handleClearConfirmChange}
-                placeholder="RADERA"
-              />
-            </div>
-            <div class="flex gap mt justify-end">
-              <Button variant="secondary" onClick={dismissClearDialog}>Avbryt</Button>
-              <Button variant="danger" onClick={confirmClearAll}>Radera</Button>
-            </div>
+        <Dialog labelledBy="clear-dialog-title" onClose={dismissClearDialog}>
+          <div class="flex justify-between items-center mb">
+            <h2 id="clear-dialog-title" class="m-0">Radera all data</h2>
+            <button class="banner-dismiss" onClick={dismissClearDialog} aria-label="Stäng">
+              <svg width="16" height="16" viewBox="0 0 19 19"><use href={icon('x-icon')} /></svg>
+            </button>
           </div>
-        </div>
+          <p>Detta raderar alla pass {guest ? 'på den här enheten' : 'på ditt konto och den här enheten'}. Är du säker?</p>
+          <p class="mt">Skriv "RADERA" för att bekräfta:</p>
+          <div class="input-group mt">
+            <input
+              type="text"
+              value={clearConfirmText}
+              onChange={handleClearConfirmChange}
+              placeholder="RADERA"
+              aria-label="Skriv RADERA för att bekräfta"
+            />
+          </div>
+          <div class="flex gap mt justify-end">
+            <Button variant="secondary" onClick={dismissClearDialog}>Avbryt</Button>
+            <Button variant="danger" onClick={confirmClearAll}>Radera</Button>
+          </div>
+        </Dialog>
       )}
 
       {toastMessage && <Toast message={toastMessage} onDismiss={dismissToast} />}

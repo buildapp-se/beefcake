@@ -10,6 +10,7 @@ import { comebackLoad, loadPercent } from '../lib/dayPlan'
 import { cardioSummary } from '../lib/cardio'
 import { Card } from '../components/Card'
 import { Button } from '../components/Button'
+import { Dialog } from '../components/Dialog'
 import { EmptyState } from '../components/EmptyState'
 import { useIsGuest } from '../components/LoginGate'
 import { isCloudSyncConfigured } from '../services/cloudSyncService'
@@ -129,16 +130,14 @@ export function Home() {
         </Card>
       )}
       {cancelOpen && (
-        <div class="dialog-overlay" onClick={() => setCancelOpen(false)}>
-          <div class="dialog" onClick={e => e.stopPropagation()}>
-            <h2 class="m-0 mb-sm">Avbryt träningspass?</h2>
-            <p>Om du avbryter rensas ditt påbörjade pass och ändringarna försvinner.</p>
-            <div class="flex gap mt justify-end">
-              <Button variant="secondary" onClick={() => setCancelOpen(false)}>Fortsätt träna</Button>
-              <Button variant="danger" onClick={async () => { await clearActiveWorkout(); setCancelOpen(false); setActiveWorkout(null) }}>Avbryt pass</Button>
-            </div>
+        <Dialog labelledBy="cancel-dialog-title" onClose={() => setCancelOpen(false)}>
+          <h2 id="cancel-dialog-title" class="m-0 mb-sm">Avbryt träningspass?</h2>
+          <p>Om du avbryter rensas ditt påbörjade pass och ändringarna försvinner.</p>
+          <div class="flex gap mt justify-end">
+            <Button variant="secondary" onClick={() => setCancelOpen(false)}>Fortsätt träna</Button>
+            <Button variant="danger" onClick={async () => { await clearActiveWorkout(); setCancelOpen(false); setActiveWorkout(null) }}>Avbryt pass</Button>
           </div>
-        </div>
+        </Dialog>
       )}
 
       {/* Utan mallar har kortet inget innehåll: tomma kortet ersätts av CTA:n i "Senaste pass". */}
