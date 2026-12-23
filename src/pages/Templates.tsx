@@ -195,7 +195,8 @@ export function Templates() {
     const validExercises = await Promise.all(
       named.map(async (fe, i) => {
         let exerciseId = fe.exerciseId
-        if (!exerciseId || exerciseId.startsWith('new-')) {
+        // Nytt namn, eller ett utkast vars övning bytt id sedan dess (gästens blir kontots vid inloggning)
+        if (!allExercises.some(e => e.id === exerciseId)) {
           const ex = await getOrCreateExercise(fe.exerciseName)
           exerciseId = ex.id
         }
@@ -226,10 +227,14 @@ export function Templates() {
 
   async function trySave() {
     setSaving(true)
+    // Före sparningen, som väntar in synken: lämnar du sidan under tiden kom det sparade programmet
+    // annars tillbaka som osparat, och Spara gav det två gånger
+    writeDraft(null)
     try {
       await handleSave()
     } catch (err) {
       console.error('Kunde inte spara program:', err)
+      writeDraft(JSON.stringify({ editingId, formName, formExercises } satisfies ProgramDraft))
       setToastMessage('Kunde inte spara programmet. Försök igen.')
     } finally {
       setSaving(false)
