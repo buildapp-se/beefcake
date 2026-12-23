@@ -140,7 +140,8 @@ export function Settings() {
     if (!authUser) return
     getReminderEnabled().then(setReminders).catch(err => {
       console.error('Fel vid läsning av påminnelsen:', err)
-      setError('Kunde inte läsa inställningen för mejl. Försök igen.')
+      // Inte setError: utan nät byttes hela sidan, med backup och export, mot felrutan
+      setToastMessage('Inställningen för mejl kunde inte läsas.')
     })
   }, [authUser])
 
@@ -380,6 +381,7 @@ export function Settings() {
 
   // Utloggningen tömmer enheten: pass som aldrig nådde kontot försvann utan ett ord
   async function handleSignOut(evenIfUnsynced = false) {
+    if (signingOut) return // inte disabled: då tappar knappen fokus och dialogen kan inte lämna tillbaka det
     setUnsyncedDialogOpen(false)
     setSigningOut(true)
     try {
@@ -584,7 +586,7 @@ export function Settings() {
             />
             <span>Mejla mig varje dag jag inte har tränat, från dag fyra. "Nu har du inte tränat på 4 dagar, din latmask."</span>
           </label>
-          <Button variant="secondary" disabled={signingOut} onClick={() => void handleSignOut()}>{signingOut ? 'Loggar ut…' : 'Logga ut'}</Button>
+          <Button variant="secondary" onClick={() => void handleSignOut()}>{signingOut ? 'Loggar ut…' : 'Logga ut'}</Button>
         </Card>
       )}
 
