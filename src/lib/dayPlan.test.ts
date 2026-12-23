@@ -23,6 +23,9 @@ describe('changeSets', () => {
     expect(applyDayLoad(changeSets([open(80)], 0, { weight: 62 }, true)[0], 0.8, bar).weight).toBe(62)
     expect(applyDayLoad(changeSets([open(80)], 0, { reps: 5 }, true)[0], 0.8, bar)).toMatchObject({ weight: 65, reps: 5 })
   })
+  it('ändrade reps blir setets nya grund, vikten i grunden rörs inte', () => {
+    expect(changeSets([open(80)], 0, { reps: 5 }, true)[0].base).toEqual({ weight: 80, reps: 5 })
+  })
   it('flattened säger till bara när olika värden blev lika', () => {
     const pyramid = [open(60), open(70)]
     expect(flattened(pyramid, changeSets(pyramid, 0, { weight: 65 }, true), 'weight')).toBe(true)
@@ -69,6 +72,10 @@ describe('plannedSets', () => {
     const [set] = plannedSets({ date: '2026-12-20', sameProgram: true, setEntries: [{ sets: 1, reps: 5, weight: 80 }], usual: heavy.setEntries })
     expect(set.weight).toBe(80)
     expect(applyDayLoad(set, 1, bar).weight).toBe(100)
+  })
+  it('programmets reps följer med, tio när de saknas', () => {
+    expect(plannedSets(null, { sets: 1, reps: 5, weight: 40 })[0].reps).toBe(5)
+    expect(plannedSets(null, { sets: 1, reps: 0, weight: 40 })[0].reps).toBe(10)
   })
   it('utan historik och program blir det inga set', () => {
     expect(plannedSets(null)).toEqual([])

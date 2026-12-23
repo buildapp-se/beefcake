@@ -256,6 +256,23 @@ describe('isDraftTakenElsewhere', () => {
   })
 })
 
+describe('createSession', () => {
+  it('sparar passets längd, och lämnar den borta när den är okänd', async () => {
+    expect((await getSession((await createSession('2026-12-20', '', 'Fritt pass', [], 45)).id))?.durationMinutes).toBe(45)
+    expect(await getSession((await createSession('2026-12-20', '', 'Fritt pass', [])).id)).not.toHaveProperty('durationMinutes')
+  })
+
+  it('en kroppsviktsövnings testset blir inte programmets förval', async () => {
+    const db = await getDB()
+    await db.put('exercises', { id: 'chins-kv', name: 'Chins', kind: 'bodyweight', createdAt: 'x' })
+    const program = await createTemplate('Drag', [{ exerciseId: 'chins-kv', defaultSetEntry: { sets: 3, reps: 8, weight: 0 } }])
+    await createSession('2026-12-20', program.id, 'Drag', [{ exerciseId: 'chins-kv', exerciseName: 'Chins', setEntries: [
+      { sets: 1, reps: 15, weight: 0, calibration: true }, { sets: 1, reps: 9, weight: 0 }
+    ] }])
+    expect((await db.get('templates', program.id))?.exercises[0].defaultSetEntry).toEqual({ sets: 2, reps: 9, weight: 0 })
+  })
+})
+
 describe('passets datum', () => {
   it('sparar inget pass med tomt eller ogiltigt datum', async () => {
     const before = (await getAllSessions()).length
