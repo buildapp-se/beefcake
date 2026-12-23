@@ -219,6 +219,8 @@ export async function getDB(): Promise<IDBPDatabase<BeefcakeDB>> {
   if (dbInstance) return dbInstance
 
   dbInstance = await openDB<BeefcakeDB>(DB_NAME, DB_VERSION, {
+    // Webbläsaren kan stänga databasen själv (iOS i bakgrunden): nästa anrop öppnar den igen
+    terminated() { dbInstance = null },
     async upgrade(db, oldVersion, _newVersion, tx) {
       if (!db.objectStoreNames.contains('templates')) {
         const templateStore = db.createObjectStore('templates', { keyPath: 'id' })

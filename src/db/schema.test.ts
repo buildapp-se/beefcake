@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { openDB, type IDBPDatabase } from 'idb'
+import { openDB, unwrap, type IDBPDatabase } from 'idb'
 import { exercisesVolume } from '../lib/volume'
 import type { BeefcakeDB, ExerciseHistory, LegacyExerciseHistory, LegacySession, Session, Template } from './schema'
 
@@ -172,6 +172,17 @@ describe('getDB datamigrering', () => {
 
 describe('hjälpfunktioner', () => {
   afterEach(() => { vi.useRealTimers() })
+
+  it('öppnar databasen på nytt när webbläsaren stängt den (iOS i bakgrunden)', async () => {
+    const { getDB } = await import('./schema')
+    const { forceCloseDatabase } = await import('fake-indexeddb')
+    const first = await getDB()
+    forceCloseDatabase(unwrap(first) as unknown as Parameters<typeof forceCloseDatabase>[0])
+    await new Promise(resolve => setTimeout(resolve, 0))
+    const second = await getDB()
+    expect(second).not.toBe(first)
+    expect(await second.getAll('sessions')).toBeInstanceOf(Array)
+  })
 
   it('generateId är tid plus sju slumptecken', async () => {
     const { generateId } = await import('./schema')
