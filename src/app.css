@@ -1898,7 +1898,9 @@ body:has(.exercise-row-dragging) { -webkit-user-select: none; user-select: none;
 .set-dock .dock-undo { justify-content: center; }
 .dock-field { display: flex; align-items: center; justify-content: center; gap: 4px; flex: 1 0 100%; order: -1; min-width: 0; min-height: 48px; padding: 0 var(--space-2); border-radius: var(--radius-sm); background: rgba(0, 0, 0, 0.28); color: var(--surface-deep-muted); font-size: var(--text-sm); }
 .dock-field:focus-within { outline: 2px solid var(--timer-text); }
-.dock-field input { width: 4.2ch; min-width: 0; padding: 0; border: 0; outline: none; background: transparent; color: var(--timer-text); font: inherit; font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; }
+.dock-field span { line-height: 1.15; }
+.dock-field input { width: 5.1ch; min-width: 0; padding: 0; border: 0; outline: none; background: transparent; color: var(--timer-text); font: inherit; font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; }
+.dock-field input[inputmode="numeric"] { width: 3.1ch; }
 .dock-field input::placeholder { color: var(--surface-deep-muted); opacity: 1; }
 .dock-same { display: flex; align-items: center; gap: var(--space-2); flex: 1 0 100%; min-height: 44px; font-size: var(--text-sm); font-weight: 600; cursor: pointer; }
 .dock-same input { width: 22px; height: 22px; flex-shrink: 0; margin: 0; accent-color: var(--brand-cream); }
@@ -1930,7 +1932,9 @@ body:has(.exercise-row-dragging) { -webkit-user-select: none; user-select: none;
   .log-session-layout { --dock-h: 208px; }
   .set-dock { position: fixed; z-index: 191; left: calc(64px + var(--space-3)); right: var(--space-3); bottom: var(--space-3); }
   .dock-row { flex-wrap: nowrap; }
-  .dock-field { flex: 1 1 96px; order: 0; }
+  .dock-field { flex: 1 1 96px; order: 0; padding: 0 4px; }
+  /* 102,75 ska rymmas mellan stegknapparna också på en 360 px bred telefon */
+  .dock-field input { font-size: 1.3rem; }
   .dock-same { flex: 1 1 auto; min-height: 48px; padding-left: var(--space-2); line-height: 1.2; }
   /* Vilan ligger ovanpå panelen, så att panelen aldrig flyttar sig när vilan börjar eller slutar */
   .has-dock .rest-timer-active { bottom: calc(var(--dock-h) + var(--space-5)); }
@@ -1950,4 +1954,4 @@ body:has(.exercise-row-dragging) { -webkit-user-select: none; user-select: none;
   .has-dock { padding-bottom: calc(var(--dock-h) + 24px); }
   .exercise-title { font-size: var(--text-base); }
 }
-@media (max-width: 374px) { .day-load button { font-size: 0.75rem; } .has-dock .rest-timer-mobile-actions button:nth-last-child(2):not(.rest-timer-mobile-icon) { display: none; } .has-dock:has(.rest-timer-active) .dock-top { padding-right: 184px; } .dock-field span { display: none; } .dock-field { flex-basis: 64px; } .set-dock .dock-step { min-width: 40px; } }
+@media (max-width: 374px) { .day-load button { font-size: 0.75rem; } .has-dock .rest-timer-mobile-actions button:nth-last-child(2):not(.rest-timer-mobile-icon) { display: none; } .has-dock:has(.rest-timer-active) .dock-top { padding-right: 184px; } .dock-field span { display: none; } .dock-field { flex-basis: 64px; padding: 0 2px; } .dock-field input { font-size: 1.15rem; } .set-dock .dock-step { min-width: 40px; } }
