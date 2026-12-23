@@ -200,6 +200,7 @@ export async function getOrCreateExercise(rawName: string, muscleGroup?: string)
   if (!name) throw new Error('Övningen saknar namn')
   const db = await getDB()
   const existing = await db.getFromIndex('exercises', 'by-name', name)
+    ?? (await db.getAll('exercises')).find(e => exerciseKey(e.name) === exerciseKey(name))
   if (existing) {
     if (muscleGroup && !existing.muscleGroup) {
       existing.muscleGroup = muscleGroup
@@ -222,8 +223,12 @@ export async function getOrCreateExercise(rawName: string, muscleGroup?: string)
     ...(kind ? { kind } : {}),
     createdAt: nowISO()
   }
-  await db.put('exercises', exercise)
-  return exercise
+  // Två rader med samma nya namn sparas samtidigt: den andra får den första, inte ett fel från det unika indexet
+  const tx = db.transaction('exercises', 'readwrite')
+  const created = (await tx.store.getAll()).find(e => exerciseKey(e.name) === exerciseKey(name))
+  if (!created) await tx.store.put(exercise)
+  await tx.done
+  return created ?? exercise
 }
 
 /** Höjningsförslagets val per övning. Tomt värde tar bort fältet. Synkas, så valet följer med kontot. */

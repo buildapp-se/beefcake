@@ -27,6 +27,16 @@ describe('getOrCreateExercise', () => {
   })
 })
 
+// 2026-12-23: ett startprogram på "Bänk" skapade en andra övning när katalogen hade "bänk", och historiken delades
+describe('getOrCreateExercise, samma namn i olika skiftläge', () => {
+  it('återanvänder övningen, även när två rader skapar samma nya namn samtidigt', async () => {
+    const a = await getOrCreateExercise('min maskin')
+    expect((await getOrCreateExercise('Min Maskin')).id).toBe(a.id)
+    const [b, c] = await Promise.all([getOrCreateExercise('Ny dubbelrad'), getOrCreateExercise('ny dubbelrad')])
+    expect(b.id).toBe(c.id)
+  })
+})
+
 // 2026-12-02: en övning tillagd från /ovningar saknas i namnkartorna och hamnade under Övrigt
 describe('getOrCreateExercise med ett namn ur övningsdatabasen', () => {
   it('får muskelgrupp och stång ur databasposten, på engelskt eller svenskt namn', async () => {
