@@ -51,10 +51,15 @@ export function mergeGuestIntoAccount(account: SnapshotData, guest: SnapshotData
   const templateByName = new Map(account.templates.map(t => [key(t.name), t.id]))
   const templateId = new Map<string, string>()
   const templates = [...account.templates]
+  const accountTemplateIds = new Set(account.templates.map(t => t.id))
   for (const t of guest.templates) {
-    const existing = templateByName.get(key(t.name))
+    // Samma id: redan i kontot sedan en tidigare hopslagning, men omdöpt på en annan enhet
+    const existing = templateByName.get(key(t.name)) ?? (accountTemplateIds.has(t.id) ? t.id : undefined)
     templateId.set(t.id, existing ?? t.id)
-    if (!existing) templates.push({ ...t, exercises: t.exercises.map(remapExercise) })
+    if (!existing) templates.push({ ...t, exercises: t.exercises.map(e => {
+      const te = remapExercise(e)
+      return te.supersetWith ? { ...te, supersetWith: exerciseId.get(te.supersetWith) ?? te.supersetWith } : te
+    }) })
   }
 
   const sessionIds = new Set(account.sessions.map(s => s.id))

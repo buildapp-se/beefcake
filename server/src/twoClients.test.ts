@@ -562,11 +562,33 @@ describe('gäst utan konto (2026-10-03)', () => {
       expect(await sessionIds(h)).toHaveLength(2)
       expect(db.latestSessionIds()).toHaveLength(2)
 
+      // Uppladdningen vid inloggningen misslyckas: gästens pass får inte skrivas över av D1 vid nästa start
+      auth.uid = null
+      const i = await newClient()
+      expect(await i.sync.canBrowseAsGuest()).toBe(true)
+      const third = await i.data.createSession('2026-10-04', 'custom', 'Tredje gästpasset', [])
+      auth.uid = 'test-uid'
+      vi.stubGlobal('fetch', (input: string | URL | Request, init?: RequestInit) =>
+        init?.method === 'POST' ? Promise.reject(new TypeError('Failed to fetch')) : apiFetch(input, init))
+      await i.data.syncSeed()
+      vi.stubGlobal('fetch', apiFetch)
+      expect(db.latestSessionIds()).not.toContain(third.id)
+      expect(i.sync.getCloudSyncError()).toContain('Ingen kontakt')
+      await i.data.syncSeed()
+      expect(await sessionIds(i)).toContain(third.id)
+      expect(db.latestSessionIds()).toHaveLength(3)
+      // Uppladdat: därefter gäller D1 som vanligt, ett pass raderat på en annan enhet kommer inte tillbaka
+      await h.data.syncSeed()
+      await h.data.deleteSession(third.id)
+      await i.data.syncSeed()
+      expect(await sessionIds(i)).not.toContain(third.id)
+
       // Kontots data på enheten utan inloggning: ingen gäst, inloggningen krävs som förut
       auth.uid = null
       expect(await h.sync.canBrowseAsGuest()).toBe(false)
     } finally {
       auth.uid = 'test-uid'
+      vi.stubGlobal('fetch', apiFetch)
       db.rows.splice(0, db.rows.length, ...saved)
     }
   })

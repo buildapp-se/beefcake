@@ -19,9 +19,11 @@ const REVISION_SETTING_KEY = 'server-revision'
 const OWNER_SETTING_KEY = 'owner-uid'
 /** Kontomärket för data loggad utan konto: den enda lokala data som får följa med in i ett konto. */
 const GUEST_OWNER = 'guest'
+/** Sant från att gästens pass slagits ihop med kontot tills de bevisligen är uppladdade. */
+const GUEST_PENDING_SETTING_KEY = 'guest-merge-pending'
 const SNAPSHOT_STORES = ['templates', 'exercises', 'sessions', 'exerciseHistory', 'bodyWeight'] as const
 /** Inställningarna som töms vid utloggning, tillsammans med passen (OWASP 2026-09-16, A01). */
-export const CLOUD_SETTING_KEYS = [REVISION_SETTING_KEY, OWNER_SETTING_KEY] as const
+export const CLOUD_SETTING_KEYS = [REVISION_SETTING_KEY, OWNER_SETTING_KEY, GUEST_PENDING_SETTING_KEY] as const
 const apiUrl = typeof import.meta.env.VITE_BEEFCAKE_API_URL === 'string'
   ? import.meta.env.VITE_BEEFCAKE_API_URL.replace(/\/$/, '')
   : ''
@@ -43,6 +45,16 @@ async function getKnownRevision(): Promise<number> {
 async function setKnownRevision(revision: number): Promise<void> {
   const db = await getDB()
   await db.put('settings', { key: REVISION_SETTING_KEY, value: revision })
+}
+
+async function isGuestMergePending(): Promise<boolean> {
+  const db = await getDB()
+  return (await db.get('settings', GUEST_PENDING_SETTING_KEY))?.value === true
+}
+
+async function setGuestMergePending(pending: boolean): Promise<void> {
+  const db = await getDB()
+  await db.put('settings', { key: GUEST_PENDING_SETTING_KEY, value: pending })
 }
 
 async function getKnownOwner(): Promise<string | null> {
@@ -143,14 +155,16 @@ async function loadSnapshotNow(
     const server = await getServerSnapshot()
     const uid = await getCurrentUid()
     const owner = await getKnownOwner()
-    // Gästens pass följer med in i kontot, sammanslagna med det som redan finns där
-    const guest = owner === GUEST_OWNER && hasTrainingData(local) ? local : null
+    // Gästens pass följer med in i kontot, sammanslagna med det som redan finns där. Kom de aldrig
+    // upp slås det lokala ihop igen (samma id läggs inte till två gånger), annars skrev D1 över dem.
+    const fromGuest = owner === GUEST_OWNER || (owner === uid && await isGuestMergePending())
+    const guest = fromGuest && hasTrainingData(local) ? local : null
     const snapshot = guest
       ? mergeGuestIntoAccount(selectAuthoritativeSnapshot(server.data), guest)
       : selectAuthoritativeSnapshot(server.data)
     if (owner !== null && owner === uid) {
       // Vanliga fallet: enheten har redan exakt serverns snapshot, inget att skriva om
-      if (server.revision === await getKnownRevision() && before === JSON.stringify(snapshot)) {
+      if (!guest && server.revision === await getKnownRevision() && before === JSON.stringify(snapshot)) {
         setSyncError(null)
         return false
       }
@@ -159,12 +173,12 @@ async function loadSnapshotNow(
       // ponytail: jämförelsen och omskrivningen är inte en transaktion, några ms glapp kvar.
       if (JSON.stringify(await readLocal()) !== before) return false
     }
+    if (guest) await setGuestMergePending(true)
     await replaceLocalSnapshot(snapshot)
     await setKnownRevision(server.revision)
     await setKnownOwner(uid)
     setSyncError(null)
-    // Misslyckas uppladdningen visar synkbannern felet och nästa sparning försöker igen;
-    // passen ligger redan lokalt under kontot.
+    // Misslyckas uppladdningen visar synkbannern felet, och nästa sparning eller start försöker igen
     if (guest) await syncSnapshotNow(snapshot).catch(() => undefined)
     return true
   } catch (error) {
@@ -202,6 +216,7 @@ async function syncSnapshotNow(snapshot: SnapshotData): Promise<void> {
 
     if (server.data && JSON.stringify(data) === JSON.stringify(server.data)) {
       await setKnownRevision(server.revision)
+      await setGuestMergePending(false)
       setSyncError(null)
       return
     }
@@ -219,6 +234,7 @@ async function syncSnapshotNow(snapshot: SnapshotData): Promise<void> {
 
     const result = await response.json() as { revision: number }
     await setKnownRevision(result.revision)
+    await setGuestMergePending(false)
     setSyncError(null)
   } catch (error) {
     const message = syncErrorMessage(error, 'D1 kunde inte spara snapshoten.')
@@ -267,6 +283,7 @@ export async function restoreCloudRevision(revision: number): Promise<void> {
     })
     if (response.status === 409) throw new Error('En annan enhet har sparat sedan sidan laddades. Ladda om sidan och försök igen.')
     if (!response.ok) throw new Error(`Versionen kunde inte återställas (${response.status}).`)
+    await setGuestMergePending(false)
   })
   syncQueue = next.catch(() => undefined)
   return next

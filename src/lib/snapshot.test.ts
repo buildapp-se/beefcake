@@ -124,6 +124,25 @@ describe('mergeGuestIntoAccount', () => {
     expect(merged.exerciseHistory.find(h => h.id === 'g-h2')!.exerciseId).toBe('g-chins-1')
   })
 
+  it('supersetet i gästens program pekar om till kontots övning', () => {
+    const withSuperset: SnapshotData = { ...guest, templates: [{ id: 'g-ben', name: 'Ben', updatedAt: '2026-10-01', exercises: [
+      { exerciseId: 'g-bob', defaultSetEntry: set, order: 0, supersetWith: 'g-bank' },
+      { exerciseId: 'g-bank', defaultSetEntry: set, order: 1 }
+    ] }] }
+    const ben = mergeGuestIntoAccount(account, withSuperset).templates.find(t => t.id === 'g-ben')!
+    expect(ben.exercises).toEqual([
+      { exerciseId: 'g-bob', defaultSetEntry: set, order: 0, supersetWith: 'acc-bank' },
+      { exerciseId: 'acc-bank', defaultSetEntry: set, order: 1 }
+    ])
+  })
+
+  it('en upprepad hopslagning ger inga dubbletter, inte ens av ett program som döpts om i kontot', () => {
+    const once = mergeGuestIntoAccount(account, guest)
+    expect(mergeGuestIntoAccount(once, once)).toEqual(once)
+    const renamed = { ...once, templates: once.templates.map(t => t.id === 'g-ben' ? { ...t, name: 'Ben tung' } : t) }
+    expect(mergeGuestIntoAccount(renamed, once)).toEqual(renamed)
+  })
+
   it('ett tomt konto får gästens data oförändrad', () => {
     const empty = selectAuthoritativeSnapshot(null)
     expect(mergeGuestIntoAccount(empty, guest)).toEqual(guest)
