@@ -42,6 +42,9 @@
   "overrides": {
     "sharp": "0.35.5",
     "qs": "6.17.1",
+    "vite-prerender-plugin": {
+      "node-html-parser": "^9.0.22"
+    },
     "workbox-build": {
       "glob": "^14.0.6"
     },
