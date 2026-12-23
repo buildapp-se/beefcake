@@ -331,6 +331,7 @@ export function SessionDetail() {
       }, 500)
     } catch (err) {
       console.error('Failed to delete session:', err)
+      setToastMessage('Kunde inte radera passet. Försök igen.')
       setLoading(false)
     }
   }
