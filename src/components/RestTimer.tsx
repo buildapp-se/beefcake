@@ -157,6 +157,8 @@ export function RestTimer() {
     const handleStart = (event: Event) => {
       const customEvent = event as CustomEvent<{ seconds?: number }>
       const seconds = customEvent.detail?.seconds ?? (presets[selectedPreset] * 60)
+      // Förra vilans larm: tystas här, för knappen Tysta ljudet finns bara när vilan är slut
+      stopTimerSound()
       setRemaining(seconds)
       setDeadline(Date.now() + seconds * 1000)
       setStatus('running')
