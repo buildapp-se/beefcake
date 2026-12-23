@@ -49,7 +49,7 @@ export function PlateCalculatorModal({
   const actualTotal = barWeight + totalPerSide * 2
 
   function adjustWeight(delta: number) {
-    setTargetWeight(prev => Math.max(barWeight, Math.round((prev + delta) * 10) / 10))
+    setTargetWeight(prev => Math.max(barWeight, Math.round((prev + delta) * 100) / 100))
   }
 
   return (
