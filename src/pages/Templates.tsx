@@ -84,7 +84,7 @@ export function Templates() {
   const [templates, setTemplates] = useState<Template[]>([])
   const [allExercises, setAllExercises] = useState<Exercise[]>([])
   const [, navigate] = useLocation()
-  const startProgram = (name: string) => navigate(`/log?template=${encodeURIComponent(name)}`)
+  const startProgram = (id: string) => navigate(`/log?template=${encodeURIComponent(id)}`)
   const [lastRuns, setLastRuns] = useState<Record<string, string>>({})
   const [editingId, setEditingId] = useState<string | null>(null)
   const [formName, setFormName] = useState('')
@@ -436,7 +436,7 @@ export function Templates() {
                 </div>
                 {/* Programsidan startar passet också, inte bara redigerar: Nästa pass på Hem visar bara tre */}
                 <div class="template-card-actions">
-                  <Button size="sm" onClick={() => startProgram(t.name)} ariaLabel={`Starta ${t.name}`}>Starta</Button>
+                  <Button size="sm" onClick={() => startProgram(t.id)} ariaLabel={`Starta ${t.name}`}>Starta</Button>
                   <Button size="sm" variant="secondary" onClick={() => startEdit(t)} ariaLabel={`Redigera ${t.name}`}>Redigera</Button>
                 </div>
               </div>
@@ -463,7 +463,7 @@ export function Templates() {
                     <td>{t.exercises.length} {t.exercises.length === 1 ? 'övning' : 'övningar'}</td>
                     <td>{lastRuns[t.name.trim().toLocaleLowerCase('sv-SE')] ? formatDateCompact(lastRuns[t.name.trim().toLocaleLowerCase('sv-SE')]) : 'Inte kört än'}</td>
                     <td class="text-right"><div class="flex gap-sm justify-end">
-                      <Button size="sm" onClick={e => { e.stopPropagation(); startProgram(t.name) }} ariaLabel={`Starta ${t.name}`}>Starta</Button>
+                      <Button size="sm" onClick={e => { e.stopPropagation(); startProgram(t.id) }} ariaLabel={`Starta ${t.name}`}>Starta</Button>
                       <Button size="sm" variant="secondary" onClick={e => { e.stopPropagation(); startEdit(t) }} ariaLabel={`Redigera ${t.name}`}>Redigera</Button>
                     </div></td>
                   </tr>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nextPrograms } from './nextPrograms'
+import { findProgram, nextPrograms } from './nextPrograms'
 
 const s = (templateName: string, date: string) => ({ templateName, date })
 
@@ -51,5 +51,16 @@ describe('nextPrograms', () => {
       { name: 'Rygg', date: '2026-08-03' },
       { name: 'Ben', date: '2026-08-05' }
     ])
+  })
+})
+
+describe('findProgram', () => {
+  const programs = [{ id: 'a', name: 'Ben' }, { id: 'b', name: 'Ben' }, { id: 'c', name: 'b' }]
+  it('id skiljer två program med samma namn, och går före ett namn', () => {
+    expect(findProgram(programs, 'b')).toBe(programs[1])
+  })
+  it('namnet räcker, utan hänsyn till skiftläge', () => {
+    expect(findProgram(programs, 'BEN')).toBe(programs[0])
+    expect(findProgram(programs, 'Rygg')).toBeUndefined()
   })
 })

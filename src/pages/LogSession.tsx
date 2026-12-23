@@ -34,6 +34,7 @@ import { applyDayLoad, changeSets, comebackLoad, DAY_LOADS, expandedWorkSets, fl
 import { DEFAULT_LOG_SETTINGS, loadLogSettings, saveLogSettings, type LogSettings } from '../services/logSettings'
 import { exercisesVolume, perSideIds } from '../lib/volume'
 import { durationMinutes, previousSameProgram } from '../lib/sessionSummary'
+import { findProgram } from '../lib/nextPrograms'
 import { getDB, todayISO, nowISO } from '../models'
 import { icon } from '../icons'
 import { useLocation } from 'wouter'
@@ -242,7 +243,7 @@ export function LogSession() {
       // Ett pågående pass med set skrevs förut tyst över av första setet i det nya passet.
       // Nu visas utkastet, och samma program som utkastet är bara att fortsätta.
       const draftWithSets = activeDraft && activeDraft.exercises.some(e => e.setEntries.length > 0) ? activeDraft : undefined
-      const requestedTemplate = templateParam ? ts.find(t => t.name.toLowerCase() === templateParam.toLowerCase()) : undefined
+      const requestedTemplate = templateParam ? findProgram(ts, templateParam) : undefined
       const resumeInstead = !!draftWithSets && (!!fromSessionId || !!templateParam)
       setPendingStart(null)
       if (draftWithSets && (fromSessionId || (requestedTemplate && requestedTemplate.id !== draftWithSets.templateId))) {
@@ -274,10 +275,9 @@ export function LogSession() {
       }
       // Priority 2: explicitly requested ?template=<name>
       else if (templateParam && !resumeInstead) {
-        const matchedTemplate = ts.find(t => t.name.toLowerCase() === templateParam.toLowerCase())
-        if (matchedTemplate) {
-          setSelectedTemplateId(matchedTemplate.id)
-          await loadTemplateIntoExercises(matchedTemplate, es, requestedLoad)
+        if (requestedTemplate) {
+          setSelectedTemplateId(requestedTemplate.id)
+          await loadTemplateIntoExercises(requestedTemplate, es, requestedLoad)
         }
       }
       // Explicit "Lägg till i pass" från övningsdatabasen. Pågående utkast behålls.

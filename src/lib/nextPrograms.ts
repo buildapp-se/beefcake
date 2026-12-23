@@ -20,3 +20,8 @@ export function nextPrograms(sessions: readonly { templateName: string; date: st
   }
   return [...lastRun].map(([name, date]) => ({ name, date })).sort((a, b) => a.date.localeCompare(b.date))
 }
+
+/** Programmet i `?template=`: id från Program (två program kan heta lika), namn från Hem, som bara har passens namn. */
+export function findProgram<T extends { id: string; name: string }>(programs: readonly T[], param: string): T | undefined {
+  return programs.find(p => p.id === param) ?? programs.find(p => p.name.toLowerCase() === param.toLowerCase())
+}
