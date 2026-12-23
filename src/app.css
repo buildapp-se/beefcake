@@ -1891,7 +1891,7 @@ body:has(.exercise-row-dragging) { -webkit-user-select: none; user-select: none;
 /* ===================================================================
    LOGGA PASS: panelen för setet på tur, Vikter i dag, övningsväljaren
    =================================================================== */
-.set-dock { display: grid; gap: 6px; padding: var(--space-3); border-radius: var(--radius-lg); background: var(--surface-deep); color: var(--surface-deep-text); box-shadow: var(--shadow-lg); }
+.set-dock { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: var(--space-3); border-radius: var(--radius-lg); background: var(--surface-deep); color: var(--surface-deep-text); box-shadow: var(--shadow-lg); }
 .dock-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 28px; }
 .dock-top p { min-width: 0; overflow: hidden; color: var(--surface-deep-text); font-size: var(--text-sm); line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
 .dock-row { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -1951,7 +1951,7 @@ body:has(.exercise-row-dragging) { -webkit-user-select: none; user-select: none;
   .dock-top { min-height: 44px; }
   /* Vilan bor till höger i panelens översta rad: seten ovanför förblir synliga medan du vilar */
   .has-dock .rest-timer-active { left: auto; right: var(--space-3); z-index: 192; bottom: calc(var(--bottom-nav-h) + var(--dock-h) - 50px + env(safe-area-inset-bottom, 0px)); min-height: 44px; padding: 0; background: var(--surface-deep); }
-  .has-dock:has(.rest-timer-active) .dock-top { padding-right: 236px; }
+  .has-dock:has(.rest-timer-active) .dock-top { padding-right: 252px; }
   .has-dock .rest-timer-active .rest-timer-display { font-size: 1.35rem; }
   .has-dock .rest-timer-active .rest-timer-mobile-label { display: none; }
   .has-dock .rest-timer-mobile-actions button { min-height: 44px; }
@@ -1959,7 +1959,7 @@ body:has(.exercise-row-dragging) { -webkit-user-select: none; user-select: none;
   .has-dock { padding-bottom: calc(var(--dock-h) + 24px); }
   .exercise-title { font-size: var(--text-base); }
 }
-@media (max-width: 374px) { .day-load button { font-size: 0.75rem; } .has-dock .rest-timer-mobile-actions button:nth-last-child(2):not(.rest-timer-mobile-icon) { display: none; } .has-dock:has(.rest-timer-active) .dock-top { padding-right: 184px; } .dock-field span { display: none; } .dock-field { flex-basis: 64px; padding: 0 2px; } .dock-field input { font-size: 1.15rem; } .set-dock .dock-step { min-width: 40px; } }
+@media (max-width: 374px) { .day-load button { font-size: 0.75rem; } .has-dock .rest-timer-mobile-actions button:nth-last-child(2):not(.rest-timer-mobile-icon) { display: none; } .has-dock:has(.rest-timer-active) .dock-top { padding-right: 194px; } .dock-field span { display: none; } .dock-field { flex-basis: 64px; padding: 0 2px; } .dock-field input { font-size: 1.15rem; } .set-dock .dock-step { min-width: 40px; } }
 
 /* Tab får inte lägga fokus under headern, menyn eller panelen (WCAG 2.4.11). Raderna med egen
    scroll-margin räknar sitt avstånd härifrån, så summan är densamma som förut. */
