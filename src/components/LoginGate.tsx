@@ -28,7 +28,8 @@ export function useAuthUser(): AuthUser | null | undefined {
   const [user, setUser] = useState<AuthUser | null | undefined>(isCloudSyncConfigured() ? undefined : null)
   useEffect(() => {
     if (!isCloudSyncConfigured() || !isAuthConfigured()) return
-    return subscribeToAuth(setUser)
+    // Utan SDK (dåligt nät) är inget sagt om sessionen: bär enheten kontots pass visas de som före svaret
+    return subscribeToAuth(setUser, () => { if (!readResumeUid()) setUser(null) })
   }, [])
   return user
 }

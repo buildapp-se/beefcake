@@ -53,11 +53,13 @@ function firebase(): Promise<{ auth: Auth; mod: AuthModule }> {
     ])
     return { auth: mod.getAuth(app.initializeApp(FIREBASE)), mod }
   })()
+  // Ett nätfel ska inte sitta kvar till omladdning: nästa anrop hämtar SDK:n igen
+  loading.catch(() => { loading = null })
   return loading
 }
 
-/** `undefined` tills Firebase har svarat, sedan användaren eller null. */
-export function subscribeToAuth(next: (user: AuthUser | null) => void): () => void {
+/** `next` får användaren eller null när Firebase svarat, `unavailable` anropas när SDK:n inte går att ladda. */
+export function subscribeToAuth(next: (user: AuthUser | null) => void, unavailable: () => void): () => void {
   let unsubscribe: (() => void) | null = null
   let cancelled = false
   firebase()
@@ -67,7 +69,7 @@ export function subscribeToAuth(next: (user: AuthUser | null) => void): () => vo
     })
     .catch(err => {
       console.error('Firebase kunde inte laddas:', err)
-      next(null)
+      unavailable()
     })
   return () => { cancelled = true; unsubscribe?.() }
 }
