@@ -18,6 +18,7 @@ import {
 } from '../services/timerService'
 import { DEFAULT_LOG_SETTINGS, loadLogSettings, saveLogSettings, type LogSettings } from '../services/logSettings'
 import { EmptyState } from '../components/EmptyState'
+import { useNewDay } from '../components/useNewDay'
 import { Field } from '../components/Field'
 import type { Template, BodyWeight } from '../models'
 
@@ -109,6 +110,7 @@ export function Settings() {
   // Kroppsvikt: datum förvalt i dag, kilo som text så decimalkomma fungerar i alla tangentbord
   const [bodyWeights, setBodyWeights] = useState<BodyWeight[]>([])
   const [bwDate, setBwDate] = useState(() => todayISO())
+  useNewDay((from, to) => setBwDate(d => d === from ? to : d))
   const [bwKg, setBwKg] = useState('')
   const bwKgRef = useRef<HTMLInputElement>(null)
   const authUser = useAuthUser()

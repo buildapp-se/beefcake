@@ -7,6 +7,7 @@ import { Card } from '../components/Card'
 import { Button } from '../components/Button'
 import { Field } from '../components/Field'
 import { EmptyState } from '../components/EmptyState'
+import { useNewDay } from '../components/useNewDay'
 
 // Utkast av ett nytt cardiopass, så det som skrivits överlever en omladdning. Datumet följer inte
 // med: ett gammalt utkast ska inte logga på fel dag.
@@ -34,6 +35,7 @@ export function LogCardio() {
   const [draft] = useState(() => editId ? null : readDraft())
   const [activity, setActivity] = useState(draft?.activity ?? 'Promenad')
   const [date, setDate] = useState(params.get('date') || todayISO())
+  useNewDay((from, to) => { if (!editId) setDate(d => d === from ? to : d) })
   const [minutes, setMinutes] = useState(draft?.minutes ?? '30')
   const [km, setKm] = useState(draft?.km ?? '')
   const [notes, setNotes] = useState(draft?.notes ?? '')
@@ -71,14 +73,16 @@ export function LogCardio() {
     setSaving(true)
     setError(null)
     const cardio = { minutes: minutesValue, ...(kmValue ? { km: kmValue } : {}), ...(notes.trim() ? { notes: notes.trim() } : {}) }
+    // Före sparningen, som väntar in synken: dör sidan under tiden kom det sparade passet annars tillbaka som osparat
+    if (!editId) writeDraft(null)
     try {
       const session = editId
         ? await updateSession(editId, { date, templateName: activity.trim(), cardio })
         : await createCardioSession(date, activity.trim(), cardio)
-      if (!editId) writeDraft(null)
       navigate(`/history/${session.id}`)
     } catch (err) {
       console.error('Kunde inte spara cardiopass:', err)
+      if (!editId) writeDraft({ activity, minutes, km, notes })
       setError('Kunde inte spara passet. Försök igen.')
       setSaving(false)
     }

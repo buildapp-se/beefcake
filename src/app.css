@@ -289,6 +289,8 @@ th, td {
 }
 
 .sync-error a { color: inherit; font-weight: 700; }
+/* Passet finns bara på skärmen: raden ligger kvar i bild medan du loggar */
+.not-stored { position: sticky; top: calc(var(--header-h, 0px) + var(--space-2)); z-index: 90; margin-top: 0; background: var(--surface); }
 
 /* Gästläget (2026-10-03): kontosidan, länken i headern och sidebaren */
 .account-login { margin: 0 auto; }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { emptySnapshot, hasTrainingData, mergeGuestIntoAccount, selectAuthoritativeSnapshot, type SnapshotData } from './snapshot'
+import { emptySnapshot, hasTrainingData, mergeGuestIntoAccount, rebindDraft, selectAuthoritativeSnapshot, type SnapshotData } from './snapshot'
+import type { ActiveWorkout } from '../models'
 
 function snapshot(sessionName: string, extraSessionId?: string): SnapshotData {
   return {
@@ -141,6 +142,21 @@ describe('mergeGuestIntoAccount', () => {
     expect(mergeGuestIntoAccount(once, once)).toEqual(once)
     const renamed = { ...once, templates: once.templates.map(t => t.id === 'g-ben' ? { ...t, name: 'Ben tung' } : t) }
     expect(mergeGuestIntoAccount(renamed, once)).toEqual(renamed)
+  })
+
+  it('gästens pågående pass pekas om till kontots övning och program, en okänd övning skapas vid sparningen', () => {
+    const { templates, exercises } = mergeGuestIntoAccount(account, guest)
+    const draft: ActiveWorkout = {
+      id: 'current', date: '2026-10-03', templateId: 'borta', templateName: 'ben', startTime: '', updatedAt: '',
+      exercises: ['g-bank', 'g-bob', 'raderad', 'new-1'].map((exerciseId, order) => ({
+        exerciseId, exerciseName: ['bänk ', 'Benböj', 'Finns inte', 'Ny'][order], setEntries: [set], order
+      }))
+    }
+    const bound = rebindDraft(draft, templates, exercises)
+    expect(bound.templateId).toBe('g-ben')
+    expect(bound.exercises.map(e => e.exerciseId)).toEqual(['acc-bank', 'g-bob', 'new-raderad', 'new-1'])
+    // Inget att ändra: ett fritt pass förblir fritt även om ett program heter Fritt pass
+    expect(rebindDraft({ ...draft, templateId: '', templateName: 'Ben', exercises: [] }, templates, exercises).templateId).toBe('')
   })
 
   it('ett tomt konto får gästens data oförändrad', () => {

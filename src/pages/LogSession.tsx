@@ -33,6 +33,7 @@ import { calibrationTarget, isPlateau, nextStep, nudgeText, plateauCheckedKey, p
 import { applyDayLoad, changeSets, comebackLoad, DAY_LOADS, expandedWorkSets, flattened, isOpenWorkSet, isWorkSet, loadPercent, loadRules, plannedSets, programGap, programSet, savedSet, type DayLoad, type LastPerformance } from '../lib/dayPlan'
 import { DEFAULT_LOG_SETTINGS, loadLogSettings, saveLogSettings, type LogSettings } from '../services/logSettings'
 import { exercisesVolume, perSideIds } from '../lib/volume'
+import { rebindDraft } from '../lib/snapshot'
 import { durationMinutes, previousSameProgram } from '../lib/sessionSummary'
 import { findProgram } from '../lib/nextPrograms'
 import { getDB, todayISO, nowISO } from '../models'
@@ -50,6 +51,7 @@ import { ExercisePicker } from '../components/ExercisePicker'
 import { PlateauDialog, type PlateauChoice, type PlateauItem } from '../components/PlateauDialog'
 import { Celebration } from '../components/Celebration'
 import { useDismiss } from '../components/useDismiss'
+import { useNewDay } from '../components/useNewDay'
 import { beefcakeImage, useBeefcakeStreak } from '../components/BeefcakeBadge'
 import { isCloudSyncConfigured } from '../services/cloudSyncService'
 import { announceGuestSave, useIsGuest } from '../components/LoginGate'
@@ -62,6 +64,8 @@ function targetLabel(target: { weight: number; reps: number }): string {
 
 // Höjningsfrågan ställs en gång per pass: datum och program, sparat per enhet så en omladdning inte frågar igen
 const PLATEAU_ASKED_KEY = 'plateau-asked'
+
+const NOT_STORED_MESSAGE = 'Enheten kunde inte spara passet, det finns bara på skärmen. Stäng inte appen. Frigör utrymme och försök igen.'
 
 // Visas i en inaktuell flik när passet redan slutförts, avbrutits eller ersatts i en annan flik
 const DRAFT_TAKEN_MESSAGE = 'Passet har sparats eller avbrutits i en annan flik. Tryck på Försök igen för att se det som gäller nu.'
@@ -93,6 +97,8 @@ export function LogSession() {
   const [saved, setSaved] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // Lagringen sa nej (fullt minne): seten finns bara i minnet, så vyn måste stå kvar
+  const [notStored, setNotStored] = useState(false)
   const [showSaveTemplate, setShowSaveTemplate] = useState(false)
   const [templateName, setTemplateName] = useState('')
   const [draggedExerciseIndex, setDraggedExerciseIndex] = useState<number | null>(null)
@@ -178,6 +184,12 @@ export function LogSession() {
   const isInitialLoadRef = useRef(true)
   // startTime på utkastet som den här vyn läst in eller senast sparat, null när vyn inte äger något
   const ownDraftRef = useRef<string | null>(null)
+  // Ett påbörjat pass behåller sin dag, även över midnatt
+  useNewDay((from, to) => {
+    if (ownDraftRef.current !== null || date !== from) return
+    setDate(to)
+    setStartTime(nowISO())
+  })
 
   // Fetch previous performance for exercises
   const fetchPreviousPerformances = useCallback(async (exerciseIds: string[], program?: string) => {
@@ -224,7 +236,7 @@ export function LogSession() {
         setDate(requestedDate)
       }
 
-      const [ts, es, activeDraft, settings, counts, sessions] = await Promise.all([
+      const [ts, es, storedDraft, settings, counts, sessions] = await Promise.all([
         getAllTemplates(),
         getAllExercises(),
         getActiveWorkout(),
@@ -232,6 +244,7 @@ export function LogSession() {
         getExerciseTrainingCounts(mondayISO(13)),
         getAllSessions()
       ])
+      const activeDraft = storedDraft && rebindDraft(storedDraft, ts, es)
       // Även ett återupptaget pass och Kör igen: annars frågar "Vill du höja?" mitt i ett pass efter ett långt uppehåll
       const gapFor = (templateId: string, name: string) => ts.some(t => t.id === templateId) ? programGap(sessions, name, todayISO()) : null
       setLogSettings(settings)
@@ -409,7 +422,11 @@ export function LogSession() {
         ...(dayLoad === 1 ? {} : { dayLoad })
       })
       ownDraftRef.current = startTime
-    })().catch(err => console.error('Kunde inte spara utkastet:', err))
+      setNotStored(false)
+    })().catch(err => {
+      console.error('Kunde inte spara utkastet:', err)
+      setNotStored(true)
+    })
   }, [exercises, date, selectedTemplateId, startTime, loading, templates, error, dayLoad])
 
   // Två flikar på samma utkast: har en annan flik slutfört eller avbrutit passet är utkastet
@@ -988,7 +1005,8 @@ export function LogSession() {
       navigate(`/history/${session.id}?klart=1`)
     } catch (err) {
       console.error('Kunde inte spara pass:', err)
-      setError('Kunde inte spara pass')
+      // Inte felsidan: dess Försök igen läser in utkastet, som kan sakna de senaste seten
+      setNotStored(true)
     } finally {
       setSaving(false)
     }
@@ -1139,6 +1157,7 @@ export function LogSession() {
       </aside>
 
       <div class="log-session-main">
+        {notStored && <p class="sync-error not-stored" role="alert">{NOT_STORED_MESSAGE}</p>}
         <div class="mb log-session-header">
           <div class="log-title-row">
             <h1 class="page-title m-0">{exercises.length > 0 ? (templates.find(t => t.id === selectedTemplateId)?.name || 'Fritt pass') : 'Logga pass'}</h1>

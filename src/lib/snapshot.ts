@@ -1,4 +1,4 @@
-import type { BodyWeight, Exercise, ExerciseHistory, Session, Template } from '../models'
+import type { ActiveWorkout, BodyWeight, Exercise, ExerciseHistory, Session, Template } from '../models'
 
 export interface SnapshotData {
   templates: Template[]
@@ -80,4 +80,22 @@ export function mergeGuestIntoAccount(account: SnapshotData, guest: SnapshotData
   const bodyWeight = [...accountWeights, ...guest.bodyWeight.filter(b => !weightDates.has(b.date))]
 
   return { templates, exercises, sessions, exerciseHistory, bodyWeight }
+}
+
+/**
+ * Det pågående passet efter en hopslagning eller inläsning: utkastet ligger utanför snapshoten, så övningar
+ * och program kan ha bytt id under det (gästens Bänk blev kontots). Pekas om på namn. En övning som inte
+ * finns alls får ett `new-`-id och skapas när passet sparas, annars hamnade passet utanför historiken.
+ */
+export function rebindDraft(draft: ActiveWorkout, templates: Template[], exercises: Exercise[]): ActiveWorkout {
+  const key = (name: string) => name.trim().toLowerCase()
+  const template = templates.find(t => t.id === draft.templateId)
+    ?? (draft.templateId ? templates.find(t => key(t.name) === key(draft.templateName)) : undefined)
+  return {
+    ...draft,
+    templateId: template?.id ?? draft.templateId,
+    exercises: draft.exercises.map(e => e.exerciseId.startsWith('new-') || exercises.some(x => x.id === e.exerciseId) ? e : {
+      ...e, exerciseId: exercises.find(x => key(x.name) === key(e.exerciseName))?.id ?? `new-${e.exerciseId}`
+    })
+  }
 }
