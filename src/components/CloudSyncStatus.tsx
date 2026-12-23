@@ -13,12 +13,17 @@ export function CloudSyncStatus() {
   const [error, setError] = useState(getCloudSyncError())
 
   useEffect(() => subscribeToCloudSyncError(setError), [])
-  // Passet är sparat på enheten: försök igen när nätet är tillbaka, i stället för att vänta på nästa sparning
+  // Passet är sparat på enheten: försök igen när nätet är tillbaka eller appen tas fram, i stället för att
+  // vänta på nästa sparning. En omstart läser D1 och tar inte med det som aldrig kom upp.
   useEffect(() => {
     if (!error) return
-    const retry = () => { uploadSnapshot().catch(() => undefined) }
+    const retry = () => { if (document.visibilityState === 'visible') uploadSnapshot().catch(() => undefined) }
     window.addEventListener('online', retry)
-    return () => window.removeEventListener('online', retry)
+    document.addEventListener('visibilitychange', retry)
+    return () => {
+      window.removeEventListener('online', retry)
+      document.removeEventListener('visibilitychange', retry)
+    }
   }, [error])
 
   if (!error) return null

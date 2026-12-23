@@ -336,8 +336,9 @@ function isNetworkError(error: unknown): boolean {
 }
 
 function syncErrorMessage(error: unknown, fallback: string): string {
-  const detail = error instanceof DOMException && error.name === 'TimeoutError' ? 'Servern svarar inte.'
-    : isNetworkError(error) ? 'Ingen kontakt med servern.'
-    : error instanceof Error && error.message ? error.message : fallback
+  const noContact = error instanceof DOMException && error.name === 'TimeoutError' ? 'Servern svarar inte.'
+    : isNetworkError(error) ? 'Ingen kontakt med servern.' : null
+  if (noContact) return `${noContact} Ändringarna finns på den här enheten men inte på kontot. Stäng inte appen förrän du har nät igen, då sparas de.`
+  const detail = error instanceof Error && error.message ? error.message : fallback
   return `${detail} Ändringarna finns kvar på denna enhet men är inte sparade i D1.`
 }
