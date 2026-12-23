@@ -37,13 +37,16 @@ interface AuthModule {
 }
 
 const SDK = 'https://www.gstatic.com/firebasejs/11.6.1'
-let loading: Promise<{ auth: Auth; mod: AuthModule }> | null = null
+interface FirebaseSdk { auth: Auth; mod: AuthModule }
+let loading: Promise<FirebaseSdk> | null = null
+/** Prenumerationer som väntar på en SDK som inte gick att ladda vid start */
+const missedSdk = new Set<(sdk: FirebaseSdk) => void>()
 
 export function isAuthConfigured(): boolean {
   return FIREBASE.projectId.length > 0
 }
 
-function firebase(): Promise<{ auth: Auth; mod: AuthModule }> {
+function firebase(): Promise<FirebaseSdk> {
   if (!isAuthConfigured()) throw new Error('Inloggningen är inte konfigurerad.')
   loading ??= (async () => {
     // @vite-ignore: URL:en lämnas till webbläsaren, Vite ska inte försöka bundla den
@@ -61,17 +64,28 @@ function firebase(): Promise<{ auth: Auth; mod: AuthModule }> {
 /** `next` får användaren eller null när Firebase svarat, `unavailable` anropas när SDK:n inte går att ladda. */
 export function subscribeToAuth(next: (user: AuthUser | null) => void, unavailable: () => void): () => void {
   let unsubscribe: (() => void) | null = null
+  const attach = ({ auth, mod }: FirebaseSdk) => { unsubscribe = mod.onAuthStateChanged(auth, next) }
   let cancelled = false
   firebase()
-    .then(({ auth, mod }) => {
-      if (cancelled) return
-      unsubscribe = mod.onAuthStateChanged(auth, next)
-    })
+    .then(sdk => { if (!cancelled) attach(sdk) })
     .catch(err => {
       console.error('Firebase kunde inte laddas:', err)
+      if (cancelled) return
+      missedSdk.add(attach)
       unavailable()
     })
-  return () => { cancelled = true; unsubscribe?.() }
+  return () => { cancelled = true; missedSdk.delete(attach); unsubscribe?.() }
+}
+
+/**
+ * SDK:n för en inloggning. Kom den inte vid start lyssnar ingen på Firebase: utan det här lyckades
+ * inloggningen men formuläret stod kvar.
+ */
+async function firebaseForSignIn(): Promise<FirebaseSdk> {
+  const sdk = await firebase()
+  for (const attach of missedSdk) attach(sdk)
+  missedSdk.clear()
+  return sdk
 }
 
 // Appen visas innan Firebase svarat (LoginGate), så en tidig sparning måste vänta in
@@ -90,18 +104,18 @@ export async function getCurrentUid(): Promise<string | null> {
 }
 
 export async function signInWithGoogle(): Promise<void> {
-  const { auth, mod } = await firebase()
+  const { auth, mod } = await firebaseForSignIn()
   await mod.signInWithPopup(auth, new mod.GoogleAuthProvider())
 }
 
 export async function signInWithEmail(email: string, password: string): Promise<void> {
-  const { auth, mod } = await firebase()
+  const { auth, mod } = await firebaseForSignIn()
   await mod.signInWithEmailAndPassword(auth, email, password)
 }
 
 /** Nytt konto med e-post: Firebase skickar bekräftelsemejlet, servern släpper bara in bekräftade adresser. */
 export async function registerWithEmail(email: string, password: string): Promise<void> {
-  const { auth, mod } = await firebase()
+  const { auth, mod } = await firebaseForSignIn()
   await mod.createUserWithEmailAndPassword(auth, email, password)
   if (auth.currentUser) await mod.sendEmailVerification(auth.currentUser)
 }
