@@ -14,8 +14,7 @@ import { Card } from '../components/Card'
 import { Button } from '../components/Button'
 import { Stat } from '../components/Stat'
 import { EmptyState } from '../components/EmptyState'
-import { ExerciseAnimation } from '../components/ExerciseAnimation'
-import { dbIdForName, resolveDbId } from '../lib/exerciseDb'
+import { ExerciseAnimation, useDbId } from '../components/ExerciseAnimation'
 import type { Exercise, ExerciseHistory, Session } from '../models'
 import type { Chart } from 'chart.js'
 
@@ -48,16 +47,7 @@ export function ExerciseDetail() {
   const [metric, setMetric] = useState<ExerciseMetric>('maxWeight')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  // Teknik-kortet för en övning utan rad i namnkartan: databasens eget namn slås upp (laddar databasen)
-  const [resolvedDbId, setResolvedDbId] = useState<string | null>(null)
-  const exerciseName = exercise?.name
-  useEffect(() => {
-    setResolvedDbId(null)
-    if (!exerciseName || dbIdForName(exerciseName)) return
-    let cancelled = false
-    void resolveDbId(exerciseName).then(id => { if (!cancelled) setResolvedDbId(id) })
-    return () => { cancelled = true }
-  }, [exerciseName])
+  const dbId = useDbId(exercise?.name)
 
   const chartCanvasRef = useRef<HTMLCanvasElement>(null)
   const chartInstanceRef = useRef<Chart | null>(null)
@@ -220,7 +210,6 @@ export function ExerciseDetail() {
   const bodyweight = history.length > 0 && history.every(h => h.setEntries.every(s => s.weight === 0))
   const bestReps = history.flatMap(h => h.setEntries.map(s => s.reps)).reduce((best, reps) => Math.max(best, reps), 0)
   const sessionIdForDate = (date: string) => history.find(h => h.date === date)?.sessionId ?? ''
-  const dbId = dbIdForName(exercise.name) ?? resolvedDbId
 
   return (
     <div>

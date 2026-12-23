@@ -1,5 +1,19 @@
-import { exerciseImageUrl } from '../lib/exerciseDb'
-import { useState } from 'preact/hooks'
+import { dbIdForName, exerciseImageUrl, resolveDbId } from '../lib/exerciseDb'
+import { useEffect, useState } from 'preact/hooks'
+
+/** Databas-id för ett övningsnamn: namnkartan direkt, annars databasens eget namn när den laddats. */
+export function useDbId(name: string | undefined): string | null {
+  const mapped = name ? dbIdForName(name) : null
+  const [resolved, setResolved] = useState<string | null>(null)
+  useEffect(() => {
+    setResolved(null)
+    if (!name?.trim() || mapped) return
+    let cancelled = false
+    void resolveDbId(name).then(id => { if (!cancelled) setResolved(id) })
+    return () => { cancelled = true }
+  }, [name, mapped])
+  return mapped ?? resolved
+}
 
 interface ExerciseAnimationProps {
   id: string

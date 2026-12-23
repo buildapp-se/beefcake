@@ -8,11 +8,24 @@ import { Button } from '../components/Button'
 import { Dialog } from '../components/Dialog'
 import { EmptyState } from '../components/EmptyState'
 import { Field } from '../components/Field'
-import { ExerciseAnimation } from '../components/ExerciseAnimation'
-import { dbIdForName } from '../lib/exerciseDb'
+import { ExerciseAnimation, useDbId } from '../components/ExerciseAnimation'
 import { Link, useLocation } from 'wouter'
 import { STARTER_PROGRAMS, type StarterProgram } from '../data/starterPrograms'
 import type { Template, Exercise, SetEntry } from '../models'
+
+/** Förhandsvisning ur övningsdatabasen när namnet finns där, annars tom plats så kolumnerna står still */
+function ExerciseThumb({ name }: { name: string }) {
+  const dbId = useDbId(name)
+  return (
+    <div class="exdb-thumb-slot">
+      {dbId && (
+        <Link href={`/ovningar/${dbId}`} class="exdb-thumb-link" aria-label={`Visa ${name} i övningsdatabasen`}>
+          <ExerciseAnimation key={dbId} id={dbId} name="" class="exdb-anim-thumb" still />
+        </Link>
+      )}
+    </div>
+  )
+}
 
 interface FormExercise {
   exerciseId: string
@@ -329,17 +342,9 @@ export function Templates() {
             {allExercises.map(e => <option key={e.id} value={e.name} />)}
           </datalist>
           {formExercises.map((fe, idx) => {
-            const dbId = dbIdForName(fe.exerciseName)
             return (
             <div key={idx} class="template-exercise-row mb">
-              {/* Förhandsvisning ur övningsdatabasen när namnet har en koppling, annars tom plats så kolumnerna står still */}
-              <div class="exdb-thumb-slot">
-                {dbId && (
-                  <Link href={`/ovningar/${dbId}`} class="exdb-thumb-link" aria-label={`Visa ${fe.exerciseName} i övningsdatabasen`}>
-                    <ExerciseAnimation id={dbId} name="" class="exdb-anim-thumb" still />
-                  </Link>
-                )}
-              </div>
+              <ExerciseThumb name={fe.exerciseName} />
               <Field label="Övning" class="m-0 template-exercise-name">
                 <input
                   type="text"
