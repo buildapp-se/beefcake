@@ -53,6 +53,16 @@
 
 ## Byggt
 
+- Använd som en människa 2026-12-23 (gren `kvot4/2026-12-23`): gäst och befintlig data, 393 och 1280 px, mörkt och ljust, tangentbord, offline, långsamt nät, omladdning mitt i, långa namn, export och import. Varje fel sett i webbläsaren före rättningen (headless Chromium mot Vite utan moln) och kört om efter. 428 tester, lint, `tsc -b`, build och `server:check` gröna. **Inte sett:** telefon, inloggat konto
+  - Byte av program i listan mitt i ett pass raderade klara set och utkast utan fråga (3 av 4 klara blev 0 av 3). Nu frågar "Byta program?" (`20a01ab`). Inget enhetstest, bara webbläsarskript
+  - Panelen blev bredare än telefonen med långa övningsnamn: med "Skivstångsrodd" och vilan igång hamnade "+10" och "Klar" delvis utanför på 320 till 393 px, och namnet låg under timern upp till 430 px. Nu 0 utanför och ingen krock på sju bredder, 320 till 1280 px, med tre namn (`4c5671f`). Inget enhetstest, bara mätskript
+  - Uppvärmningsset sparades som arbetsset: nästa pass började med dem och programmets förval blev 5 × 8 på 20 kg i stället för 2 × 10 på 27,5. Samma i "Spara som nytt program" (`61b5c2b`, test)
+  - "Starta" på det andra av två program med samma namn öppnade det första (`bbd40ad`, test)
+  - PR-märket kom på första setet någonsin av en övning (`4e11edc`, test)
+  - Osparat i programredigeraren försvann vid omladdning och sidbyte. Nu sessionStorage som i cardio; Avbryt, Spara och utloggning rensar (`035e7fd`, test för utloggningen, resten webbläsarskript)
+  - Misslyckad radering i passdetaljen sa ingenting (`5b2a73a`, webbläsarskript med ett simulerat fel)
+  - Tester: 113 rader i `dataService`, `cloudSyncService`, `backupService`, `dayPlan` och `importValidation` bröts en i taget, 105 fångades. Fyra av åtta överlevare fick tester (passlängd, kroppsviktens förval, reps i dagens plan), sedda röda. Kvar: felrapportens villkor och byggfält, en feltext i synken och seedens tidiga retur
+
 - Hel genomläsning 2026-12-23 (gren `kvot3/2026-12-23`): klientens och Workerns kod, workflow, skript och testerna för synk och data lästa; `src/app.css` och de flesta andra tester inte. Rättat, i ordning efter vikt. Där inget annat står finns ett test, sett rött före. 419 tester, lint, `tsc -b`, build och `server:check` gröna. Webbläsarbeläggen är headless Chrome 393 px mot Vite med låtsad Firebase och låtsat API. **Inte sett:** telefon, riktigt konto mot D1
   - Ett pass slutfört utan nät sparades på enheten men vyn sa "Kunde inte spara pass", och ett nytt försök gav passet två gånger. Samma för cardio, program, radera och kroppsvikt (`cca35b1`). Nu syns bara synkbannern, och det osynkade laddas upp när nätet är tillbaka eller appen tas fram (`online`, `visibilitychange`, sett i webbläsaren). Import, "Radera all data" och återställning av version säger fortfarande till. P1-posten om omstart med osynkade pass är kvar
   - Misslyckades uppladdningen vid gästens inloggning skrev D1 över gästens pass vid nästa start (`682e09f`). Märket `guest-merge-pending` gör att de slås ihop igen. Supersetet i gästens program pekade på en övning som inte fanns kvar efter hopslagningen

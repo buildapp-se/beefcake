@@ -33,7 +33,7 @@ SessionExercise  { exerciseId, exerciseName, setEntries: SetEntry[], order, note
 Session          { id, date (YYYY-MM-DD), templateId, templateName, exercises: SessionExercise[], createdAt, cardio?: CardioEntry, durationMinutes?, level? }
 CardioEntry      { minutes, km?, notes? }
 ExerciseHistory  { id, date, exerciseId, exerciseName, setEntries: SetEntry[], volume, sessionId }
-ActiveSetEntry   SetEntry plus { completed?, type?: 'normal'|'warmup'|'drop'|'failure' }; `calibration?` bor på SetEntry sedan 2026-10-11
+ActiveSetEntry   SetEntry plus { completed?, type?: 'normal'|'warmup'|'drop'|'failure' }; `calibration?` bor på SetEntry sedan 2026-10-11, `warmup?` sedan 2026-12-23
 ActiveExercise   { exerciseId, exerciseName, setEntries: ActiveSetEntry[], order, notes?, supersetWithNext? }
 ActiveWorkout    { id, date, templateId, templateName, exercises: ActiveExercise[], startTime, updatedAt, dayLoad? }
 BodyWeight       { date (YYYY-MM-DD, nyckel), kg }
@@ -59,6 +59,9 @@ BodyWeight       { date (YYYY-MM-DD, nyckel), kg }
 - **Vikter i dag:** −30, −20, −10 %, Vanligt, + Lite (minsta steget per övning, bara kroppen en rep). Räknas från `ActiveSetEntry.base`; en vikt satt för hand saknar `base` och rörs inte. Ett lättare pass sparas med `Session.level`, nästa pass fortsätter där och Vanligt ger de gamla vikterna.
 - **Uppehåll:** 14, 28 eller 56 dagar sedan programmet kördes föreslår 10, 20 eller 30 % lättare, på Hem och i loggvyn (egna gränser utan källa). "Vill du höja?" ställs inte då, inte heller i ett återupptaget pass eller vid Kör igen.
 - **RPE, uppvärmning och settyper** är av från början och slås på under Inställningar, Logga pass (`logSettings.ts`, per enhet). Sparade värden rörs inte.
+- **Uppvärmning** sparas med `warmup: true` (`savedSet` i `dayPlan.ts`, sedan 2026-12-23). `expandedWorkSets` tar bort den, så nästa pass, Förra-kolumnen och programmets förval börjar på arbetsseten. Volym och hårda set räknar den fortfarande. Äldre pass saknar märket.
+- **Byta program i listan** med ett pågående pass (samma regel som utkastet: en orörd förifylld lista räknas inte) frågar först.
+- **PR-märket** visas inte första gången en övning körs (`getExerciseRecords` ger null utan historik), samma regel som passöversikten.
 - **Övningar** läggs till och byts i `ExercisePicker`: mest tränade senaste kvartalet först, sök, eller skapa ny.
 
 Loggvyn öppnas tom när användaren går direkt till `/log`. Ett program laddas bara genom ett uttryckligt `?template=`, ett tidigare pass genom `?from=`, eller ett faktiskt utkast med minst ett set. Hem-kortet "Nästa pass" använder `src/lib/nextPrograms.ts`: de tre senast körda programmen visas med det som väntat längst först, men förvalet förs aldrig över till loggvyn utan ett klick.
@@ -175,7 +178,7 @@ server/migrations/          D1-schema: snapshots, reminders, write_quota, client
 src/pages/                Home, LogSession, LogCardio (/cardio), Templates, History, SessionDetail, ExerciseDetail, ExerciseDatabase (/ovningar), Stats, Settings (export, import, kroppsvikt)
 ```
 
-Rutter: `/` · `/log` (stödjer `?from=<sessionId>`, `?template=<namn>` och `?date=<YYYY-MM-DD>`) · `/cardio` (`?date=`, `?id=`) · `/templates` · `/history` · `/history/:id` · `/exercises/:id` (egen övning, statistik) · `/ovningar` (databasen, stödjer `?q=`) · `/ovningar/:id` · `/stats` · `/settings`. GitHub Pages saknar SPA-fallback, så `scripts/spa-routes.mjs` (sist i `npm run build`) kopierar `index.html` till en `.html` per fast rutt (svar 200): en ny fast rutt ska in i listan där. Samma skript skriver `404.html` som en kopia av appen (sedan 2026-11-24), så rutter med id öppnas vid första besöket (svar 404, rätt sida) och en okänd adress får appens "Sidan hittades inte".
+Rutter: `/` · `/log` (stödjer `?from=<sessionId>`, `?template=<id eller namn>` (`findProgram`: Program skickar id, Hem namn) och `?date=<YYYY-MM-DD>`) · `/cardio` (`?date=`, `?id=`) · `/templates` · `/history` · `/history/:id` · `/exercises/:id` (egen övning, statistik) · `/ovningar` (databasen, stödjer `?q=`) · `/ovningar/:id` · `/stats` · `/settings`. GitHub Pages saknar SPA-fallback, så `scripts/spa-routes.mjs` (sist i `npm run build`) kopierar `index.html` till en `.html` per fast rutt (svar 200): en ny fast rutt ska in i listan där. Samma skript skriver `404.html` som en kopia av appen (sedan 2026-11-24), så rutter med id öppnas vid första besöket (svar 404, rätt sida) och en okänd adress får appens "Sidan hittades inte".
 
 Loggvyn startar timern genom att skicka `beefcake-start-timer` på `window`; `RestTimer` lyssnar. Det håller avbockning och timer i olika komponenter utan delad state. Alarmtiden lagras lokalt per enhet i IndexedDB-inställningarna: standard är 19 sekunder, användaren kan välja 1 till 3 600 sekunder eller låta ljudet fortsätta tills det tystas manuellt.
 
