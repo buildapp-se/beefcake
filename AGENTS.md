@@ -69,6 +69,7 @@ De allmänna reglerna (repodokumenten och `reviewedAt`, strikt TypeScript, svens
 - **`Button href="/x"` är en wouter-`Link` inne i appens router** (sedan 2026-12-12) och en vanlig länk utanför den (`LoginGate`). Förut var den alltid en vanlig länk och laddade om hela appen. En `Button` med `href` kör inte `onClick`.
 - **`npm test` markerar `src/services/__snapshots__/dataService.stats.test.ts.snap` som ändrad** i en checkout med `core.autocrlf=true`: vitest skriver om filen med LF, innehållet är detsamma (`git diff` tomt). Återställ den med `git checkout --` före commit (2026-12-09).
 - **Mät inte direkt efter att ett Playwright-skript ändrat fönsterbredden.** Fält har CSS-övergångar, så `font-size` och bredd är fortfarande den gamla brytpunktens; vänta 500 ms (2026-12-23, gav två felaktiga mätningar).
+- **Firebase-SDK:n i ett vitest:** `vi.mock` med hela gstatic-adressen fungerar, `vi.doMock` inne i testet gör det inte (2026-12-23). Mönstret står i `src/services/authService.test.ts`.
 
 ## Flera agenter i samma repo
 

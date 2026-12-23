@@ -8,6 +8,8 @@ blockers:
 reviewedAt: 2026-12-23
 ---
 
+**2026-12-23, round 5 review (gren `kvot5/2026-12-23`, worktree `C:\dev\_wt\beefcake-1223m`, klar).** Oberoende granskning av dagens 34 commits. Fyra fel rättade, inget återställt, detaljer i BACKLOG under Byggt. Bara klienten, Workern orörd. Granskat och i ordning: ensidiga övningar och volym, uppvärmningens märke, programmets förval, dialoger och menyer, vilotimern, Statistikens perioder, gästsammanslagningen, utloggningens fråga, databasens återöppning. CSS läst och tre flöden körda på 393 px, 1280 px kördes inte om. **Beslut kvar för Patrik:** samma två som omgång 4.
+
 **2026-12-23, kvotbatch omgång 4 (gren `kvot4/2026-12-23`, worktree `C:\dev\_wt\beefcake-1223i`, klar).** Appen använd som en människa, sju fel rättade: detaljer i BACKLOG under Byggt, beteendet i CONTEXT. Bara klienten, Workern orörd. Diffen granskad av samma session, ingen separat granskare fanns. **Beslut kvar för Patrik:** P1 om pass utan nät, och om märkt uppvärmning ska räknas i volym och hårda set (i dag ja). **Prova på telefonen:** ett pass med uppvärmning, slutför, starta samma program igen: det ska börja på arbetsseten.
 
 **2026-12-23, kvotbatch omgång 3 (gren `kvot3/2026-12-23`, worktree `C:\dev\_wt\beefcake-1223e`, klar).** Hel genomläsning, tolv fel rättade, flera i synken: detaljer i BACKLOG under Byggt, beteendet i CONTEXT. Bara klienten, Workern orörd. Granskningen av diffen gjordes av samma session, ingen separat granskare fanns. **Beslut kvar för Patrik:** P1 i BACKLOG, pass loggat utan nät försvinner om appen startas om innan nätet är tillbaka. **Prova på telefonen:** slutför ett pass i flygläge, slå på nätet med appen öppen, bannern ska försvinna.
