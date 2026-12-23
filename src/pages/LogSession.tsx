@@ -1209,7 +1209,7 @@ export function LogSession() {
               <div class="day-load mb-sm">
                 <div class="day-load-choices" role="group" aria-label="Vikter i dag">
                   {DAY_LOADS.map(load => (
-                    <button key={load} type="button" aria-pressed={dayLoad === load} class={comeback === load ? 'day-load-tip' : ''} aria-label={load === 'step' ? 'Lasta på minsta steget' : load === 1 ? 'Vanliga vikter' : `${loadPercent(load)} procent lättare`} onClick={() => chooseDayLoad(load)}>
+                    <button key={load} type="button" aria-pressed={dayLoad === load} class={comeback === load ? 'day-load-tip' : ''} aria-label={load === 'step' ? '+ Lite, minsta steget' : load === 1 ? undefined : `${loadPercent(load)} procent lättare`} onClick={() => chooseDayLoad(load)}>
                       {load === 'step' ? '+ Lite' : load === 1 ? 'Vanligt' : `−${loadPercent(load)} %`}
                     </button>
                   ))}

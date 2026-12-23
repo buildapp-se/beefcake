@@ -52,6 +52,7 @@
   --success-bg: rgba(4, 120, 87, 0.10);   /* Avbockat set: rad och fält */
   --warning: #b45309;
   --danger: #dc2626;
+  --danger-on-tint: #b91c1c;     /* Danger text on --surface-hover: --danger is 4,25:1 there */
 
   /* Primary - grounding blue for buttons, badges, selected states */
   --primary: #2c3e50;
@@ -166,6 +167,7 @@
     --success-bg: rgba(52, 211, 153, 0.14);
     --warning: #fbbf24;
     --danger: #ff6b6b;
+    --danger-on-tint: #ff6b6b;
     --primary: #f4f1ea;
     --primary-hover: #ffffff;
     --on-primary: #1b2634;
@@ -709,7 +711,7 @@ th, td {
 .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
 .btn-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
 .btn-secondary:hover:not(:disabled) { background: var(--surface-hover); }
-.btn-secondary.text-danger { color: var(--danger); }
+.btn-secondary.text-danger { color: var(--danger-on-tint); }
 .btn-danger { background: var(--danger); color: var(--surface-raised); }
 .btn-danger:hover:not(:disabled) { background: var(--accent-hover); }
 .btn-ghost { background: transparent; color: var(--text-muted); }
@@ -1239,6 +1241,9 @@ body:has(.exercise-row-dragging) { -webkit-user-select: none; user-select: none;
 .pr-list-toolbar input { min-height: 44px; min-width: 180px; flex: 1; padding: 0 var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--text); font: inherit; }
 .visually-hidden { position: fixed; top: 0; left: 0; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .import-file-button { cursor: pointer; }
+/* Det dolda filfältet ligger vid sin knapp, så Tab skrollar dit, och knappen visar fokus */
+#import-file { position: absolute; top: auto; left: auto; width: 1px; height: 1px; min-height: 0; }
+.import-file-button:has(~ #import-file:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .template-delete-link { display: block; min-height: 44px; margin-top: var(--space-3); padding: var(--space-2); border: 0; background: transparent; color: var(--danger); font: inherit; cursor: pointer; }
 @media (max-width: 767px) { .session-detail-actions { width: 100%; } .session-detail-actions .btn:first-child { width: 100%; min-height: 52px; } }
 .starter-progression summary { min-height: 44px; display: flex; align-items: center; color: var(--text-muted); font-size: var(--text-sm); cursor: pointer; }
@@ -1420,7 +1425,7 @@ body:has(.exercise-row-dragging) { -webkit-user-select: none; user-select: none;
 .exercise-more-button { flex-shrink: 0; width: 44px; height: 44px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text); font: inherit; font-size: var(--text-xl); cursor: pointer; }
 .exercise-options { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-2); }
 .exercise-options button { min-height: 44px; padding: 0 var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-hover); color: var(--text); font: inherit; }
-.exercise-options .text-danger { color: var(--danger); }
+.exercise-options .text-danger { color: var(--danger-on-tint); }
 
 @media (max-width: 767px) {
   .card.exercise-live-card { padding: var(--space-3); }
@@ -1452,7 +1457,7 @@ body:has(.exercise-row-dragging) { -webkit-user-select: none; user-select: none;
   .mobile-set-menu { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
   .mobile-set-menu button { padding-inline: var(--space-3); }
   /* Ta bort längst till höger, skild från stegknapparna och de ofarliga valen */
-  .mobile-set-menu .text-danger { margin-left: auto; color: var(--danger); }
+  .mobile-set-menu .text-danger { margin-left: auto; color: var(--danger-on-tint); }
   .rest-timer-active { left: 0; right: 0; bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px)); min-height: 56px; padding: 0 var(--space-4); gap: var(--space-2); border-radius: 0; box-shadow: none; }
   .rest-timer-active .rest-timer-display { display: flex; align-items: center; gap: var(--space-2); font-size: 1.75rem; white-space: nowrap; }
   .rest-timer-active .rest-timer-mobile-label { display: inline; font-family: var(--font-sans); font-size: var(--text-sm); font-weight: 600; letter-spacing: 0; }
@@ -1528,7 +1533,7 @@ body:has(.exercise-row-dragging) { -webkit-user-select: none; user-select: none;
   font-size: 9px;
   font-weight: 700;
   padding: 2px 5px;
-  height: 18px;
+  height: 24px;
   border-radius: 4px;
   border: 1px solid var(--border);
   background: var(--surface-hover);
@@ -1955,3 +1960,16 @@ body:has(.exercise-row-dragging) { -webkit-user-select: none; user-select: none;
   .exercise-title { font-size: var(--text-base); }
 }
 @media (max-width: 374px) { .day-load button { font-size: 0.75rem; } .has-dock .rest-timer-mobile-actions button:nth-last-child(2):not(.rest-timer-mobile-icon) { display: none; } .has-dock:has(.rest-timer-active) .dock-top { padding-right: 184px; } .dock-field span { display: none; } .dock-field { flex-basis: 64px; padding: 0 2px; } .dock-field input { font-size: 1.15rem; } .set-dock .dock-step { min-width: 40px; } }
+
+/* Tab får inte lägga fokus under headern, menyn eller panelen (WCAG 2.4.11). Raderna med egen
+   scroll-margin räknar sitt avstånd härifrån, så summan är densamma som förut. */
+@media (max-width: 900px) {
+  html:has(.has-dock) { scroll-padding-bottom: 228px; }
+  .set-row, .save-template-name, .exercise-notes-input { scroll-margin-bottom: 82px; }
+}
+@media (max-width: 767px) {
+  html { scroll-padding: calc(var(--header-h, 77px) + 8px) 0 calc(var(--bottom-nav-h) + 8px); }
+  html:has(.has-dock) { scroll-padding-bottom: calc(var(--bottom-nav-h) + 230px); }
+  .set-row, .save-template-name, .exercise-notes-input { scroll-margin: 75px 0 14px; }
+  #template-form { scroll-margin-top: 5px; }
+}
