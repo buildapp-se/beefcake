@@ -265,6 +265,34 @@ describe('sparning när molnet inte svarar (2026-12-23)', () => {
   })
 })
 
+describe('svaret på en uppladdning försvinner (2026-12-23)', () => {
+  it('nästa försök ser att allt redan ligger på servern, i stället för en konflikt som bara en omladdning löste', async () => {
+    const c = await newClient()
+    await c.data.syncSeed()
+    const before = db.latestRevision()
+    vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
+      const response = await apiFetch(input, init)
+      if (init?.method === 'POST') throw new TypeError('Failed to fetch')
+      return response
+    })
+    try {
+      await c.data.createSession('2026-09-05', 'custom', 'Svaret borta', [])
+    } finally {
+      vi.stubGlobal('fetch', apiFetch)
+    }
+    expect(db.latestRevision()).toBe(before + 1)
+    expect(c.sync.getCloudSyncError()).toContain('Ingen kontakt')
+    await c.data.uploadSnapshot()
+    expect(c.sync.getCloudSyncError()).toBeNull()
+    expect(db.latestRevision()).toBe(before + 1)
+    // Och nästa pass går upp som vanligt
+    const later = await c.data.createSession('2026-09-06', 'custom', 'Efteråt', [])
+    expect(db.latestSessionIds()).toContain(later.id)
+    // Städa: kontots pass tillbaka för testerna nedan
+    await c.data.restoreCloudVersion(before)
+  })
+})
+
 describe('kroppsvikt i snapshoten', () => {
   it('Workern tar emot en snapshot utan bodyWeight, en med, och avvisar en trasig', async () => {
     const base = JSON.parse(db.rows[db.rows.length - 1].payload) as Record<string, unknown>

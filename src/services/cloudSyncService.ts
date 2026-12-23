@@ -212,19 +212,20 @@ async function syncSnapshotNow(snapshot: SnapshotData): Promise<void> {
     const data = snapshot
     let expectedRevision = knownRevision
 
+    // Före konfliktspärren: försvann svaret på en uppladdning ligger allt redan på servern, under en ny revision
+    if (server.data && JSON.stringify(data) === JSON.stringify(server.data)) {
+      await setKnownRevision(server.revision)
+      await setGuestMergePending(false)
+      setSyncError(null)
+      return
+    }
+
     if (server.revision === 0 && server.data === null) {
       expectedRevision = 0
     } else if (knownRevision === 0 && server.data) {
       throw new Error('Serverdata finns men den lokala revisionen saknas. Ladda om sidan innan du sparar.')
     } else if (server.revision !== knownRevision) {
       throw new Error(`Serverkonflikt: lokal revision ${knownRevision}, serverrevision ${server.revision}.`)
-    }
-
-    if (server.data && JSON.stringify(data) === JSON.stringify(server.data)) {
-      await setKnownRevision(server.revision)
-      await setGuestMergePending(false)
-      setSyncError(null)
-      return
     }
 
     const response = await fetch(`${apiUrl}/api/snapshot`, {
