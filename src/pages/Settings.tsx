@@ -363,7 +363,13 @@ export function Settings() {
     }
     setClearDialogOpen(false)
     setClearConfirmText('')
-    await clearAllData()
+    try {
+      await clearAllData()
+    } catch (err) {
+      console.error('Kontots data kunde inte raderas:', err)
+      setToastMessage('Enheten är tömd, men kontot kunde inte nås. Radera igen när du har nät.')
+      return
+    }
     setToastMessage('All data raderad. Laddar om…')
     setTimeout(() => {
       window.location.reload()

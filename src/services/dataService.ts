@@ -651,7 +651,7 @@ export async function exportAllData(): Promise<string> {
 
 export async function importAllData(json: string): Promise<void> {
   await replaceDataInLocal(parseImportData(json))
-  await syncCloudData()
+  await uploadSnapshot()
 }
 
 /** Ersätt den lokala cachen med en hel snapshot: D1:s auktoritativa eller en importerad JSON. */
@@ -844,9 +844,23 @@ export async function clearAllData(): Promise<void> {
   const tx = db.transaction(SNAPSHOT_STORES, 'readwrite')
   await Promise.all(SNAPSHOT_STORES.map(store => tx.objectStore(store).clear()))
   await tx.done
-  await syncCloudData()
+  await uploadSnapshot()
 }
 
-async function syncCloudData(): Promise<void> {
+/** Laddar upp det lokala och kastar om det inte gick: import, "Radera all data" och utloggning måste veta. */
+export async function uploadSnapshot(): Promise<void> {
   await syncSnapshot(JSON.parse(await exportAllData()) as SnapshotData)
+}
+
+/**
+ * Synken efter en vanlig sparning. Den lokala skrivningen är redan klar, så ett synkfel får inte se ut
+ * som en misslyckad sparning: vyn bad om ett nytt försök, som gav passet två gånger. Felet står i
+ * synkbannern (setSyncError) tills en synk lyckas.
+ */
+async function syncCloudData(): Promise<void> {
+  try {
+    await uploadSnapshot()
+  } catch (error) {
+    console.error('Sparat på enheten men inte i molnet:', error)
+  }
 }

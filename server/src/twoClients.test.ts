@@ -185,14 +185,15 @@ describe('två klienter mot D1', () => {
     // Revisionskonflikt: A skriver igen, B försöker skriva på gammal revision
     await a.data.createSession('2026-09-02', 'custom', 'Pass från A', [])
     expect(db.latestRevision()).toBe(4)
-    await expect(b.data.createSession('2026-09-02', 'custom', 'Pass från B', [])).rejects.toThrow('Serverkonflikt')
+    await b.data.createSession('2026-09-02', 'custom', 'Pass från B', [])
     expect(db.latestRevision()).toBe(4)
     expect(db.latestSessionIds()).not.toContain((await b.data.getAllSessions()).find(s => s.templateName === 'Pass från B')?.id)
     expect(b.sync.getCloudSyncError()).toContain('Serverkonflikt')
 
     // Fail-closed: en klient utan känd revision får inte skriva över serverdata
     const c = await newClient()
-    await expect(c.data.createSession('2026-09-03', 'custom', 'Pass från C', [])).rejects.toThrow('lokala revisionen saknas')
+    await c.data.createSession('2026-09-03', 'custom', 'Pass från C', [])
+    expect(c.sync.getCloudSyncError()).toContain('lokala revisionen saknas')
     expect(db.latestRevision()).toBe(4)
 
     // Återhämtning: C läser in servern först, sedan går skrivningen igenom
@@ -212,14 +213,16 @@ describe('två klienter mot D1', () => {
 
     // Samma enhet, annat konto, D1 inte inläst: kontomärket stoppar uppladdningen
     auth.uid = 'other-uid'
-    await expect(a.data.createSession('2026-09-04', 'custom', 'Pass från fel konto', [])).rejects.toThrow('annat konto')
+    await a.data.createSession('2026-09-04', 'custom', 'Pass från fel konto', [])
+    expect(a.sync.getCloudSyncError()).toContain('annat konto')
     expect(db.latestRevision()).toBe(revisionBefore)
     auth.uid = 'test-uid'
 
     // Utloggning: passen, revisionen och märket borta; nästa skrivning är fail-closed
     await a.data.signOutAndClear()
     expect(await sessionIds(a)).toEqual([])
-    await expect(a.data.createSession('2026-09-04', 'custom', 'Pass efter utloggning', [])).rejects.toThrow('lokala revisionen saknas')
+    await a.data.createSession('2026-09-04', 'custom', 'Pass efter utloggning', [])
+    expect(a.sync.getCloudSyncError()).toContain('lokala revisionen saknas')
     expect(db.latestRevision()).toBe(revisionBefore)
   })
 
@@ -231,6 +234,32 @@ describe('två klienter mot D1', () => {
     })
     expect(response.status).toBe(409)
     expect(db.latestRevision()).toBe(5)
+  })
+})
+
+describe('sparning när molnet inte svarar (2026-12-23)', () => {
+  it('passet är sparat på enheten, felet står i synkbannern och nästa sparning laddar upp båda', async () => {
+    const c = await newClient()
+    await c.data.syncSeed()
+    const before = await sessionIds(c)
+    vi.stubGlobal('fetch', async () => { throw new TypeError('Failed to fetch') })
+    try {
+      const offline = await c.data.createSession('2026-09-03', 'custom', 'Utan nät', [])
+      expect(await sessionIds(c)).toContain(offline.id)
+      expect(c.sync.getCloudSyncError()).toContain('Ingen kontakt med servern.')
+      // De här måste få veta: utan server kommer det raderade tillbaka vid nästa start
+      await expect(c.data.clearAllData()).rejects.toThrow('Ingen kontakt med servern.')
+      await expect(c.data.importAllData(JSON.stringify({ templates: [], exercises: [], sessions: [offline], exerciseHistory: [] }))).rejects.toThrow('Ingen kontakt')
+    } finally {
+      vi.stubGlobal('fetch', apiFetch)
+    }
+    const online = await c.data.createSession('2026-09-04', 'custom', 'Med nät', [])
+    expect(c.sync.getCloudSyncError()).toBeNull()
+    expect(db.latestSessionIds()).toHaveLength(2)
+    // Städa: kontots pass tillbaka för testerna nedan
+    await c.data.restoreCloudVersion(db.latestRevision() - 1)
+    expect(await sessionIds(c)).toEqual(before)
+    expect(before).not.toContain(online.id)
   })
 })
 

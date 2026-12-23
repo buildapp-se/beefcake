@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks'
 import { getCloudSyncError, subscribeToCloudSyncError } from '../services/cloudSyncService'
 import { saveBackupToFile } from '../services/backupService'
+import { uploadSnapshot } from '../services/dataService'
 import { Button } from './Button'
 
 async function saveThenReload(): Promise<void> {
@@ -12,6 +13,13 @@ export function CloudSyncStatus() {
   const [error, setError] = useState(getCloudSyncError())
 
   useEffect(() => subscribeToCloudSyncError(setError), [])
+  // Passet är sparat på enheten: försök igen när nätet är tillbaka, i stället för att vänta på nästa sparning
+  useEffect(() => {
+    if (!error) return
+    const retry = () => { uploadSnapshot().catch(() => undefined) }
+    window.addEventListener('online', retry)
+    return () => window.removeEventListener('online', retry)
+  }, [error])
 
   if (!error) return null
 
