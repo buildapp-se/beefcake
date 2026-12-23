@@ -22,11 +22,24 @@ export interface LastPerformance {
   usual?: SetEntry[]
 }
 
-export const isOpenWorkSet = (s: ActiveSetEntry): boolean => !s.completed && s.type !== 'warmup' && !s.calibration
+export const isWorkSet = (s: ActiveSetEntry): boolean => s.type !== 'warmup'
+export const isOpenWorkSet = (s: ActiveSetEntry): boolean => !s.completed && isWorkSet(s) && !s.calibration
 
-/** Arbetsseten som en rad per set: raderna ur Excel-arket har sets: 3. */
+/** Setet som det sparas i passet: utkastets fält (bockat, grundvärde) faller bort, uppvärmningen märks. */
+export function savedSet(s: ActiveSetEntry): SetEntry {
+  return {
+    sets: s.sets || 1,
+    reps: s.reps || 10,
+    weight: s.weight || 0,
+    ...(s.rpe ? { rpe: s.rpe } : {}),
+    ...(s.calibration ? { calibration: true } : {}),
+    ...(s.type === 'warmup' ? { warmup: true } : {})
+  }
+}
+
+/** Arbetsseten som en rad per set, utan uppvärmning: raderna ur Excel-arket har sets: 3. */
 export function expandedWorkSets(sets: readonly SetEntry[], bodyweight = false): SetEntry[] {
-  return workSets(sets, bodyweight).flatMap(s => Array.from({ length: s.sets || 1 }, () => ({ ...s, sets: 1 })))
+  return workSets(sets.filter(s => !s.warmup), bodyweight).flatMap(s => Array.from({ length: s.sets || 1 }, () => ({ ...s, sets: 1 })))
 }
 
 /** Programmets förval ur ett pass: antalet set, och första arbetssetets reps och vikt. Raderna ur loggvyn är ett set var. */
@@ -46,10 +59,11 @@ export function plannedSets(last: LastPerformance | null | undefined, programDef
   const fromProgram = () => programDefault
     ? Array.from({ length: Math.max(1, programDefault.sets) }, () => planned(programDefault.weight, programDefault.reps || 10))
     : []
-  if (!last || last.setEntries.length === 0) return fromProgram()
+  const work = expandedWorkSets(last?.setEntries ?? [], bodyweight)
+  if (!last || work.length === 0) return fromProgram()
   if (!last.sameProgram && programDefault && programDefault.weight > 0) return fromProgram()
   const usual = last.usual ? expandedWorkSets(last.usual, bodyweight) : []
-  return expandedWorkSets(last.setEntries, bodyweight).map((s, i) => planned(s.weight, s.reps, (usual[i] ?? usual[usual.length - 1] ?? s).weight))
+  return work.map((s, i) => planned(s.weight, s.reps, (usual[i] ?? usual[usual.length - 1] ?? s).weight))
 }
 
 export interface LoadRules { step: number; barWeight: number | null; bodyweight: boolean }

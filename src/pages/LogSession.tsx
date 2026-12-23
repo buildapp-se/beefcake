@@ -30,7 +30,7 @@ import { barWeightFor, formatPlatesPerSide } from '../lib/plates'
 import { epley1RM } from '../lib/exerciseMetrics'
 import { warmupSets } from '../lib/warmup'
 import { calibrationTarget, isPlateau, nextStep, nudgeText, plateauCheckedKey, plateauLength, reachedTarget, shouldRunPlateauCheck, stepFor, topSet } from '../lib/progression'
-import { applyDayLoad, changeSets, comebackLoad, DAY_LOADS, expandedWorkSets, flattened, isOpenWorkSet, loadPercent, loadRules, plannedSets, programGap, type DayLoad, type LastPerformance } from '../lib/dayPlan'
+import { applyDayLoad, changeSets, comebackLoad, DAY_LOADS, expandedWorkSets, flattened, isOpenWorkSet, isWorkSet, loadPercent, loadRules, plannedSets, programGap, programSet, savedSet, type DayLoad, type LastPerformance } from '../lib/dayPlan'
 import { DEFAULT_LOG_SETTINGS, loadLogSettings, saveLogSettings, type LogSettings } from '../services/logSettings'
 import { exercisesVolume, perSideIds } from '../lib/volume'
 import { durationMinutes, previousSameProgram } from '../lib/sessionSummary'
@@ -768,7 +768,7 @@ export function LogSession() {
   // "Som förra gången": fyller på med förra passets set från den plats du står på,
   // vikt och reps, obockade. Från noll set blir det hela förra passet på ett tryck.
   function withLastSets(ex: LogFormExercise): LogFormExercise {
-    const missing = previousWorkSets(ex.exerciseId).slice(ex.setEntries.length)
+    const missing = previousWorkSets(ex.exerciseId).slice(ex.setEntries.filter(isWorkSet).length)
     if (missing.length === 0) return ex
     const added: ActiveSetEntry[] = missing.map(s => ({ sets: 1, reps: s.reps, weight: s.weight, completed: false, type: 'normal' }))
     return { ...ex, setEntries: [...ex.setEntries, ...added] }
@@ -966,19 +966,10 @@ export function LogSession() {
             exerciseId = ex.id
           }
 
-          // Konvertera ActiveSetEntry[] till SetEntry[] för historiklagring
-          const setEntries: SetEntry[] = e.setEntries.map(s => ({
-            sets: s.sets || 1,
-            reps: s.reps || 10,
-            weight: s.weight || 0,
-            ...(s.rpe ? { rpe: s.rpe } : {}),
-            ...(s.calibration ? { calibration: true } : {})
-          }))
-
           return {
             exerciseId,
             exerciseName: e.exerciseName,
-            setEntries,
+            setEntries: e.setEntries.map(savedSet),
             order,
             ...(e.notes?.trim() ? { notes: e.notes.trim() } : {})
           }
@@ -1041,11 +1032,7 @@ export function LogSession() {
           }
           return {
             exerciseId,
-            defaultSetEntry: {
-              sets: e.setEntries.length || 3,
-              reps: e.setEntries[0]?.reps || 10,
-              weight: e.setEntries[0]?.weight || 0
-            }
+            defaultSetEntry: programSet(e.setEntries.map(savedSet), allExercises.find(x => x.id === exerciseId)?.kind === 'bodyweight') ?? { sets: 3, reps: 10, weight: 0 }
           }
         })
       )
@@ -1207,7 +1194,7 @@ export function LogSession() {
             </Card>
           ) : (
             <>
-            {exercises.some(ex => previousWorkSets(ex.exerciseId).length > ex.setEntries.length) && (
+            {exercises.some(ex => previousWorkSets(ex.exerciseId).length > ex.setEntries.filter(isWorkSet).length) && (
               // Inget set loggat ännu: det här är passets vanligaste första tryck, så det får vara huvudknappen
               <Button variant={totalSetsCount === 0 ? 'primary' : 'secondary'} size={totalSetsCount === 0 ? undefined : 'sm'} class={totalSetsCount === 0 ? 'btn-block mb' : 'mb-sm'} onClick={fillAllFromLast}>
                 Hela passet som förra gången
@@ -1378,7 +1365,8 @@ export function LogSession() {
                         </thead>
                         <tbody>
                           {ex.setEntries.map((set, setIdx) => {
-                            const prevSet = prevSets[setIdx]
+                            // Förra passets arbetsset i ordning: uppvärmningen har inget att jämföra med
+                            const prevSet = isWorkSet(set) ? prevSets[ex.setEntries.slice(0, setIdx).filter(isWorkSet).length] : undefined
                             const isCompleted = Boolean(set.completed)
                             const setType = set.type || 'normal'
                             const pickerOpen = rpePicker?.exIdx === exIdx && rpePicker.setIdx === setIdx
@@ -1580,7 +1568,7 @@ export function LogSession() {
                     )}
 
                     <div class="flex items-center gap-sm mt-sm flex-wrap">
-                      {prevSets.length > ex.setEntries.length && (
+                      {prevSets.length > ex.setEntries.filter(isWorkSet).length && (
                         <Button variant={ex.setEntries.length === 0 && totalSetsCount > 0 ? 'primary' : 'secondary'} size="sm" onClick={() => fillFromLast(exIdx)}>
                           Som förra gången
                         </Button>

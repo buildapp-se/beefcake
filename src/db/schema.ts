@@ -38,6 +38,8 @@ export interface SetEntry {
    * med passet sedan 2026-10-11, så nästa pass inte tar testet för ett vanligt arbetsset.
    */
   calibration?: boolean
+  /** Uppvärmning: inget arbetsset att börja nästa pass med eller lägga i programmet. Saknas i pass före 2026-12-23. */
+  warmup?: boolean
 }
 
 export interface TemplateExercise {

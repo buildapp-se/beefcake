@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ActiveSetEntry } from '../models'
-import { applyDayLoad, changeSets, comebackLoad, flattened, loadRules, plannedSets, programGap } from './dayPlan'
+import { applyDayLoad, changeSets, comebackLoad, flattened, loadRules, plannedSets, programGap, programSet, savedSet } from './dayPlan'
 
 const open = (weight: number, reps = 8): ActiveSetEntry => ({ sets: 1, reps, weight, completed: false, type: 'normal', base: { weight, reps } })
 const done = (weight: number): ActiveSetEntry => ({ ...open(weight), completed: true })
@@ -72,6 +72,22 @@ describe('plannedSets', () => {
   })
   it('utan historik och program blir det inga set', () => {
     expect(plannedSets(null)).toEqual([])
+  })
+  it('uppvärmningen sparas märkt och blir varken arbetsset nästa pass eller programmets förval', () => {
+    const saved = [{ ...done(40), type: 'warmup' as const }, { ...done(60), type: 'warmup' as const }, done(80), done(80)].map(savedSet)
+    expect(saved[0]).toEqual({ sets: 1, reps: 8, weight: 40, warmup: true })
+    expect(saved[2]).toEqual({ sets: 1, reps: 8, weight: 80 })
+    expect(weights(plannedSets({ date: '2026-12-20', sameProgram: true, setEntries: saved }))).toEqual([80, 80])
+    expect(programSet(saved)).toEqual({ sets: 2, reps: 8, weight: 80 })
+  })
+  it('ett pass med bara uppvärmning ändrar inte programmet, och nästa pass får programmets set', () => {
+    const only = [savedSet({ ...done(40), type: 'warmup' })]
+    expect(programSet(only)).toBeUndefined()
+    expect(weights(plannedSets({ date: '2026-12-20', sameProgram: true, setEntries: only }, { sets: 2, reps: 5, weight: 80 }))).toEqual([80, 80])
+  })
+  it('testsetet, RPE och tomma tal sparas som förut', () => {
+    expect(savedSet({ sets: 1, reps: 12, weight: 80, rpe: 9, calibration: true, type: 'failure', completed: true })).toEqual({ sets: 1, reps: 12, weight: 80, rpe: 9, calibration: true })
+    expect(savedSet({ sets: 0, reps: 0, weight: 0 })).toEqual({ sets: 1, reps: 10, weight: 0 })
   })
 })
 
