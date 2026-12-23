@@ -29,6 +29,12 @@ export function expandedWorkSets(sets: readonly SetEntry[], bodyweight = false):
   return workSets(sets, bodyweight).flatMap(s => Array.from({ length: s.sets || 1 }, () => ({ ...s, sets: 1 })))
 }
 
+/** Programmets förval ur ett pass: antalet set, och första arbetssetets reps och vikt. Raderna ur loggvyn är ett set var. */
+export function programSet(sets: readonly SetEntry[], bodyweight = false): SetEntry | undefined {
+  const work = expandedWorkSets(sets, bodyweight)
+  return work.length > 0 ? { sets: work.length, reps: work[0].reps, weight: work[0].weight } : undefined
+}
+
 const planned = (weight: number, reps: number, base = weight): ActiveSetEntry =>
   ({ sets: 1, reps, weight, completed: false, type: 'normal', base: { weight: base, reps } })
 

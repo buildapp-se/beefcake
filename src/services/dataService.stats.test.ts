@@ -152,7 +152,19 @@ describe('saveExerciseProgression', () => {
 })
 
 describe('createSession och updateSession', () => {
-  it('createSession uppdaterar programmets standardset med passets första set och rensar utkastet', async () => {
+  // 2026-12-23: tre loggade set blev "1 set" i programredigeraren, och ett lättare pass sänkte programmets vikt
+  it('ett lättare pass ändrar inte programmet, och testsetets märke följer inte med', async () => {
+    const tpl = await createTemplate('Ben', [{ exerciseId: 'ex-a', defaultSetEntry: { sets: 3, reps: 5, weight: 100 } }])
+    const row = (weight: number) => ({ sets: 1, reps: 5, weight })
+    await createSession('2026-11-01', tpl.id, 'Ben', [{ exerciseId: 'ex-a', exerciseName: 'A', setEntries: [row(70), row(70)] }], undefined, 0.7)
+    expect((await getAllTemplates())[0].exercises[0].defaultSetEntry).toEqual({ sets: 3, reps: 5, weight: 100 })
+    await createSession('2026-11-08', tpl.id, 'Ben', [
+      { exerciseId: 'ex-a', exerciseName: 'A', setEntries: [{ ...row(100), reps: 12, rpe: 9, calibration: true }, row(105), row(105)] }
+    ])
+    expect((await getAllTemplates())[0].exercises[0].defaultSetEntry).toEqual({ sets: 3, reps: 5, weight: 105 })
+  })
+
+  it('createSession uppdaterar programmets standardset med passets antal set och första vikt, och rensar utkastet', async () => {
     const tpl = await createTemplate('Ben', [
       { exerciseId: 'ex-a', defaultSetEntry: { sets: 3, reps: 5, weight: 50 } },
       { exerciseId: 'ex-b', defaultSetEntry: { sets: 3, reps: 8, weight: 20 } }
@@ -165,7 +177,7 @@ describe('createSession och updateSession', () => {
     ])
     expect(s.exercises.map(e => e.order)).toEqual([0, 1, 2])
     const saved = (await getAllTemplates())[0]
-    expect(saved.exercises[0].defaultSetEntry).toEqual({ sets: 1, reps: 6, weight: 60 })
+    expect(saved.exercises[0].defaultSetEntry).toEqual({ sets: 2, reps: 6, weight: 60 })
     expect(saved.exercises[1].defaultSetEntry).toEqual({ sets: 3, reps: 8, weight: 20 })
     expect(saved.updatedAt >= tpl.updatedAt).toBe(true)
     expect(await getActiveWorkout()).toBeUndefined()

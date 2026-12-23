@@ -22,7 +22,7 @@ import { historyVolume, perSideIds, setVolume, setsVolume, type PerSideIds } fro
 import { findDbExerciseByName, loadExerciseDb, metaFromDbExercise } from '../lib/exerciseDb'
 import { isISODate, localDateISO, parseLocalDate } from '../lib/date'
 import { epley1RM } from '../lib/exerciseMetrics'
-import type { LastPerformance } from '../lib/dayPlan'
+import { programSet, type LastPerformance } from '../lib/dayPlan'
 
 // Active Workout Service (pågående pass sparat lokalt i realtid)
 export async function getActiveWorkout(): Promise<ActiveWorkout | undefined> {
@@ -313,13 +313,14 @@ export async function createSession(
     }
   })
 
-  // Hämta den befintliga templaten för att uppdatera default-värden
-  const template = await db.get('templates', templateId)
+  // Hämta den befintliga templaten för att uppdatera default-värden. Ett lättare pass är ett undantag, inte programmet
+  const template = level === undefined ? await db.get('templates', templateId) : undefined
   if (template) {
     for (const e of exercises) {
       const ex = template.exercises.find(te => te.exerciseId === e.exerciseId)
-      if (ex && e.setEntries.length > 0) {
-        ex.defaultSetEntry = { ...e.setEntries[0] }
+      const done = programSet(e.setEntries, (await db.get('exercises', e.exerciseId))?.kind === 'bodyweight')
+      if (ex && done) {
+        ex.defaultSetEntry = done
         template.updatedAt = nowISO()
       }
     }

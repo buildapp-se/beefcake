@@ -16,6 +16,7 @@ import { icon } from '../icons'
 import { formatDateCompact, formatDateShort } from '../lib/date'
 import { formatSets, formatWeight, parseDecimal, restoreIfEmpty } from '../lib/format'
 import { setsVolume, exercisesVolume, perSideIds } from '../lib/volume'
+import { programSet } from '../lib/dayPlan'
 import { cardioSummary } from '../lib/cardio'
 import { formatDuration, previousSameProgram, sessionRecords, volumeChange, type SessionRecord } from '../lib/sessionSummary'
 import { beefcakeStatusText, streakFromSessions } from '../lib/streak'
@@ -251,6 +252,8 @@ export function SessionDetail() {
   }
 
   // Spara ändringar i övningarna till den valda mallen
+  const isBodyweight = (id: string) => allExercises.find(x => x.id === id)?.kind === 'bodyweight'
+
   async function handleUpdateTemplate() {
     if (!session) return
     const template = allTemplates.find(t => t.id === formTemplateId)
@@ -270,7 +273,7 @@ export function SessionDetail() {
           const supersetWith = template.exercises.find(te => te.exerciseId === exerciseId)?.supersetWith
           return {
             exerciseId,
-            defaultSetEntry: e.setEntries[0] || { sets: 3, reps: 10, weight: 0 },
+            defaultSetEntry: programSet(e.setEntries, isBodyweight(exerciseId)) ?? { sets: 3, reps: 10, weight: 0 },
             order: i,
             ...(supersetWith ? { supersetWith } : {})
           }
@@ -297,7 +300,7 @@ export function SessionDetail() {
           }
           return {
             exerciseId,
-            defaultSetEntry: e.setEntries[0] || { sets: 3, reps: 10, weight: 0 }
+            defaultSetEntry: programSet(e.setEntries, isBodyweight(exerciseId)) ?? { sets: 3, reps: 10, weight: 0 }
           }
         })
       )
