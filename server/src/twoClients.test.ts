@@ -247,6 +247,7 @@ describe('sparning när molnet inte svarar (2026-12-23)', () => {
       const offline = await c.data.createSession('2026-09-03', 'custom', 'Utan nät', [])
       expect(await sessionIds(c)).toContain(offline.id)
       expect(c.sync.getCloudSyncError()).toContain('Ingen kontakt med servern.')
+      expect(await c.data.hasUnsyncedChanges()).toBe(true)
       // De här måste få veta: utan server kommer det raderade tillbaka vid nästa start
       await expect(c.data.clearAllData()).rejects.toThrow('Ingen kontakt med servern.')
       await expect(c.data.importAllData(JSON.stringify({ templates: [], exercises: [], sessions: [offline], exerciseHistory: [] }))).rejects.toThrow('Ingen kontakt')
@@ -255,6 +256,7 @@ describe('sparning när molnet inte svarar (2026-12-23)', () => {
     }
     const online = await c.data.createSession('2026-09-04', 'custom', 'Med nät', [])
     expect(c.sync.getCloudSyncError()).toBeNull()
+    expect(await c.data.hasUnsyncedChanges()).toBe(false)
     expect(db.latestSessionIds()).toHaveLength(2)
     // Städa: kontots pass tillbaka för testerna nedan
     await c.data.restoreCloudVersion(db.latestRevision() - 1)

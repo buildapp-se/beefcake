@@ -15,7 +15,7 @@ import type {
   BodyWeight
 } from '../models'
 import type { SnapshotData } from '../lib/snapshot'
-import { CLOUD_SETTING_KEYS, isCloudSyncConfigured, loadSnapshotFromCloud, restoreCloudRevision, syncSnapshot } from './cloudSyncService'
+import { CLOUD_SETTING_KEYS, isCloudInSync, isCloudSyncConfigured, loadSnapshotFromCloud, restoreCloudRevision, syncSnapshot } from './cloudSyncService'
 import { signOutUser } from './authService'
 import { parseImportData } from '../lib/importValidation'
 import { historyVolume, perSideIds, setVolume, setsVolume, type PerSideIds } from '../lib/volume'
@@ -825,6 +825,12 @@ export async function exportSessionsCSV(): Promise<string> {
     }
   }
   return rows.join('\n')
+}
+
+/** Finns det något på enheten som kontot kanske saknar? Försöker ladda upp det först. Fråga före signOutAndClear. */
+export async function hasUnsyncedChanges(): Promise<boolean> {
+  if (await isCloudInSync()) return false
+  return uploadSnapshot().then(() => false, () => true)
 }
 
 /**

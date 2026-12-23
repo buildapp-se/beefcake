@@ -93,6 +93,12 @@ export function getCloudSyncError(): string | null {
   return syncError
 }
 
+/** Väntar in pågående synk och svarar om den senaste gick bra. */
+export async function isCloudInSync(): Promise<boolean> {
+  await syncQueue
+  return syncError === null
+}
+
 export function subscribeToCloudSyncError(listener: (error: string | null) => void): () => void {
   syncErrorListeners.add(listener)
   return () => {

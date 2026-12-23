@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'preact/hooks'
-import { getAllTemplates, exportAllData, importAllData, exportSessionsCSV, clearAllData, getBodyWeights, saveBodyWeight, deleteBodyWeight, signOutAndClear, restoreCloudVersion } from '../services/dataService'
+import { getAllTemplates, exportAllData, importAllData, exportSessionsCSV, clearAllData, getBodyWeights, saveBodyWeight, deleteBodyWeight, hasUnsyncedChanges, signOutAndClear, restoreCloudVersion } from '../services/dataService'
 import { formatDateTime, formatDateWithWeekday, todayISO } from '../lib/date'
 import { formatWeight, parseDecimal } from '../lib/format'
 import { findLastBackupAt, saveBackupToFile } from '../services/backupService'
@@ -104,6 +104,8 @@ export function Settings() {
   const [importFile, setImportFile] = useState<File | null>(null)
   const [clearDialogOpen, setClearDialogOpen] = useState(false)
   const [clearConfirmText, setClearConfirmText] = useState('')
+  const [signingOut, setSigningOut] = useState(false)
+  const [unsyncedDialogOpen, setUnsyncedDialogOpen] = useState(false)
   // Kroppsvikt: datum förvalt i dag, kilo som text så decimalkomma fungerar i alla tangentbord
   const [bodyWeights, setBodyWeights] = useState<BodyWeight[]>([])
   const [bwDate, setBwDate] = useState(() => todayISO())
@@ -376,6 +378,21 @@ export function Settings() {
     }, 500)
   }
 
+  // Utloggningen tömmer enheten: pass som aldrig nådde kontot försvann utan ett ord
+  async function handleSignOut(evenIfUnsynced = false) {
+    setUnsyncedDialogOpen(false)
+    setSigningOut(true)
+    try {
+      if (!evenIfUnsynced && await hasUnsyncedChanges()) { setUnsyncedDialogOpen(true); return }
+      await signOutAndClear()
+    } catch (err) {
+      console.error('Kunde inte logga ut:', err)
+      setToastMessage('Kunde inte logga ut. Försök igen.')
+    } finally {
+      setSigningOut(false)
+    }
+  }
+
   function handleClearAll() {
     setClearDialogOpen(true)
   }
@@ -567,7 +584,7 @@ export function Settings() {
             />
             <span>Mejla mig varje dag jag inte har tränat, från dag fyra. "Nu har du inte tränat på 4 dagar, din latmask."</span>
           </label>
-          <Button variant="secondary" onClick={() => void signOutAndClear()}>Logga ut</Button>
+          <Button variant="secondary" disabled={signingOut} onClick={() => void handleSignOut()}>{signingOut ? 'Loggar ut…' : 'Logga ut'}</Button>
         </Card>
       )}
 
@@ -646,6 +663,18 @@ export function Settings() {
           <div class="flex gap mt justify-end">
             <Button variant="secondary" onClick={dismissClearDialog}>Avbryt</Button>
             <Button variant="danger" onClick={confirmClearAll}>Radera</Button>
+          </div>
+        </Dialog>
+      )}
+
+      {unsyncedDialogOpen && (
+        <Dialog labelledBy="unsynced-dialog-title" onClose={() => setUnsyncedDialogOpen(false)}>
+          <h2 id="unsynced-dialog-title" class="m-0 mb-sm">Allt är inte sparat på kontot</h2>
+          <p>Den senaste synken misslyckades. Loggar du ut nu töms enheten, och pass som bara finns här försvinner. Vänta tills du har nät, eller spara en kopia först.</p>
+          <div class="flex flex-wrap gap mt justify-end">
+            <Button variant="secondary" onClick={() => setUnsyncedDialogOpen(false)}>Avbryt</Button>
+            <Button variant="secondary" onClick={() => void handleBackup()}>Spara en kopia</Button>
+            <Button variant="danger" onClick={() => void handleSignOut(true)}>Logga ut ändå</Button>
           </div>
         </Dialog>
       )}
