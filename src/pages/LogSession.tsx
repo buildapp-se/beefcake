@@ -98,6 +98,8 @@ export function LogSession() {
   const [previousPerformances, setPreviousPerformances] = useState<Record<string, LastPerformance>>({})
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false)
   const [finishDialogOpen, setFinishDialogOpen] = useState(false)
+  // Valt i programlistan medan ett pass pågår: byts först på ett ja, annars försvann de klara seten
+  const [switchTo, setSwitchTo] = useState<string | null>(null)
   // Nästa pass eller Kör igen medan ett annat pass pågår: utkastet visas, det nya startas först på tryck
   const [pendingStart, setPendingStart] = useState<{ search: string; label: string } | null>(null)
   // Öppna övningskort på telefon, per plats i listan. Flera får vara öppna: du jämför och hoppar mellan övningar.
@@ -627,6 +629,12 @@ export function LogSession() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   })
+
+  // Samma regel som utkastet: en orörd förifylld lista är inget pågående pass
+  function requestTemplate(newTemplateId: string) {
+    if (totalSetsCount > 0 && exercises !== pristineRef.current) setSwitchTo(newTemplateId)
+    else void handleSelectTemplate(newTemplateId)
+  }
 
   // Template switch handler with race-condition prevention
   async function handleSelectTemplate(newTemplateId: string) {
@@ -1166,7 +1174,7 @@ export function LogSession() {
           {/* Datum och program alltid synliga, som en slimmad rad utan etiketter (Patrik 2026-09-04, ersätter pennan från 2026-09-01) */}
           <div class="log-session-meta input-group">
             <input type="date" aria-label="Datum" value={date} onChange={(e: Event) => setDate((e.target as HTMLInputElement).value)} />
-            <select aria-label="Program" value={selectedTemplateId} onChange={(e: Event) => handleSelectTemplate((e.target as HTMLSelectElement).value)}>
+            <select aria-label="Program" value={selectedTemplateId} onChange={(e: Event) => requestTemplate((e.target as HTMLSelectElement).value)}>
               <option value="">Fritt pass</option>
               {templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
@@ -1678,6 +1686,17 @@ export function LogSession() {
             <div class="flex gap mt justify-end">
               <Button variant="secondary" onClick={() => setCancelDialogOpen(false)}>Fortsätt träna</Button>
               <Button variant="danger" onClick={handleCancelSession}>Avbryt pass</Button>
+            </div>
+          </Dialog>
+        )}
+
+        {switchTo !== null && (
+          <Dialog labelledBy="switch-dialog-title" onClose={() => setSwitchTo(null)}>
+            <h2 id="switch-dialog-title" class="m-0 mb-sm">Byta program?</h2>
+            <p>Du har ett pågående pass, {completedSetsCount} av {totalSetsCount} set klara. Byter du till {templates.find(t => t.id === switchTo)?.name ?? 'Fritt pass'} försvinner det.</p>
+            <div class="flex gap mt justify-end">
+              <Button variant="secondary" onClick={() => setSwitchTo(null)}>Fortsätt passet</Button>
+              <Button variant="danger" onClick={() => { setSwitchTo(null); void handleSelectTemplate(switchTo) }}>Byt program</Button>
             </div>
           </Dialog>
         )}
