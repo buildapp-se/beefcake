@@ -76,6 +76,7 @@ function validateExercise(e: Record<string, unknown>): e is Record<string, unkno
     && (e.muscleGroup === undefined || typeof e.muscleGroup === 'string')
     && (e.barWeight === undefined || isNumber(e.barWeight))
     && (e.restSeconds === undefined || isNumber(e.restSeconds))
+    && (e.perSide === undefined || typeof e.perSide === 'boolean')
 }
 
 function validateTemplate(t: Record<string, unknown>): t is Record<string, unknown> & Template {

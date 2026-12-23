@@ -115,7 +115,7 @@ describe('getDB datamigrering', () => {
     const session = (await db.get('sessions', 'session-1')) as Session
     expect(session.exercises[0].setEntries).toEqual([{ sets: 3, reps: 5, weight: 100 }])
     // Kraschade före migreringen: setsVolume på undefined
-    expect(exercisesVolume(session.exercises)).toBe(1500)
+    expect(exercisesVolume(session.exercises, new Set())).toBe(1500)
 
     const history = (await db.get('exerciseHistory', 'h-1')) as ExerciseHistory
     expect(history.setEntries).toEqual([{ sets: 3, reps: 5, weight: 100 }])

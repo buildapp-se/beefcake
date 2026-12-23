@@ -28,6 +28,7 @@ describe('sessionMetric', () => {
     expect(sessionMetric(h, 'maxWeight')).toBe(85)
     expect(sessionMetric(h, 'e1rm')).toBeCloseTo(85 * (1 + 8 / 30), 2)
     expect(sessionMetric(h, 'bestSetVolume')).toBe(840)
+    expect(sessionMetric(h, 'bestSetVolume', true)).toBe(1680)
     expect(sessionMetric(h, 'sessionVolume')).toBe(2450)
   })
   it('e1RM är null när inget set har 10 reps eller färre', () => {

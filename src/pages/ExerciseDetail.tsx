@@ -107,7 +107,7 @@ export function ExerciseDetail() {
     const chronological = [...history].sort((a, b) => a.date.localeCompare(b.date))
     const labels = chronological.map(h => h.date)
     const bodyweight = chronological.every(h => h.setEntries.every(s => s.weight === 0))
-    const values = chronological.map(h => bodyweight ? h.setEntries.reduce((total, s) => total + s.reps * s.sets, 0) : sessionMetric(h, metric))
+    const values = chronological.map(h => bodyweight ? h.setEntries.reduce((total, s) => total + s.reps * s.sets, 0) : sessionMetric(h, metric, exercise.perSide))
     const unit = bodyweight ? 'reps' : 'kg'
 
     let isMounted = true
@@ -334,7 +334,7 @@ export function ExerciseDetail() {
           {history.map(item => {
             const session = allSessions.find(s => s.id === item.sessionId)
             return <button type="button" class="session-summary-row" key={item.id} onClick={() => navigate(`/history/${item.sessionId}`)}>
-              <span><strong>{session?.templateName || 'Pass'}</strong><small>{formatDateCompact(item.date)} · {formatSets(item.setEntries)}</small></span>
+              <span><strong>{session?.templateName || 'Pass'}</strong><small>{formatDateCompact(item.date)} · {formatSets(item.setEntries)}{exercise.perSide && ', per sida'}</small></span>
               <strong>{item.volume.toLocaleString('sv-SE')} kg</strong>
             </button>
           })}
@@ -363,7 +363,7 @@ export function ExerciseDetail() {
                       <span class="badge badge-primary">{session?.templateName || 'Pass'}</span>
                     </td>
                     <td class="tabular-nums">
-                      {formatSets(item.setEntries)}
+                      {formatSets(item.setEntries)}{exercise.perSide && ', per sida'}
                     </td>
                     <td class="volume-hero tabular-nums">
                       {item.volume.toLocaleString('sv-SE')} kg

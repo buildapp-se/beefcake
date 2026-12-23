@@ -15,6 +15,8 @@ export interface Exercise {
   barWeight?: number
   /** Egen vilotid i sekunder: vilotimern startar med den i stället för enhetens snabbval. Sedan 2026-12-02. */
   restSeconds?: number
+  /** Ensidig övning (utfall, enarmsrodd): reps gäller en sida och volymen dubblas, se src/lib/volume.ts. Sedan 2026-12-23. */
+  perSide?: boolean
   createdAt: string
 }
 

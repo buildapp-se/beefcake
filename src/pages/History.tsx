@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'preact/hooks'
 import { Link, useLocation } from 'wouter'
-import { getAllSessions, getAllTemplates, deleteSession, restoreSession } from '../services/dataService'
+import { getAllSessions, getAllTemplates, getPerSideIds, deleteSession, restoreSession } from '../services/dataService'
 import { icon } from '../icons'
 import { formatDateShort, formatDateCompact, formatDateFull, getMonthKey, monthNames, todayISO, parseLocalDate, localDateISO, isoWeek } from '../lib/date'
 import { Card } from '../components/Card'
@@ -8,7 +8,7 @@ import { Button } from '../components/Button'
 import { Dialog } from '../components/Dialog'
 import { EmptyState } from '../components/EmptyState'
 import { Field } from '../components/Field'
-import { exercisesVolume } from '../lib/volume'
+import { exercisesVolume, type PerSideIds } from '../lib/volume'
 import { cardioSummary } from '../lib/cardio'
 import type { Session, Template } from '../models'
 
@@ -22,10 +22,6 @@ const periodLabels: Record<FilterState['period'], string> = {
   '90': 'Senaste 3 månaderna',
   '365': 'Senaste 12 månaderna',
   'all': 'Alltid'
-}
-
-function calculateTotalVolume(session: Session): number {
-  return exercisesVolume(session.exercises)
 }
 
 function filterSessions(sessions: Session[], filters: FilterState): Session[] {
@@ -186,6 +182,7 @@ function UndoToast({ message, onUndo, onDismiss }: { message: string; onUndo: ()
 export function History() {
   const [, navigate] = useLocation()
   const [allSessions, setAllSessions] = useState<Session[]>([])
+  const [perSide, setPerSide] = useState<PerSideIds>(new Set())
   const [templates, setTemplates] = useState<Template[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -207,12 +204,14 @@ export function History() {
     try {
       setLoading(true)
       setError(null)
-      const [sessions, ts] = await Promise.all([
+      const [sessions, ts, perSideNow] = await Promise.all([
         getAllSessions(),
-        getAllTemplates()
+        getAllTemplates(),
+        getPerSideIds()
       ])
       setAllSessions(sessions)
       setTemplates(ts)
+      setPerSide(perSideNow)
     } catch (err) {
       setError('Kunde inte ladda historik. Försök igen.')
       console.error('Fel vid laddning av historik:', err)
@@ -485,7 +484,7 @@ export function History() {
                         }}
                       >
                         <span>{session.templateName}</span>
-                        <small>{session.cardio ? cardioSummary(session.cardio) : `${session.exercises.length} ${session.exercises.length === 1 ? 'övning' : 'övningar'} · ${calculateTotalVolume(session).toLocaleString('sv-SE')} kg`}</small>
+                        <small>{session.cardio ? cardioSummary(session.cardio) : `${session.exercises.length} ${session.exercises.length === 1 ? 'övning' : 'övningar'} · ${exercisesVolume(session.exercises, perSide).toLocaleString('sv-SE')} kg`}</small>
                       </button>
                     ))}
                   </div>
@@ -584,7 +583,7 @@ export function History() {
                         <td class="nowrap"><Link href={`/history/${session.id}`} class="exercise-link">{formatDateCompact(session.date)}</Link></td>
                         <td><span class={`badge ${session.cardio ? 'badge-cardio' : 'badge-primary'}`}>{session.templateName}</span></td>
                         <td>{session.cardio ? 'Cardio' : session.exercises.length}</td>
-                        <td class="volume-hero">{session.cardio ? cardioSummary(session.cardio) : `${calculateTotalVolume(session).toLocaleString('sv-SE')} kg`}</td>
+                        <td class="volume-hero">{session.cardio ? cardioSummary(session.cardio) : `${exercisesVolume(session.exercises, perSide).toLocaleString('sv-SE')} kg`}</td>
                         <td class="history-actions">
                           <button 
                             class="btn-remove" 
@@ -632,7 +631,7 @@ export function History() {
                     </div>
                     <div class="history-card-body">
                       <span>{session.cardio ? 'Cardio' : `${session.exercises.length} ${session.exercises.length === 1 ? 'övning' : 'övningar'}`}</span>
-                      <span class="history-card-volume tabular-nums">{session.cardio ? cardioSummary(session.cardio) : `${calculateTotalVolume(session).toLocaleString('sv-SE')} kg`}</span>
+                      <span class="history-card-volume tabular-nums">{session.cardio ? cardioSummary(session.cardio) : `${exercisesVolume(session.exercises, perSide).toLocaleString('sv-SE')} kg`}</span>
                     </div>
                   </div>
                 ))}

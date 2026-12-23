@@ -20,8 +20,11 @@ interface HistoryLike {
   volume: number
 }
 
-/** Ett tal per genomförande för övningsgrafen. null när måttet inte går att räkna (e1RM utan tunga set). */
-export function sessionMetric(h: HistoryLike, metric: ExerciseMetric): number | null {
+/**
+ * Ett tal per genomförande för övningsgrafen. null när måttet inte går att räkna (e1RM utan tunga set).
+ * `h.volume` kommer från getExerciseHistory, som redan räknat in båda sidorna.
+ */
+export function sessionMetric(h: HistoryLike, metric: ExerciseMetric, perSide = false): number | null {
   switch (metric) {
     case 'maxWeight':
       return h.setEntries.reduce((m, s) => Math.max(m, s.weight), 0)
@@ -31,7 +34,7 @@ export function sessionMetric(h: HistoryLike, metric: ExerciseMetric): number | 
         return v === null ? m : Math.max(m ?? 0, v)
       }, null)
     case 'bestSetVolume':
-      return h.setEntries.reduce((m, s) => Math.max(m, setVolume({ sets: 1, reps: s.reps, weight: s.weight })), 0)
+      return h.setEntries.reduce((m, s) => Math.max(m, setVolume({ sets: 1, reps: s.reps, weight: s.weight }, perSide)), 0)
     case 'sessionVolume':
       return h.volume
   }

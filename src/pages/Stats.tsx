@@ -4,7 +4,7 @@ import { getAllExercises, getVolumeOverTime, getFrequencyPerTemplate, getPRs, ge
 import { classifyWeeklySets, SET_LOAD_LABELS } from '../lib/hypertrophy'
 import { formatWeight } from '../lib/format'
 import { formatDateShort, formatDateCompact, localDateISO, todayISO, parseLocalDate, mondayISO, isoWeek } from '../lib/date'
-import { exercisesVolume } from '../lib/volume'
+import { exercisesVolume, perSideIds } from '../lib/volume'
 import { Card } from '../components/Card'
 import { Button } from '../components/Button'
 import { EmptyState } from '../components/EmptyState'
@@ -263,10 +263,11 @@ export function Stats() {
         const weekEnd = mondayISO(i - 1)
         return { weekStart, count: sessions.filter(s => s.date >= weekStart && s.date < weekEnd).length }
       }))
+      const perSide = perSideIds(es)
       const recent = sessions.filter(s => s.date >= cutoff30ISO)
       setLast30({
         sessions: recent.length,
-        volume: recent.reduce((sum, s) => sum + exercisesVolume(s.exercises), 0),
+        volume: recent.reduce((sum, s) => sum + exercisesVolume(s.exercises, perSide), 0),
         // Ett PR räknas per övning och sort: satt maxvikt eller maxvolym inom 30 dagar
         newPRs: prsData.reduce((n, pr) => n + (pr.maxWeightDate >= cutoff30ISO ? 1 : 0) + (pr.maxVolumeDate >= cutoff30ISO ? 1 : 0), 0)
       })

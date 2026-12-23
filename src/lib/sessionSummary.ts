@@ -3,7 +3,7 @@
  * samma program kördes, passets nya rekord och längden. Enda stället för de reglerna.
  */
 import { epley1RM } from './exerciseMetrics'
-import { exercisesVolume } from './volume'
+import { exercisesVolume, type PerSideIds } from './volume'
 
 interface SummarySet { sets?: number; reps: number; weight: number }
 interface SummaryExercise { exerciseId: string; exerciseName: string; setEntries: SummarySet[] }
@@ -20,8 +20,8 @@ export function previousSameProgram<T extends SummarySession>(session: SummarySe
 }
 
 /** Volymen mot förra gången: skillnaden i kg, positiv när dagens pass är större. */
-export function volumeChange(session: SummarySession, previous: SummarySession): number {
-  return exercisesVolume(session.exercises) - exercisesVolume(previous.exercises)
+export function volumeChange(session: SummarySession, previous: SummarySession, perSide: PerSideIds): number {
+  return exercisesVolume(session.exercises, perSide) - exercisesVolume(previous.exercises, perSide)
 }
 
 export interface SessionRecord { exerciseId: string; exerciseName: string; weight: number; reps: number }

@@ -1303,6 +1303,8 @@ body:has(.exercise-row-dragging) { -webkit-user-select: none; user-select: none;
   border-bottom: 1px solid var(--border);
 }
 
+.col-per-side { display: block; font-size: 0.625rem; letter-spacing: 0; white-space: nowrap; }
+
 .set-rows-table td {
   padding: var(--space-2);
   vertical-align: middle;

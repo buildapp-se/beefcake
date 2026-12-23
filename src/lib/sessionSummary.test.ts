@@ -29,8 +29,8 @@ describe('previousSameProgram', () => {
 
 describe('volumeChange', () => {
   it('är dagens volym minus förra gångens', () => {
-    expect(volumeChange(session('c', '2026-12-02', 'Ben', [[100, 5], [100, 5]]), session('a', '2026-11-20', 'Ben', [[90, 5], [90, 5]]))).toBe(100)
-    expect(volumeChange(session('c', '2026-12-02', 'Ben', [[80, 5]]), session('a', '2026-11-20', 'Ben', [[90, 5]]))).toBe(-50)
+    expect(volumeChange(session('c', '2026-12-02', 'Ben', [[100, 5], [100, 5]]), session('a', '2026-11-20', 'Ben', [[90, 5], [90, 5]]), new Set())).toBe(100)
+    expect(volumeChange(session('c', '2026-12-02', 'Ben', [[80, 5]]), session('a', '2026-11-20', 'Ben', [[90, 5]]), new Set())).toBe(-50)
   })
 })
 

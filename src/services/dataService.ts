@@ -18,7 +18,7 @@ import type { SnapshotData } from '../lib/snapshot'
 import { CLOUD_SETTING_KEYS, isCloudSyncConfigured, loadSnapshotFromCloud, restoreCloudRevision, syncSnapshot } from './cloudSyncService'
 import { signOutUser } from './authService'
 import { parseImportData } from '../lib/importValidation'
-import { setVolume, setsVolume } from '../lib/volume'
+import { historyVolume, perSideIds, setVolume, setsVolume, type PerSideIds } from '../lib/volume'
 import { findDbExerciseByName, loadExerciseDb, metaFromDbExercise } from '../lib/exerciseDb'
 import { isISODate, localDateISO, parseLocalDate } from '../lib/date'
 import { epley1RM } from '../lib/exerciseMetrics'
@@ -239,7 +239,7 @@ export async function saveExerciseProgression(id: string, progression: ExerciseP
 }
 
 /** Egna val per övning. Ett fält som är undefined tas bort. Synkas, samma väg som progression. */
-export type ExerciseSettings = Partial<Pick<Exercise, 'barWeight' | 'restSeconds'>>
+export type ExerciseSettings = Partial<Pick<Exercise, 'barWeight' | 'restSeconds' | 'perSide'>>
 
 export async function saveExerciseSettings(id: string, settings: ExerciseSettings): Promise<void> {
   const db = await getDB()
@@ -413,9 +413,15 @@ export async function restoreSession(session: Session): Promise<void> {
 }
 
 // Stats Service
+export async function getPerSideIds(): Promise<PerSideIds> {
+  return perSideIds(await (await getDB()).getAll('exercises'))
+}
+
+/** `volume` på raderna är båda sidornas för en ensidig övning, se historyVolume. Skriv aldrig tillbaka raderna. */
 export async function getExerciseHistory(exerciseId: string): Promise<ExerciseHistory[]> {
   const db = await getDB()
-  const history = await db.getAllFromIndex('exerciseHistory', 'by-exercise', exerciseId)
+  const [rows, perSide] = await Promise.all([db.getAllFromIndex('exerciseHistory', 'by-exercise', exerciseId), getPerSideIds()])
+  const history = rows.map(h => ({ ...h, volume: historyVolume(h, perSide) }))
   return history.sort((a: ExerciseHistory, b: ExerciseHistory) => a.date.localeCompare(b.date))
 }
 
@@ -493,12 +499,12 @@ export async function getExerciseTrainingCounts(fromISO: string): Promise<Map<st
 
 export async function getPRs(): Promise<{ exerciseId: string; exerciseName: string; maxWeight: number; maxVolume: number; maxWeightDate: string; maxVolumeDate: string }[]> {
   const db = await getDB()
-  const history = await db.getAll('exerciseHistory')
+  const [history, perSide] = await Promise.all([db.getAll('exerciseHistory'), getPerSideIds()])
   const map = new Map<string, { exerciseName: string; maxWeight: number; maxVolume: number; maxWeightDate: string; maxVolumeDate: string }>()
 
   for (const h of history) {
     const maxWeight = Math.max(...h.setEntries.map(s => s.weight))
-    const totalVolume = h.volume
+    const totalVolume = historyVolume(h, perSide)
     
     const existing = map.get(h.exerciseId)
     if (!existing) {
@@ -562,12 +568,13 @@ export async function getVolumeByMuscleGroup(): Promise<{ muscleGroup: string; v
   ])
   
   const exerciseMuscleMap = new Map(exercises.map(e => [e.id, e.muscleGroup || 'Övrigt']))
+  const perSide = perSideIds(exercises)
   const map = new Map<string, { volume: number; sessionIds: Set<string> }>()
   
   for (const h of history) {
     const mg = exerciseMuscleMap.get(h.exerciseId) || 'Övrigt'
     const existing = map.get(mg) || { volume: 0, sessionIds: new Set() }
-    existing.volume += h.volume
+    existing.volume += historyVolume(h, perSide)
     existing.sessionIds.add(h.sessionId)
     map.set(mg, existing)
   }
@@ -790,7 +797,7 @@ function csvText(value: string): string {
 }
 
 export async function exportSessionsCSV(): Promise<string> {
-  const sessions = await getAllSessions()
+  const [sessions, perSide] = await Promise.all([getAllSessions(), getPerSideIds()])
   const headers = ['Datum', 'Pass', 'Övning', 'Set', 'Reps', 'Vikt (kg)', 'Volym']
   // Svenskt Excel: semikolon som avgränsare och decimalkomma, annars hamnar raden i en kolumn
   // och 18.75 blir text eller datum
@@ -806,7 +813,7 @@ export async function exportSessionsCSV(): Promise<string> {
           num(set.sets),
           num(set.reps),
           num(set.weight),
-          num(setVolume(set))
+          num(setVolume(set, perSide.has(e.exerciseId)))
         ].join(';'))
       }
     }

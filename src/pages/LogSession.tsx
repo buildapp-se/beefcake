@@ -32,7 +32,7 @@ import { warmupSets } from '../lib/warmup'
 import { calibrationTarget, isPlateau, nextStep, nudgeText, plateauCheckedKey, plateauLength, reachedTarget, shouldRunPlateauCheck, stepFor, topSet } from '../lib/progression'
 import { applyDayLoad, changeSets, comebackLoad, DAY_LOADS, expandedWorkSets, flattened, isOpenWorkSet, loadPercent, loadRules, plannedSets, programGap, type DayLoad, type LastPerformance } from '../lib/dayPlan'
 import { DEFAULT_LOG_SETTINGS, loadLogSettings, saveLogSettings, type LogSettings } from '../services/logSettings'
-import { setsVolume } from '../lib/volume'
+import { exercisesVolume, perSideIds } from '../lib/volume'
 import { durationMinutes, previousSameProgram } from '../lib/sessionSummary'
 import { getDB, todayISO, nowISO } from '../models'
 import { icon } from '../icons'
@@ -1063,10 +1063,7 @@ export function LogSession() {
   }
 
   // Volym räknas på avbockade set: siffran ska visa vad du lyft, inte vad du planerat
-  const totalVolume = exercises.reduce(
-    (sum, e) => sum + setsVolume(e.setEntries.filter(s => s.completed)),
-    0
-  )
+  const totalVolume = exercisesVolume(exercises.map(e => ({ ...e, setEntries: e.setEntries.filter(s => s.completed) })), perSideIds(allExercises))
 
   const completedSetsCount = exercises.reduce((sum, e) => {
     return sum + e.setEntries.filter(s => s.completed).length
@@ -1128,6 +1125,7 @@ export function LogSession() {
             name={exercises[curEx].exerciseName}
             setLabel={current ? `${current.type === 'warmup' ? 'uppvärmning' : current.calibration ? 'test' : 'set'} ${curSet + 1} av ${curSets.length}` : 'inga set'}
             set={current}
+            perSide={curMeta?.perSide}
             kgSteps={barWeightFor(curMeta?.equipment, curMeta?.barWeight) !== null ? [2.5, 10] : [1, 2.5]}
             sameForAll={logSettings.sameForAll}
             onSameForAll={on => saveSettings({ sameForAll: on })}
@@ -1289,6 +1287,7 @@ export function LogSession() {
                       {/* Vägen till plattkalkylatorn för en övning utan känd stång (trap bar): där väljs övningens egen stångvikt */}
                       {exerciseMeta && <button type="button" onClick={() => { setRestPickerOpen(exIdx); setExerciseMenuOpen(null) }}>Vilotid: {exerciseMeta.restSeconds ? `${formatWeight(exerciseMeta.restSeconds / 60)} min` : 'standard'}</button>}
                       {exerciseMeta && ex.setEntries.length > 0 && <button type="button" onClick={() => { openPlateCalculator(ex.setEntries[0].weight, barWeight ?? 20, exIdx, 0); setExerciseMenuOpen(null) }}>Stångvikt</button>}
+                      {exerciseMeta && <button type="button" onClick={() => { setExerciseSettings(exerciseMeta.id, { perSide: exerciseMeta.perSide ? undefined : true }); setExerciseMenuOpen(null) }}>{exerciseMeta.perSide ? 'Räkna inte per sida' : 'Räkna reps per sida'}</button>}
                       {exIdx > 0 && <button type="button" onClick={() => { moveExercise(exIdx, exIdx - 1); setExerciseMenuOpen(null) }}>Flytta upp</button>}
                       {exIdx < exercises.length - 1 && <button type="button" onClick={() => { moveExercise(exIdx, exIdx + 1); setExerciseMenuOpen(null) }}>Flytta ned</button>}
                       <button type="button" class="text-danger" onClick={() => { removeExercise(exIdx); setExerciseMenuOpen(null) }}>Ta bort övning</button>
@@ -1327,6 +1326,7 @@ export function LogSession() {
                       </div>
                     )}
 
+                    {exerciseMeta?.perSide && <p class="text-xs text-muted m-0 mb-sm">Reps är per sida, volymen räknar båda sidorna.</p>}
                     {bodyweight && <p class="text-xs text-muted m-0 mb-sm">Kg är extra vikt, 0 är bara kroppen.</p>}
                     {suggestion && !calibrationSet && (!prevTop || !reachedTarget(prevTop, suggestion)) && (
                       <div class="progression-line mb-sm">
@@ -1361,7 +1361,7 @@ export function LogSession() {
                             <th class="col-type">Set</th>
                             <th class="col-prev"><span class="prev-full">Föregående</span><span class="prev-compact">Förra</span></th>
                             <th class="col-kg">Kg</th>
-                            <th class="col-reps">Reps</th>
+                            <th class="col-reps">Reps{exerciseMeta?.perSide && <span class="col-per-side"> per sida</span>}</th>
                             {logSettings.rpe && <th class="col-rpe">RPE</th>}
                             <th class="col-plate"></th>
                             <th class="col-check">Klar</th>
@@ -1436,7 +1436,7 @@ export function LogSession() {
                                       inputMode="numeric"
                                       enterKeyHint="next"
                                       value={inputDrafts[repsKey] ?? String(set.reps)}
-                                      aria-label="Reps"
+                                      aria-label={exerciseMeta?.perSide ? 'Reps per sida' : 'Reps'}
                                       placeholder={prevSet ? String(prevSet.reps) : undefined}
                                       onFocus={() => { setFocusedSet({ exIdx, setIdx }); typedFromRef.current = exercises }}
                                       onInput={(e: Event) => {

@@ -1,10 +1,10 @@
 import { Fragment } from 'preact'
 import { useState, useEffect } from 'preact/hooks'
 import { Link, useLocation } from 'wouter'
-import { getAllSessions, getActiveWorkout, clearActiveWorkout, getPRs, getWeeklyHardSetsPerMuscleGroup } from '../services/dataService'
+import { getAllSessions, getActiveWorkout, clearActiveWorkout, getPRs, getPerSideIds, getWeeklyHardSetsPerMuscleGroup } from '../services/dataService'
 import { formatDateWithWeekday, formatDateCompact, daysBetween, daysAgoText, todayISO, mondayISO } from '../lib/date'
 import { classifyWeeklySets, SET_LOAD_LABELS } from '../lib/hypertrophy'
-import { exercisesVolume } from '../lib/volume'
+import { exercisesVolume, type PerSideIds } from '../lib/volume'
 import { nextPrograms, type NextProgram } from '../lib/nextPrograms'
 import { comebackLoad, loadPercent } from '../lib/dayPlan'
 import { cardioSummary } from '../lib/cardio'
@@ -21,6 +21,7 @@ export function Home() {
   const guest = useIsGuest()
   const [, navigate] = useLocation()
   const [recentSessions, setRecentSessions] = useState<Session[]>([])
+  const [perSide, setPerSide] = useState<PerSideIds>(new Set())
   const [greeting, setGreeting] = useState('')
   // De tre senast körda programmen, det som väntat längst först: det är nästa pass
   const [upcoming, setNextPrograms] = useState<NextProgram[]>([])
@@ -41,19 +42,21 @@ export function Home() {
       setLoading(true)
       setError(null)
       const monday = mondayISO()
-      const [sessions, active, prs, groups] = await Promise.all([
+      const [sessions, active, prs, groups, perSideNow] = await Promise.all([
         getAllSessions(),
         getActiveWorkout(),
         getPRs(),
-        getWeeklyHardSetsPerMuscleGroup(monday)
+        getWeeklyHardSetsPerMuscleGroup(monday),
+        getPerSideIds()
       ])
       const weekSessions = sessions.filter(s => s.date >= monday)
       setWeek({
         sessions: weekSessions.length,
-        volume: weekSessions.reduce((sum, s) => sum + exercisesVolume(s.exercises), 0),
+        volume: weekSessions.reduce((sum, s) => sum + exercisesVolume(s.exercises, perSideNow), 0),
         newPRs: prs.reduce((n, pr) => n + (pr.maxWeightDate >= monday ? 1 : 0) + (pr.maxVolumeDate >= monday ? 1 : 0), 0),
         groups
       })
+      setPerSide(perSideNow)
       setRecentSessions(sessions.slice(0, 5))
       setGreeting(sessions.length === 0
         ? 'Välkommen till Beefcake\nLogga ditt första pass och se hur du utvecklas.'
@@ -207,7 +210,7 @@ export function Home() {
             {recentSessions.map(session => (
               <button type="button" class="session-summary-row" key={session.id} onClick={() => navigate(`/history/${session.id}`)}>
                 <span><strong>{session.templateName}</strong><small>{formatDateCompact(session.date)} · {session.cardio ? 'Cardio' : `${session.exercises.length} ${session.exercises.length === 1 ? 'övning' : 'övningar'}`}</small></span>
-                <strong>{session.cardio ? cardioSummary(session.cardio) : `${exercisesVolume(session.exercises).toLocaleString('sv-SE')} kg`}</strong>
+                <strong>{session.cardio ? cardioSummary(session.cardio) : `${exercisesVolume(session.exercises, perSide).toLocaleString('sv-SE')} kg`}</strong>
               </button>
             ))}
           </div>
@@ -223,7 +226,7 @@ export function Home() {
               </thead>
               <tbody>
                 {recentSessions.map((session) => {
-                  const sessionVolume = exercisesVolume(session.exercises)
+                  const sessionVolume = exercisesVolume(session.exercises, perSide)
                   return (
                     <tr
                       key={session.id}

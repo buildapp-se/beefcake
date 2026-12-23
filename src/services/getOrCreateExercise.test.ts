@@ -66,5 +66,10 @@ describe('saveExerciseSettings', () => {
     snapshot.exercises[0].restSeconds = 120
     snapshot.exercises[0].barWeight = -5
     expect(() => validateSnapshot(snapshot)).toThrow('exercises')
+    snapshot.exercises[0].barWeight = 20
+    snapshot.exercises[0].perSide = 'ja'
+    expect(() => validateSnapshot(snapshot)).toThrow('exercises')
+    snapshot.exercises[0].perSide = true
+    expect(() => validateSnapshot(snapshot)).not.toThrow()
   })
 })

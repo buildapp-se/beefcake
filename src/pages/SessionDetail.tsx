@@ -15,7 +15,7 @@ import {
 import { icon } from '../icons'
 import { formatDateCompact, formatDateShort } from '../lib/date'
 import { formatSets, formatWeight, parseDecimal, restoreIfEmpty } from '../lib/format'
-import { setsVolume, exercisesVolume } from '../lib/volume'
+import { setsVolume, exercisesVolume, perSideIds } from '../lib/volume'
 import { cardioSummary } from '../lib/cardio'
 import { formatDuration, previousSameProgram, sessionRecords, volumeChange, type SessionRecord } from '../lib/sessionSummary'
 import { beefcakeStatusText, streakFromSessions } from '../lib/streak'
@@ -25,21 +25,13 @@ import { Button } from '../components/Button'
 import { Dialog } from '../components/Dialog'
 import { EmptyState } from '../components/EmptyState'
 import { Field } from '../components/Field'
-import type { Session, Exercise, SessionExercise, SetEntry, Template } from '../models'
+import type { Session, Exercise, SetEntry, Template } from '../models'
 
 interface FormExercise {
   exerciseId: string
   exerciseName: string
   setEntries: SetEntry[]
   notes?: string
-}
-
-function calculateExerciseVolume(ex: FormExercise | SessionExercise): number {
-  return setsVolume(ex.setEntries)
-}
-
-function calculateTotalVolume(exercises: (FormExercise | SessionExercise)[]): number {
-  return exercisesVolume(exercises)
 }
 
 // Delete confirmation dialog
@@ -102,6 +94,7 @@ export function SessionDetail() {
   const [summary, setSummary] = useState<{ previous: Session | null; records: SessionRecord[]; chain: string } | null>(null)
   const [editing, setEditing] = useState(false)
   const [allExercises, setAllExercises] = useState<Exercise[]>([])
+  const perSide = perSideIds(allExercises)
   const [allTemplates, setAllTemplates] = useState<Template[]>([])
   const [formDate, setFormDate] = useState('')
   const [formTemplateId, setFormTemplateId] = useState('')
@@ -537,10 +530,10 @@ export function SessionDetail() {
         <h1 class="page-title">{session.templateName}</h1>
 
         {summary && (() => {
-          const change = summary.previous ? volumeChange(session, summary.previous) : 0
+          const change = summary.previous ? volumeChange(session, summary.previous, perSide) : 0
           return (
             <Card title="Passet är sparat" class="session-summary">
-              <p class="volume-hero m-0">{calculateTotalVolume(session.exercises).toLocaleString('sv-SE')} kg</p>
+              <p class="volume-hero m-0">{exercisesVolume(session.exercises, perSide).toLocaleString('sv-SE')} kg</p>
               <p class="m-0">
                 {summary.previous
                   ? `${change === 0 ? 'Samma volym som' : `${Math.abs(change).toLocaleString('sv-SE')} kg ${change > 0 ? 'mer' : 'mindre'} än`} förra ${session.templateName} (${formatDateShort(summary.previous.date)}).`
@@ -568,7 +561,7 @@ export function SessionDetail() {
             {/* Namnet är sidans rubrik; här det man letar efter först: när, hur mycket och hur länge */}
             <p class="m-0 text-muted">
               {formatDateCompact(session.date)}
-              {!session.cardio && <> · <strong class="tabular-nums">{calculateTotalVolume(session.exercises).toLocaleString('sv-SE')} kg</strong> · {session.exercises.length} {session.exercises.length === 1 ? 'övning' : 'övningar'}</>}
+              {!session.cardio && <> · <strong class="tabular-nums">{exercisesVolume(session.exercises, perSide).toLocaleString('sv-SE')} kg</strong> · {session.exercises.length} {session.exercises.length === 1 ? 'övning' : 'övningar'}</>}
               {session.durationMinutes !== undefined && <> · {formatDuration(session.durationMinutes)}</>}
             </p>
             <div class="flex gap-sm flex-wrap session-detail-actions">
@@ -591,17 +584,17 @@ export function SessionDetail() {
                       ? <Link href={`/exercises/${ex.exerciseId}`} class="exercise-link">{ex.exerciseName}</Link>
                       : ex.exerciseName}
                   </span>
-                  <span class="history-card-volume tabular-nums">{calculateExerciseVolume(ex).toLocaleString('sv-SE')} kg</span>
+                  <span class="history-card-volume tabular-nums">{setsVolume(ex.setEntries, perSide.has(ex.exerciseId)).toLocaleString('sv-SE')} kg</span>
                 </div>
                 <div class="history-card-body">
-                  <span class="tabular-nums">{formatSets(ex.setEntries)}</span>
+                  <span class="tabular-nums">{formatSets(ex.setEntries)}{perSide.has(ex.exerciseId) && ', per sida'}</span>
                 </div>
                 {ex.notes && <div class="text-xs text-muted mt-1">{ex.notes}</div>}
               </div>
             ))}
             <div class="flex justify-between items-center mt-sm">
               <span class="font-semibold">Totalt</span>
-              <span class="volume-hero">{calculateTotalVolume(session.exercises).toLocaleString('sv-SE')} kg</span>
+              <span class="volume-hero">{exercisesVolume(session.exercises, perSide).toLocaleString('sv-SE')} kg</span>
             </div>
           </div>
           <div class="history-list-table session-detail-exercise-list">
@@ -627,15 +620,15 @@ export function SessionDetail() {
                       <td class="tabular-nums">
                         {ex.setEntries.reduce((n, s) => n + (s.sets || 1), 0)}
                       </td>
-                      <td class="tabular-nums">{formatSets(ex.setEntries)}</td>
-                      <td class="volume-hero">{calculateExerciseVolume(ex).toLocaleString('sv-SE')} kg</td>
+                      <td class="tabular-nums">{formatSets(ex.setEntries)}{perSide.has(ex.exerciseId) && ', per sida'}</td>
+                      <td class="volume-hero">{setsVolume(ex.setEntries, perSide.has(ex.exerciseId)).toLocaleString('sv-SE')} kg</td>
                     </tr>
                   ))}
                 </tbody>
                 <tfoot>
                   <tr>
                     <td colSpan={3} class="text-right font-semibold">Totalt</td>
-                    <td class="tabular-nums font-semibold">{calculateTotalVolume(session.exercises).toLocaleString('sv-SE')} kg</td>
+                    <td class="tabular-nums font-semibold">{exercisesVolume(session.exercises, perSide).toLocaleString('sv-SE')} kg</td>
                   </tr>
                 </tfoot>
               </table>

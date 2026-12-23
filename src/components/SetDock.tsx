@@ -8,10 +8,12 @@ type Field = 'weight' | 'reps'
  * Den fasta panelen för setet på tur. Knapparna ligger på samma plats hela passet, hur många set
  * som än läggs till: tummen ska inte behöva leta.
  */
-export function SetDock({ name, setLabel, set, kgSteps, sameForAll, onSameForAll, onStep, onType, onTypeStart, onUndo, onAddSet, action }: {
+export function SetDock({ name, setLabel, set, perSide, kgSteps, sameForAll, onSameForAll, onStep, onType, onTypeStart, onUndo, onAddSet, action }: {
   name: string
   setLabel: string
   set: ActiveSetEntry | undefined
+  /** Ensidig övning: reps gäller en sida */
+  perSide: boolean | undefined
   /** Litet och stort viktsteg */
   kgSteps: readonly [number, number]
   sameForAll: boolean
@@ -42,7 +44,7 @@ export function SetDock({ name, setLabel, set, kgSteps, sameForAll, onSameForAll
       </div>
       <div class="dock-row">
         {step('reps', -1)}
-        <DockField label="Reps på setet" unit="reps" value={set?.reps} parse={parseReps} onType={v => onType('reps', v)} onStart={onTypeStart} />
+        <DockField label={perSide ? 'Reps per sida på setet' : 'Reps på setet'} unit={perSide ? 'per sida' : 'reps'} value={set?.reps} parse={parseReps} onType={v => onType('reps', v)} onStart={onTypeStart} />
         {step('reps', 1)}
         {onUndo ? <button type="button" class="dock-same dock-undo" onClick={onUndo}>Ångra</button> : <label class="dock-same">
           <input type="checkbox" checked={sameForAll} onChange={e => onSameForAll(e.currentTarget.checked)} />

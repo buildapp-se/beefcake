@@ -22,7 +22,7 @@ import {
   getBodyWeights, getEstimated1RM, getExercise, getExerciseRecords, getExerciseTrainingCounts, getFrequencyPerTemplate,
   getLastPerformanceForExercise, getOrCreateExercise, getPRs, getSessionYears, getVolumeByMuscleGroup, getVolumeOverTime,
   getWeeklyHardSetsPerMuscleGroup, importAllData, muscleGroupForName, saveActiveWorkout, saveBodyWeight,
-  saveExerciseProgression, signOutAndClear, syncSeed, updateSession, getActiveWorkout, getExerciseHistory, getAllTemplates,
+  saveExerciseProgression, saveExerciseSettings, signOutAndClear, syncSeed, updateSession, getActiveWorkout, getExerciseHistory, getAllTemplates,
   getAllExercises, getSession, getAllSessions
 } from './dataService'
 import { getDB } from '../models'
@@ -95,6 +95,42 @@ describe('getOrCreateExercise', () => {
     }
     // Namnkartorna som data: en ändring här ska vara avsiktlig. Tre seedövningar saknar grupp och visas som Övrigt.
     expect(meta).toMatchSnapshot()
+  })
+})
+
+describe('ensidig övning (perSide)', () => {
+  it('räknar om gamla pass i alla läsningar utan att skriva om en enda rad, och tillbaka igen', async () => {
+    const utfall = await getOrCreateExercise('Utfall bakåt')
+    const benboj = await getOrCreateExercise('Benböj')
+    const set = [{ sets: 2, reps: 10, weight: 20 }]
+    const pass = await createSession('2026-01-05', 'custom', 'Fritt pass', [
+      { exerciseId: utfall.id, exerciseName: utfall.name, setEntries: set },
+      { exerciseId: benboj.id, exerciseName: benboj.name, setEntries: set }
+    ])
+    const db = await getDB()
+    const stored = JSON.stringify([await db.getAll('sessions'), await db.getAll('exerciseHistory')])
+    const read = async () => ({
+      history: (await getExerciseHistory(utfall.id))[0].volume,
+      overTime: (await getVolumeOverTime(utfall.id))[0].volume,
+      other: (await getExerciseHistory(benboj.id))[0].volume,
+      pr: (await getPRs()).find(p => p.exerciseId === utfall.id)?.maxVolume,
+      group: (await getVolumeByMuscleGroup()).reduce((n, g) => n + g.volume, 0),
+      csv: (await exportSessionsCSV()).split('\n').slice(1).map(r => r.split(';').at(-1))
+    })
+    const plain = { history: 400, overTime: 400, other: 400, pr: 400, group: 800, csv: ['400', '400'] }
+    expect(await read()).toEqual(plain)
+
+    await saveExerciseSettings(utfall.id, { perSide: true })
+    expect(await read()).toEqual({ history: 800, overTime: 800, other: 400, pr: 800, group: 1200, csv: ['800', '400'] })
+    expect(JSON.stringify([await db.getAll('sessions'), await db.getAll('exerciseHistory')])).toBe(stored)
+
+    // Ett pass som sparas medan flaggan är på får inte dubbleras två gånger
+    await updateSession(pass.id, { date: '2026-01-06' })
+    expect((await read()).history).toBe(800)
+
+    await saveExerciseSettings(utfall.id, { perSide: undefined })
+    expect(await read()).toEqual(plain)
+    expect(await getExercise(utfall.id)).not.toHaveProperty('perSide')
   })
 })
 
