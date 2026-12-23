@@ -536,9 +536,10 @@ export async function getPRs(): Promise<{ exerciseId: string; exerciseName: stri
   return Array.from(map.entries()).map(([exerciseId, data]) => ({ exerciseId, ...data }))
 }
 
-/** Övningens rekord hittills: tyngsta set och bästa e1RM. Loggvyn jämför bockade set mot dem. */
-export async function getExerciseRecords(exerciseId: string): Promise<{ maxWeight: number; maxE1RM: number }> {
+/** Övningens rekord hittills: tyngsta set och bästa e1RM, null första gången. Loggvyn jämför bockade set mot dem. */
+export async function getExerciseRecords(exerciseId: string): Promise<{ maxWeight: number; maxE1RM: number } | null> {
   const history = await getExerciseHistory(exerciseId)
+  if (history.length === 0) return null
   let maxWeight = 0
   let maxE1RM = 0
   for (const h of history) {

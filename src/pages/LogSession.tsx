@@ -134,7 +134,7 @@ export function LogSession() {
   const [actionsOpen, setActionsOpen] = useState(false)
   useDismiss(actionsOpen, '.log-actions-menu', () => setActionsOpen(false))
   // Rekord per övning vid passets start: ett bockat set som slår dem får PR-märket på raden
-  const [records, setRecords] = useState<Record<string, { maxWeight: number; maxE1RM: number }>>({})
+  const [records, setRecords] = useState<Record<string, { maxWeight: number; maxE1RM: number } | null>>({})
   const [plateCalcModal, setPlateCalcModal] = useState<{ isOpen: boolean; weight: number; barWeight: number; exIdx: number; setIdx: number }>({
     isOpen: false,
     weight: 60,

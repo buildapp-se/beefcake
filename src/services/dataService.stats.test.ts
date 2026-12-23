@@ -312,7 +312,8 @@ describe('statistik', () => {
   })
 
   it('getExerciseRecords och getEstimated1RM räknar Epley upp till tio reps', async () => {
-    expect(await getExerciseRecords('a')).toEqual({ maxWeight: 0, maxE1RM: 0 })
+    // Första gången finns inget rekord att slå: annars fick varje ny övning PR-märket
+    expect(await getExerciseRecords('a')).toBeNull()
     expect(await getEstimated1RM('a')).toBeNull()
     const db = await getDB()
     // Första setet saknar e1RM (över tio reps), ett lika bra senare set flyttar inte datumet
