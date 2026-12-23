@@ -68,6 +68,7 @@ De allmänna reglerna (repodokumenten och `reviewedAt`, strikt TypeScript, svens
 - **Gästläget med tom databas går att köra lokalt** (2026-12-09): starta Vite med `VITE_BEEFCAKE_API_URL` mot en port där inget lyssnar och svara på `firebase-app.js` och `firebase-auth.js` med en påhittad modul vars `onAuthStateChanged` ger `null`. Det är första besöket live; utan API-URL seedar appen alla riktiga pass och inget tomt läge syns. Samma modul med en användare med `emailVerified: true` och en `route` som aldrig svarar visar hur appen beter sig på ett nät som hänger.
 - **`Button href="/x"` är en wouter-`Link` inne i appens router** (sedan 2026-12-12) och en vanlig länk utanför den (`LoginGate`). Förut var den alltid en vanlig länk och laddade om hela appen. En `Button` med `href` kör inte `onClick`.
 - **`npm test` markerar `src/services/__snapshots__/dataService.stats.test.ts.snap` som ändrad** i en checkout med `core.autocrlf=true`: vitest skriver om filen med LF, innehållet är detsamma (`git diff` tomt). Återställ den med `git checkout --` före commit (2026-12-09).
+- **Mät inte direkt efter att ett Playwright-skript ändrat fönsterbredden.** Fält har CSS-övergångar, så `font-size` och bredd är fortfarande den gamla brytpunktens; vänta 500 ms (2026-12-23, gav två felaktiga mätningar).
 
 ## Flera agenter i samma repo
 
