@@ -770,6 +770,15 @@ describe('osynkat vid omstart', () => {
     expect(await names(b)).toContain('NYTT')
     expect(serverNames()).toContain('NYTT')
   })
+  it('återställning fram och tillbaka: enhetens egen senaste uppladdning går att återställa', async () => {
+    const { b } = await setup()
+    await log(b, 'P3'); const latest = db.latestRevision()
+    await b.data.restoreCloudVersion(1)
+    expect(await names(b)).not.toContain('P3')
+    await b.data.restoreCloudVersion(latest)
+    expect(await names(b)).toEqual(['P1', 'P2', 'P3'])
+    expect(serverNames()).toEqual(['P1', 'P2', 'P3'])
+  })
   it('osynkat laddas upp före en återställning, så versionen man lämnar går att hämta tillbaka', async () => {
     const { b } = await setup()
     const target = db.latestRevision() - 1

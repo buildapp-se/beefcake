@@ -91,6 +91,8 @@ async function setSynced(value: string): Promise<void> {
   const db = await getDB()
   await db.put('settings', { key: SYNCED_SETTING_KEY, value })
   await db.put('settings', { key: PENDING_SETTING_KEY, value: false })
+  // Uppladdningen är bekräftad: kvar skulle märket ta en återställd version för enhetens egen uppladdning
+  await db.put('settings', { key: UPLOADING_SETTING_KEY, value: null })
 }
 
 async function hasUnsynced(local: SnapshotData): Promise<boolean> {
