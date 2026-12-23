@@ -135,9 +135,23 @@ describe('loadSnapshotFromCloud', () => {
     settings.set('owner-uid', 'annat-konto').set('server-revision', 7)
     serverAnswers(7, snapshot(['mitt']))
     let ownerWhileReplacing: unknown = 'inte anropad'
-    await loadSnapshotFromCloud(async () => snapshot(['deras']), async () => { ownerWhileReplacing = settings.get('owner-uid') })
-    expect(ownerWhileReplacing).toBeNull()
+    await loadSnapshotFromCloud(async () => snapshot(['deras']), async () => {
+      ownerWhileReplacing = settings.get('owner-uid')
+      storeCounts.set('sessions', 0)
+      expect(await mayShowLocalData('u1')).toBe(false)
+      expect(await canBrowseAsGuest()).toBe(false)
+    })
+    expect(ownerWhileReplacing).toBe('switching')
+    await expect((async () => { settings.set('owner-uid', 'switching'); await syncSnapshot(async () => snapshot(['deras'])) })()).rejects.toThrow('annat konto')
+    settings.set('owner-uid', 'u1')
     expect(settings.get('owner-uid')).toBe('u1')
+  })
+
+  it('det sparade synkmärket innehåller aldrig något ur passen', async () => {
+    settings.set('owner-uid', 'u1').set('server-revision', 7)
+    serverAnswers(7, snapshot(['hemligt program']))
+    await loadSnapshotFromCloud(async () => snapshot(['hemligt program']), vi.fn())
+    expect(settings.get('synced-snapshot')).toMatch(/^[0-9a-f]{64}$/)
   })
 
   it('stängs appen mitt i gästens inloggning räknas gästens pass fortfarande som osynkade', async () => {

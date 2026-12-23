@@ -20,7 +20,9 @@ const REVISION_SETTING_KEY = 'server-revision'
 const OWNER_SETTING_KEY = 'owner-uid'
 /** Kontomärket för data loggad utan konto: den enda lokala data som får följa med in i ett konto. */
 const GUEST_OWNER = 'guest'
-/** Det kontot senast bevisligen hade gemensamt med enheten. Skiljer sig det lokala finns något osynkat. */
+/** Kontomärket medan data byts från en ägare till en annan: matchar inget konto och ingen gäst. */
+const SWITCHING_OWNER = 'switching'
+/** Fingeravtryck av det kontot senast bevisligen hade gemensamt med enheten. Skiljer sig det lokala finns något osynkat. */
 const SYNCED_SETTING_KEY = 'synced-snapshot'
 /** Skrevs före 2026-12-23 när gästens pass väntade på uppladdning; läses bara när SYNCED saknas. */
 const PENDING_SETTING_KEY = 'guest-merge-pending'
@@ -50,15 +52,20 @@ async function setKnownRevision(revision: number): Promise<void> {
   await db.put('settings', { key: REVISION_SETTING_KEY, value: revision })
 }
 
-/** Samma innehåll ger samma text oavsett ordning: IndexedDB svarar i nyckelordning, en hopslagning inte. */
-function canonical(snapshot: SnapshotData | null): string {
+/**
+ * Samma innehåll ger samma fingeravtryck oavsett ordning: IndexedDB svarar i nyckelordning, en hopslagning
+ * inte. En hash, aldrig innehållet: en synk som blir klar efter utloggningen får inte lämna kvar passen.
+ */
+async function fingerprint(snapshot: SnapshotData | null): Promise<string> {
   const s = snapshot ?? emptySnapshot()
   const sorted = <T,>(rows: T[] | undefined, key: (row: T) => string) =>
     [...rows ?? []].sort((a, b) => key(a) < key(b) ? -1 : 1)
-  return JSON.stringify([
+  const text = JSON.stringify([
     sorted(s.templates, x => x.id), sorted(s.exercises, x => x.id), sorted(s.sessions, x => x.id),
     sorted(s.exerciseHistory, x => x.id), sorted(s.bodyWeight, x => x.date)
   ])
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+  return [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2, '0')).join('')
 }
 
 /** `null` glömmer: då räknas inget lokalt som osynkat och servern vinner vid nästa inläsning. */
@@ -71,7 +78,7 @@ async function setSynced(value: string | null): Promise<void> {
 async function hasUnsynced(local: SnapshotData): Promise<boolean> {
   const db = await getDB()
   const synced = (await db.get('settings', SYNCED_SETTING_KEY))?.value
-  if (typeof synced === 'string') return canonical(local) !== synced
+  if (typeof synced === 'string') return await fingerprint(local) !== synced
   return (await db.get('settings', PENDING_SETTING_KEY))?.value === true
 }
 
@@ -186,7 +193,7 @@ async function loadSnapshotNow(
     const owner = await getKnownOwner()
     // Samma revision som enheten känner till: det lokala är en ren fortsättning, ladda upp det som det är.
     // En tömd enhet får inte tömma kontot, då gäller servern.
-    const sameContent = canonical(local) === canonical(server.data)
+    const sameContent = await fingerprint(local) === await fingerprint(server.data)
     if (owner !== null && owner === uid && server.revision === await getKnownRevision()
       && hasTrainingData(local) && !sameContent) {
       // Misslyckas det visar synkbannern felet och det lokala ligger kvar till nästa försök
@@ -205,7 +212,7 @@ async function loadSnapshotNow(
     if (owner !== null && owner === uid) {
       // Vanliga fallet: enheten har redan exakt serverns snapshot, inget att skriva om
       if (!guest && server.revision === await getKnownRevision() && sameContent) {
-        await setSynced(canonical(local))
+        await setSynced(await fingerprint(local))
         setSyncError(null)
         return false
       }
@@ -216,12 +223,12 @@ async function loadSnapshotNow(
     }
     if (owner !== uid) {
       // Stängs appen mitt i bytet får kontots data aldrig ligga under förra ägarens märke. Gästens pass
-      // räknas som osynkade ('' är aldrig lika), ett annat kontos rester ägs av ingen.
+      // räknas som osynkade ('' är aldrig lika), ett annat kontos rester går varken att visa eller ladda upp.
       if (guest) await setSynced('')
-      await setKnownOwner(guest ? uid : null)
+      if (guest || owner !== null) await setKnownOwner(guest ? uid : SWITCHING_OWNER)
     }
     await replaceLocalSnapshot(snapshot)
-    await setSynced(canonical(server.data))
+    await setSynced(await fingerprint(server.data))
     await setKnownRevision(server.revision)
     await setKnownOwner(uid)
     setSyncError(null)
@@ -256,7 +263,7 @@ async function syncSnapshotNow(snapshot: SnapshotData): Promise<void> {
     // Före konfliktspärren: försvann svaret på en uppladdning ligger allt redan på servern, under en ny revision
     if (server.data && JSON.stringify(data) === JSON.stringify(server.data)) {
       await setKnownRevision(server.revision)
-      await setSynced(canonical(data))
+      await setSynced(await fingerprint(data))
       setSyncError(null)
       return
     }
@@ -282,7 +289,7 @@ async function syncSnapshotNow(snapshot: SnapshotData): Promise<void> {
 
     const result = await response.json() as { revision: number }
     await setKnownRevision(result.revision)
-    await setSynced(canonical(data))
+    await setSynced(await fingerprint(data))
     setSyncError(null)
   } catch (error) {
     const message = syncErrorMessage(error, 'D1 kunde inte spara snapshoten.')
