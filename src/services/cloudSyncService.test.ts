@@ -37,7 +37,7 @@ import {
 
 function snapshot(templateNames: string[]): SnapshotData {
   return {
-    templates: templateNames.map(name => ({ id: name, name })) as unknown as SnapshotData['templates'],
+    templates: templateNames.map(name => ({ id: name, name, exercises: [] })) as unknown as SnapshotData['templates'],
     exercises: [], sessions: [], exerciseHistory: [], bodyWeight: []
   }
 }
@@ -70,12 +70,92 @@ describe('loadSnapshotFromCloud', () => {
     expect(settings.get('server-revision')).toBe(8)
   })
 
-  it('servern vinner över lokala ändringar som aldrig laddades upp', async () => {
+  /** En server med minne: GET ger läget, POST sparar på rätt revision, offline kastar som fetch. */
+  function fakeServer(revision: number, data: SnapshotData) {
+    const state = { revision, data, offline: false }
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+      if (state.offline) throw new TypeError('Failed to fetch')
+      if (init?.method === 'POST') {
+        const body = JSON.parse(String(init.body)) as { expectedRevision: number; data: SnapshotData }
+        if (body.expectedRevision !== state.revision) return new Response('{}', { status: 409 })
+        state.revision += 1
+        state.data = body.data
+      }
+      return new Response(JSON.stringify({ revision: state.revision, data: state.data }))
+    }))
+    return state
+  }
+
+  it('pass loggat utan nät laddas upp vid nästa start i stället för att skrivas över', async () => {
     settings.set('owner-uid', 'u1').set('server-revision', 7)
-    serverAnswers(7, snapshot(['A']))
+    const server = fakeServer(7, snapshot(['A']))
+    const local = snapshot(['A', 'osynkad'])
+    server.offline = true
+    await expect(syncSnapshot(async () => local)).rejects.toThrow()
+    await expect(loadSnapshotFromCloud(async () => local, vi.fn())).rejects.toThrow()
+    server.offline = false
     const replace = vi.fn()
-    expect(await loadSnapshotFromCloud(async () => snapshot(['A', 'osynkad']), replace)).toBe(true)
+    expect(await loadSnapshotFromCloud(async () => local, replace)).toBe(false)
+    expect(replace).not.toHaveBeenCalled()
+    expect(server.data).toEqual(local)
+    expect(settings.get('server-revision')).toBe(8)
+    expect(getCloudSyncError()).toBeNull()
+  })
+
+  it('har en annan enhet sparat under tiden slås det osynkade ihop och laddas upp', async () => {
+    settings.set('owner-uid', 'u1').set('server-revision', 7)
+    const server = fakeServer(7, snapshot(['A']))
+    await loadSnapshotFromCloud(async () => snapshot(['A']), vi.fn())
+    const local = snapshot(['A', 'osynkad'])
+    server.offline = true
+    await expect(syncSnapshot(async () => local)).rejects.toThrow()
+    Object.assign(server, { offline: false, revision: 9, data: snapshot(['A', 'andra enheten']) })
+    let stored = local
+    expect(await loadSnapshotFromCloud(async () => stored, async s => { stored = s })).toBe(true)
+    expect(stored.templates.map(t => t.name)).toEqual(['A', 'andra enheten', 'osynkad'])
+    expect(server.data).toEqual(stored)
+    // Kvitterat: nästa ändring från en annan enhet ersätter som vanligt
+    Object.assign(server, { revision: 11, data: snapshot(['A']) })
+    await loadSnapshotFromCloud(async () => stored, async s => { stored = s })
+    expect(stored).toEqual(snapshot(['A']))
+  })
+
+  it('misslyckas uppladdningen vid start ligger det lokala kvar med synkfelet synligt', async () => {
+    settings.set('owner-uid', 'u1').set('server-revision', 7)
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => init?.method === 'POST'
+      ? new Response('{}', { status: 500 })
+      : new Response(JSON.stringify({ revision: 7, data: snapshot(['A']) }))))
+    const replace = vi.fn()
+    expect(await loadSnapshotFromCloud(async () => snapshot(['A', 'osynkad']), replace)).toBe(false)
+    expect(replace).not.toHaveBeenCalled()
+    expect(getCloudSyncError()).toContain('500')
+  })
+
+  it('stängs appen mitt i ett kontobyte ligger kontots data aldrig under förra ägarens märke', async () => {
+    settings.set('owner-uid', 'annat-konto').set('server-revision', 7)
+    serverAnswers(7, snapshot(['mitt']))
+    let ownerWhileReplacing: unknown = 'inte anropad'
+    await loadSnapshotFromCloud(async () => snapshot(['deras']), async () => { ownerWhileReplacing = settings.get('owner-uid') })
+    expect(ownerWhileReplacing).toBeNull()
+    expect(settings.get('owner-uid')).toBe('u1')
+  })
+
+  it('stängs appen mitt i gästens inloggning räknas gästens pass fortfarande som osynkade', async () => {
+    settings.set('owner-uid', 'guest')
+    const server = fakeServer(7, snapshot(['konto']))
+    await expect(loadSnapshotFromCloud(async () => snapshot(['gäst']), async () => { throw new Error('dödad') })).rejects.toThrow()
+    let stored = snapshot(['gäst'])
+    await loadSnapshotFromCloud(async () => stored, async s => { stored = s })
+    expect(server.data.templates.map(t => t.name)).toEqual(['konto', 'gäst'])
+  })
+
+  it('en tömd enhet tömmer inte kontot', async () => {
+    settings.set('owner-uid', 'u1').set('server-revision', 7).set('guest-merge-pending', true)
+    const server = fakeServer(7, snapshot(['A']))
+    const replace = vi.fn()
+    expect(await loadSnapshotFromCloud(async () => snapshot([]), replace)).toBe(true)
     expect(replace).toHaveBeenCalledWith(snapshot(['A']))
+    expect(server.revision).toBe(7)
   })
 
   it('skriver inte över något som sparades medan servern svarade', async () => {
@@ -297,21 +377,21 @@ describe('syncSnapshot fel och statusar', () => {
   it('kastar specifikt konfliktfel när servern svarar med status 409', async () => {
     settings.set('owner-uid', 'u1').set('server-revision', 1)
     mockFetchForSync(async () => new Response('Conflict', { status: 409 }))
-    await expect(syncSnapshot(snapshot(['B'])))
+    await expect(syncSnapshot(async () => snapshot(['B'])))
       .rejects.toThrow('Servern har ändrats. Ingen lokal data skrevs över.')
   })
 
   it('kastar fel med statuskod när servern svarar med annan felkod än 409', async () => {
     settings.set('owner-uid', 'u1').set('server-revision', 1)
     mockFetchForSync(async () => new Response('Server error', { status: 500 }))
-    await expect(syncSnapshot(snapshot(['B'])))
+    await expect(syncSnapshot(async () => snapshot(['B'])))
       .rejects.toThrow('Servern kunde inte spara (500).')
   })
 
   it('sparar ny revision vid lyckad POST', async () => {
     settings.set('owner-uid', 'u1').set('server-revision', 1)
     mockFetchForSync(async () => new Response(JSON.stringify({ revision: 2 }), { status: 200 }))
-    await syncSnapshot(snapshot(['B']))
+    await syncSnapshot(async () => snapshot(['B']))
     expect(settings.get('server-revision')).toBe(2)
     expect(getCloudSyncError()).toBeNull()
   })
@@ -327,7 +407,7 @@ describe('syncSnapshot fel och statusar', () => {
       return new Response(JSON.stringify({ revision: 0, data: null }))
     }))
 
-    await syncSnapshot(snapshot(['A']))
+    await syncSnapshot(async () => snapshot(['A']))
     expect(postBody).toEqual({ expectedRevision: 0, data: snapshot(['A']) })
     expect(settings.get('server-revision')).toBe(1)
   })
@@ -335,41 +415,41 @@ describe('syncSnapshot fel och statusar', () => {
   it('kastar serverkonflikt när serverrevision skiljer sig från lokal revision', async () => {
     settings.set('owner-uid', 'u1').set('server-revision', 1)
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ revision: 2, data: snapshot(['A']) }))))
-    await expect(syncSnapshot(snapshot(['B'])))
+    await expect(syncSnapshot(async () => snapshot(['B'])))
       .rejects.toThrow('Serverkonflikt: lokal revision 1, serverrevision 2.')
   })
 
   it('kastar fel när serverdata finns men lokal revision är 0', async () => {
     settings.set('owner-uid', 'u1').set('server-revision', 0)
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ revision: 0, data: snapshot(['A']) }))))
-    await expect(syncSnapshot(snapshot(['B'])))
+    await expect(syncSnapshot(async () => snapshot(['B'])))
       .rejects.toThrow('Serverdata finns men den lokala revisionen saknas. Ladda om sidan innan du sparar.')
   })
 
   it('kastar serverkonflikt när serverrevision är större än 0 även om serverdata är null', async () => {
     settings.set('owner-uid', 'u1').set('server-revision', 0)
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ revision: 1, data: null }))))
-    await expect(syncSnapshot(snapshot(['B'])))
+    await expect(syncSnapshot(async () => snapshot(['B'])))
       .rejects.toThrow('Serverkonflikt: lokal revision 0, serverrevision 1.')
   })
 
   it('avbryter utan POST och nollställer fel när lokal data redan är identisk med serverdata', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('Error', { status: 500 })))
-    await expect(syncSnapshot(snapshot(['B']))).rejects.toThrow()
+    await expect(syncSnapshot(async () => snapshot(['B']))).rejects.toThrow()
     expect(getCloudSyncError()).not.toBeNull()
 
     settings.set('owner-uid', 'u1').set('server-revision', 1)
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ revision: 1, data: snapshot(['A']) })))
     vi.stubGlobal('fetch', fetchMock)
 
-    await syncSnapshot(snapshot(['A']))
+    await syncSnapshot(async () => snapshot(['A']))
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(getCloudSyncError()).toBeNull()
   })
 
   it('skickar Authorization- och Content-Type-headers vid POST samt nollställer synkfel', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('Error', { status: 500 })))
-    await expect(syncSnapshot(snapshot(['B']))).rejects.toThrow()
+    await expect(syncSnapshot(async () => snapshot(['B']))).rejects.toThrow()
     expect(getCloudSyncError()).not.toBeNull()
 
     settings.set('owner-uid', 'u1').set('server-revision', 1)
@@ -385,7 +465,7 @@ describe('syncSnapshot fel och statusar', () => {
     })
     vi.stubGlobal('fetch', fetchMock)
 
-    await syncSnapshot(snapshot(['B']))
+    await syncSnapshot(async () => snapshot(['B']))
     expect(settings.get('server-revision')).toBe(2)
     expect(getCloudSyncError()).toBeNull()
     expect(fetchMock).toHaveBeenCalledWith('https://api.test/api/snapshot', expect.objectContaining({
@@ -400,7 +480,7 @@ describe('syncSnapshot fel och statusar', () => {
   it('använder fallbackmeddelande vid syncSnapshot när det fångade felet saknar feltext', async () => {
     settings.set('owner-uid', 'u1').set('server-revision', 1)
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('') }))
-    await expect(syncSnapshot(snapshot(['B'])))
+    await expect(syncSnapshot(async () => snapshot(['B'])))
       .rejects.toThrow('D1 kunde inte spara snapshoten.')
     expect(getCloudSyncError()).toContain('D1 kunde inte spara snapshoten.')
   })
@@ -409,7 +489,7 @@ describe('syncSnapshot fel och statusar', () => {
     settings.set('owner-uid', 'u1').set('server-revision', 1)
     const originalError = new Error('Disk write failure')
     vi.stubGlobal('fetch', vi.fn(async () => { throw originalError }))
-    const caught = await syncSnapshot(snapshot(['B'])).catch(e => e)
+    const caught = await syncSnapshot(async () => snapshot(['B'])).catch(e => e)
     expect(caught).toBeInstanceOf(Error)
     expect(caught.cause).toBe(originalError)
   })
@@ -470,7 +550,7 @@ describe('isCloudSyncConfigured och URL-hantering', () => {
     const fetchSpy = vi.fn()
     vi.stubGlobal('fetch', fetchSpy)
 
-    await unconfigured.syncSnapshot(snapshot([]))
+    await unconfigured.syncSnapshot(async () => snapshot([]))
     expect(fetchSpy).not.toHaveBeenCalled()
 
     vi.resetModules()

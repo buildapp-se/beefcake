@@ -1,6 +1,7 @@
 import { getDB } from '../models'
 import { getCurrentUid, getIdToken } from './authService'
 import {
+  emptySnapshot,
   hasTrainingData,
   mergeGuestIntoAccount,
   selectAuthoritativeSnapshot,
@@ -19,11 +20,13 @@ const REVISION_SETTING_KEY = 'server-revision'
 const OWNER_SETTING_KEY = 'owner-uid'
 /** Kontomärket för data loggad utan konto: den enda lokala data som får följa med in i ett konto. */
 const GUEST_OWNER = 'guest'
-/** Sant från att gästens pass slagits ihop med kontot tills de bevisligen är uppladdade. */
-const GUEST_PENDING_SETTING_KEY = 'guest-merge-pending'
+/** Det kontot senast bevisligen hade gemensamt med enheten. Skiljer sig det lokala finns något osynkat. */
+const SYNCED_SETTING_KEY = 'synced-snapshot'
+/** Skrevs före 2026-12-23 när gästens pass väntade på uppladdning; läses bara när SYNCED saknas. */
+const PENDING_SETTING_KEY = 'guest-merge-pending'
 const SNAPSHOT_STORES = ['templates', 'exercises', 'sessions', 'exerciseHistory', 'bodyWeight'] as const
 /** Inställningarna som töms vid utloggning, tillsammans med passen (OWASP 2026-09-16, A01). */
-export const CLOUD_SETTING_KEYS = [REVISION_SETTING_KEY, OWNER_SETTING_KEY, GUEST_PENDING_SETTING_KEY] as const
+export const CLOUD_SETTING_KEYS = [REVISION_SETTING_KEY, OWNER_SETTING_KEY, SYNCED_SETTING_KEY, PENDING_SETTING_KEY] as const
 const apiUrl = typeof import.meta.env.VITE_BEEFCAKE_API_URL === 'string'
   ? import.meta.env.VITE_BEEFCAKE_API_URL.replace(/\/$/, '')
   : ''
@@ -47,14 +50,29 @@ async function setKnownRevision(revision: number): Promise<void> {
   await db.put('settings', { key: REVISION_SETTING_KEY, value: revision })
 }
 
-async function isGuestMergePending(): Promise<boolean> {
-  const db = await getDB()
-  return (await db.get('settings', GUEST_PENDING_SETTING_KEY))?.value === true
+/** Samma innehåll ger samma text oavsett ordning: IndexedDB svarar i nyckelordning, en hopslagning inte. */
+function canonical(snapshot: SnapshotData | null): string {
+  const s = snapshot ?? emptySnapshot()
+  const sorted = <T,>(rows: T[] | undefined, key: (row: T) => string) =>
+    [...rows ?? []].sort((a, b) => key(a) < key(b) ? -1 : 1)
+  return JSON.stringify([
+    sorted(s.templates, x => x.id), sorted(s.exercises, x => x.id), sorted(s.sessions, x => x.id),
+    sorted(s.exerciseHistory, x => x.id), sorted(s.bodyWeight, x => x.date)
+  ])
 }
 
-async function setGuestMergePending(pending: boolean): Promise<void> {
+/** `null` glömmer: då räknas inget lokalt som osynkat och servern vinner vid nästa inläsning. */
+async function setSynced(value: string | null): Promise<void> {
   const db = await getDB()
-  await db.put('settings', { key: GUEST_PENDING_SETTING_KEY, value: pending })
+  await db.put('settings', { key: SYNCED_SETTING_KEY, value })
+  await db.put('settings', { key: PENDING_SETTING_KEY, value: false })
+}
+
+async function hasUnsynced(local: SnapshotData): Promise<boolean> {
+  const db = await getDB()
+  const synced = (await db.get('settings', SYNCED_SETTING_KEY))?.value
+  if (typeof synced === 'string') return canonical(local) !== synced
+  return (await db.get('settings', PENDING_SETTING_KEY))?.value === true
 }
 
 async function getKnownOwner(): Promise<string | null> {
@@ -117,8 +135,11 @@ async function getServerSnapshot(): Promise<ServerSnapshot> {
   return response.json() as Promise<ServerSnapshot>
 }
 
-export async function syncSnapshot(snapshot: SnapshotData): Promise<void> {
-  const next = syncQueue.then(() => syncSnapshotNow(snapshot))
+/** Läser det lokala först när kön är framme: en inläsning före i kön kan ha lagt till en annan enhets pass. */
+export async function syncSnapshot(readLocal: () => Promise<SnapshotData>): Promise<void> {
+  const next = syncQueue.then(async () => {
+    if (isCloudSyncConfigured()) await syncSnapshotNow(await readLocal())
+  })
   syncQueue = next.catch(() => undefined)
   return next
 }
@@ -138,6 +159,8 @@ export async function isLocalDataOwnedBy(uid: string): Promise<boolean> {
 
 /**
  * Läser D1 och ersätter det lokala med serverns snapshot. Svarar sant när det lokala skrevs om.
+ * Osynkat kastas aldrig: har kontot inte ändrats sedan sist laddas det lokala upp, har en annan
+ * enhet sparat slås de ihop (beslut 2026-12-23, ersätter "D1 är sanningen, alltid").
  * Går i samma kö som sparningarna: appen kan redan vara igång när servern svarar.
  */
 export async function loadSnapshotFromCloud(
@@ -161,16 +184,28 @@ async function loadSnapshotNow(
     const server = await getServerSnapshot()
     const uid = await getCurrentUid()
     const owner = await getKnownOwner()
-    // Gästens pass följer med in i kontot, sammanslagna med det som redan finns där. Kom de aldrig
-    // upp slås det lokala ihop igen (samma id läggs inte till två gånger), annars skrev D1 över dem.
-    const fromGuest = owner === GUEST_OWNER || (owner === uid && await isGuestMergePending())
-    const guest = fromGuest && hasTrainingData(local) ? local : null
+    // Samma revision som enheten känner till: det lokala är en ren fortsättning, ladda upp det som det är.
+    // En tömd enhet får inte tömma kontot, då gäller servern.
+    const sameContent = canonical(local) === canonical(server.data)
+    if (owner !== null && owner === uid && server.revision === await getKnownRevision()
+      && hasTrainingData(local) && !sameContent) {
+      // Misslyckas det visar synkbannern felet och det lokala ligger kvar till nästa försök
+      await syncSnapshotNow(local).catch(() => undefined)
+      return false
+    }
+    // Gästens pass, och pass som aldrig kom upp innan en annan enhet sparade, slås ihop med kontot
+    // (samma id läggs inte till två gånger).
+    // shortcut: kontot vinner på samma id, så en osynkad ändring av ett gammalt pass går förlorad, och ett
+    // pass raderat på den andra enheten kommer tillbaka; jämför per rad mot SYNCED om det blir vanligt
+    const unsynced = owner === GUEST_OWNER || (owner !== null && owner === uid && await hasUnsynced(local))
+    const guest = unsynced && hasTrainingData(local) ? local : null
     const snapshot = guest
       ? mergeGuestIntoAccount(selectAuthoritativeSnapshot(server.data), guest)
       : selectAuthoritativeSnapshot(server.data)
     if (owner !== null && owner === uid) {
       // Vanliga fallet: enheten har redan exakt serverns snapshot, inget att skriva om
-      if (!guest && server.revision === await getKnownRevision() && before === JSON.stringify(snapshot)) {
+      if (!guest && server.revision === await getKnownRevision() && sameContent) {
+        await setSynced(canonical(local))
         setSyncError(null)
         return false
       }
@@ -179,8 +214,14 @@ async function loadSnapshotNow(
       // ponytail: jämförelsen och omskrivningen är inte en transaktion, några ms glapp kvar.
       if (JSON.stringify(await readLocal()) !== before) return false
     }
-    if (guest) await setGuestMergePending(true)
+    if (owner !== uid) {
+      // Stängs appen mitt i bytet får kontots data aldrig ligga under förra ägarens märke. Gästens pass
+      // räknas som osynkade ('' är aldrig lika), ett annat kontos rester ägs av ingen.
+      if (guest) await setSynced('')
+      await setKnownOwner(guest ? uid : null)
+    }
     await replaceLocalSnapshot(snapshot)
+    await setSynced(canonical(server.data))
     await setKnownRevision(server.revision)
     await setKnownOwner(uid)
     setSyncError(null)
@@ -215,7 +256,7 @@ async function syncSnapshotNow(snapshot: SnapshotData): Promise<void> {
     // Före konfliktspärren: försvann svaret på en uppladdning ligger allt redan på servern, under en ny revision
     if (server.data && JSON.stringify(data) === JSON.stringify(server.data)) {
       await setKnownRevision(server.revision)
-      await setGuestMergePending(false)
+      await setSynced(canonical(data))
       setSyncError(null)
       return
     }
@@ -241,7 +282,7 @@ async function syncSnapshotNow(snapshot: SnapshotData): Promise<void> {
 
     const result = await response.json() as { revision: number }
     await setKnownRevision(result.revision)
-    await setGuestMergePending(false)
+    await setSynced(canonical(data))
     setSyncError(null)
   } catch (error) {
     const message = syncErrorMessage(error, 'D1 kunde inte spara snapshoten.')
@@ -290,7 +331,8 @@ export async function restoreCloudRevision(revision: number): Promise<void> {
     })
     if (response.status === 409) throw new Error('En annan enhet har sparat sedan sidan laddades. Ladda om sidan och försök igen.')
     if (!response.ok) throw new Error(`Versionen kunde inte återställas (${response.status}).`)
-    await setGuestMergePending(false)
+    // Det lokala är den version användaren valde bort: det får inte slås ihop med den återställda
+    await setSynced(null)
   })
   syncQueue = next.catch(() => undefined)
   return next
@@ -339,7 +381,7 @@ function isNetworkError(error: unknown): boolean {
 function syncErrorMessage(error: unknown, fallback: string): string {
   const noContact = error instanceof DOMException && error.name === 'TimeoutError' ? 'Servern svarar inte.'
     : isNetworkError(error) ? 'Ingen kontakt med servern.' : null
-  if (noContact) return `${noContact} Ändringarna finns på den här enheten men inte på kontot. Stäng inte appen förrän du har nät igen, då sparas de.`
+  if (noContact) return `${noContact} Ändringarna finns på den här enheten men inte på kontot. De sparas där när du har nät igen.`
   const detail = error instanceof Error && error.message ? error.message : fallback
   return `${detail} Ändringarna finns kvar på denna enhet men är inte sparade i D1.`
 }

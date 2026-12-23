@@ -866,7 +866,7 @@ export async function clearAllData(): Promise<void> {
 
 /** Laddar upp det lokala och kastar om det inte gick: import, "Radera all data" och utloggning måste veta. */
 export async function uploadSnapshot(): Promise<void> {
-  await syncSnapshot(JSON.parse(await exportAllData()) as SnapshotData)
+  await syncSnapshot(async () => JSON.parse(await exportAllData()) as SnapshotData)
 }
 
 /**

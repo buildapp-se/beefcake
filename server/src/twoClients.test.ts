@@ -13,7 +13,10 @@ import worker, { sendLazyReminders } from './index'
 const auth = vi.hoisted(() => ({ uid: 'test-uid' as string | null }))
 vi.mock('../../src/services/authService', () => ({
   getIdToken: async () => 'test-token',
-  getCurrentUid: async () => auth.uid,
+  getCurrentUid: async () => {
+    if (auth.uid === 'NOSDK') throw new TypeError('Failed to fetch dynamically imported module')
+    return auth.uid
+  },
   signOutUser: async () => undefined
 }))
 
@@ -621,5 +624,111 @@ describe('gäst utan konto (2026-10-03)', () => {
       vi.stubGlobal('fetch', apiFetch)
       db.rows.splice(0, db.rows.length, ...saved)
     }
+  })
+})
+
+/** Osynkade pass (beslut 2026-12-23): samma enhet startas om med sin IndexedDB kvar, D1 är attrappen ovan. */
+describe('osynkat vid omstart', () => {
+  const offline = async () => { throw new TypeError('Failed to fetch') }
+  const factories = new Map<Client, IDBFactory>()
+  async function fresh(): Promise<Client> {
+    const client = await newClient()
+    factories.set(client, globalThis.indexedDB as IDBFactory)
+    return client
+  }
+  async function restart(client: Client): Promise<Client> {
+    const factory = factories.get(client)!
+    globalThis.indexedDB = factory
+    vi.resetModules()
+    const next = { data: await import('../../src/services/dataService'), sync: await import('../../src/services/cloudSyncService') }
+    factories.set(next, factory)
+    return next
+  }
+  const log = (client: Client, name: string) => client.data.createSession('2026-09-01', 'custom', name, [])
+  const names = async (client: Client) => (await client.data.getAllSessions()).map(s => s.templateName).sort()
+  const serverNames = () => (JSON.parse(db.rows.filter(r => r.owner === 'local@beefcake.invalid').at(-1)!.payload) as { sessions: { templateName: string }[] })
+    .sessions.map(s => s.templateName).sort()
+  async function setup() {
+    db.rows = []
+    db.quota.clear()
+    vi.stubGlobal('fetch', apiFetch)
+    auth.uid = 'test-uid'
+    const b = await fresh()
+    await b.data.syncSeed()
+    await log(b, 'P1')
+    await log(b, 'P2')
+    const a = await fresh()
+    await a.data.syncSeed()
+    return { a, b }
+  }
+
+  it('en enhet utan osynkat återupplivar inte det en annan enhet raderat', async () => {
+    const { a, b: b0 } = await setup()
+    let b = b0
+    b = await restart(b)
+    vi.stubGlobal('fetch', offline); await b.data.syncSeed().catch(() => 0); vi.stubGlobal('fetch', apiFetch)
+    await a.data.deleteSession((await a.data.getAllSessions()).find(s => s.templateName === 'P1')!.id)
+    await b.data.uploadSnapshot().catch(() => 0)
+    b = await restart(b); await b.data.syncSeed()
+    expect(serverNames()).toEqual(['P2'])
+  })
+  it('en enhet utan osynkat återupplivar inget när den andra raderat all data', async () => {
+    const { a, b: b0 } = await setup()
+    let b = b0
+    vi.stubGlobal('fetch', offline); await b.data.syncSeed().catch(() => 0); vi.stubGlobal('fetch', apiFetch)
+    await a.data.clearAllData()
+    await b.data.uploadSnapshot().catch(() => 0)
+    b = await restart(b); await b.data.syncSeed()
+    expect(serverNames()).toEqual([])
+  })
+  it('en återställning står kvar även när inläsningen efteråt misslyckas', async () => {
+    const { b: b0 } = await setup()
+    let b = b0
+    const target = db.latestRevision() - 1
+    vi.stubGlobal('fetch', (u: string, i?: RequestInit) => i?.method === 'POST' ? apiFetch(u, i) : offline())
+    await b.data.restoreCloudVersion(target).catch(() => 0)
+    vi.stubGlobal('fetch', apiFetch)
+    expect(serverNames()).toEqual(['P1'])
+    await b.data.uploadSnapshot().catch(() => 0)
+    b = await restart(b); await b.data.syncSeed()
+    expect(serverNames()).toEqual(['P1'])
+  })
+  it('osynkat överlever: appen dödas medan sparningen köar bakom en hängande start, annan enhet sparar', async () => {
+    const { a, b: b0 } = await setup()
+    let b = b0
+    b = await restart(b)
+    vi.stubGlobal('fetch', () => new Promise(() => 0))
+    void b.data.syncSeed(); await new Promise(r => setTimeout(r, 50))
+    void log(b, 'OSYNKAT'); await new Promise(r => setTimeout(r, 100))
+    expect(await names(b)).toContain('OSYNKAT')
+    vi.stubGlobal('fetch', apiFetch); await log(a, 'ANDRA')
+    b = await restart(b); await b.data.syncSeed()
+    expect(await names(b)).toContain('OSYNKAT')
+  })
+  it('en sparning köad före en inläsning skriver inte över den andra enhetens pass', async () => {
+    const { a, b } = await setup()
+    await log(a, 'ANDRA')
+    let release!: () => void; const gate = new Promise<void>(r => { release = r })
+    vi.stubGlobal('fetch', async (u: string, i?: RequestInit) => { await gate; return apiFetch(u, i) })
+    const x = log(b, 'X'); await new Promise(r => setTimeout(r, 50))
+    const load = b.data.syncSeed(); const y = log(b, 'Y'); await new Promise(r => setTimeout(r, 50))
+    release(); await Promise.all([x, load, y])
+    expect(serverNames()).toContain('ANDRA')
+  })
+  it('inga onödiga skrivningar efter hopslagning', async () => {
+    const { a, b: b0 } = await setup()
+    let b = b0
+    vi.stubGlobal('fetch', offline); await log(b, 'OFF'); vi.stubGlobal('fetch', apiFetch); await log(a, 'ANDRA')
+    const revs: number[] = []
+    for (let i = 0; i < 4; i++) { b = await restart(b); await b.data.syncSeed(); revs.push(db.latestRevision()) }
+    expect(serverNames()).toEqual(['ANDRA', 'OFF', 'P1', 'P2']); expect(revs[3]).toBe(revs[1])
+  })
+
+  it('osynkat överlever: Firebase-SDK:n går inte att ladda utan nät, annan enhet sparar', async () => {
+    const { a, b: b0 } = await setup()
+    let b = b0
+    auth.uid = 'NOSDK'; await log(b, 'OSYNKAT'); auth.uid = 'test-uid'
+    await log(a, 'ANDRA'); b = await restart(b); await b.data.syncSeed()
+    expect(await names(b)).toContain('OSYNKAT')
   })
 })

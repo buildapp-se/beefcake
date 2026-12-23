@@ -14,7 +14,7 @@ export function emptySnapshot(): SnapshotData {
 }
 
 /**
- * Med moln är D1 sanningen, alltid. Saknar kontot snapshot startar det tomt: det som
+ * Med moln är D1 sanningen, utom för osynkat på enheten (loadSnapshotFromCloud). Saknar kontot snapshot startar det tomt: det som
  * råkar ligga lokalt hör till förra kontot på enheten och får aldrig laddas upp under
  * en ny adress (OWASP 2026-09-16, A01). Enda undantaget är gästens data, märkt som
  * gästens i enheten, som slås ihop med kontot (mergeGuestIntoAccount, beslut 2026-10-03).
@@ -35,11 +35,13 @@ export function hasTrainingData(s: SnapshotData): boolean {
  */
 export function mergeGuestIntoAccount(account: SnapshotData, guest: SnapshotData): SnapshotData {
   const key = (name: string) => name.trim().toLowerCase()
+  const accountExerciseIds = new Set(account.exercises.map(e => e.id))
   const exerciseByName = new Map(account.exercises.map(e => [key(e.name), e.id]))
   const exerciseId = new Map<string, string>()
   const exercises = [...account.exercises]
   for (const e of guest.exercises) {
-    const existing = exerciseByName.get(key(e.name))
+    // Samma id: redan i kontot, men omdöpt på en annan enhet
+    const existing = accountExerciseIds.has(e.id) ? e.id : exerciseByName.get(key(e.name))
     exerciseId.set(e.id, existing ?? e.id)
     if (!existing) {
       exercises.push(e)
@@ -72,8 +74,10 @@ export function mergeGuestIntoAccount(account: SnapshotData, guest: SnapshotData
     .filter(h => !historyIds.has(h.id) && !sessionIds.has(h.sessionId))
     .map(remapExercise)]
 
-  const weightDates = new Set(account.bodyWeight.map(b => b.date))
-  const bodyWeight = [...account.bodyWeight, ...guest.bodyWeight.filter(b => !weightDates.has(b.date))]
+  // En äldre D1-snapshot saknar bodyWeight
+  const accountWeights = account.bodyWeight ?? []
+  const weightDates = new Set(accountWeights.map(b => b.date))
+  const bodyWeight = [...accountWeights, ...guest.bodyWeight.filter(b => !weightDates.has(b.date))]
 
   return { templates, exercises, sessions, exerciseHistory, bodyWeight }
 }

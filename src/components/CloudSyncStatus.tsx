@@ -14,7 +14,7 @@ export function CloudSyncStatus() {
 
   useEffect(() => subscribeToCloudSyncError(setError), [])
   // Passet är sparat på enheten: försök igen när nätet är tillbaka eller appen tas fram, i stället för att
-  // vänta på nästa sparning. En omstart läser D1 och tar inte med det som aldrig kom upp.
+  // vänta på nästa sparning eller start.
   useEffect(() => {
     if (!error) return
     const retry = () => { if (document.visibilityState === 'visible') uploadSnapshot().catch(() => undefined) }
@@ -33,8 +33,8 @@ export function CloudSyncStatus() {
       <span>
         <strong>Molnsynk misslyckades.</strong> {error}
       </span>
-      {/* Omladdningen ersätter det lokala med D1:s snapshot, så det lokala sparas
-          som fil först: en revisionskonflikt får inte kasta pass (OWASP 2026-09-16, A04).
+      {/* Omladdningen slår ihop det lokala med D1, där kontot vinner på samma pass, så det
+          lokala sparas som fil först (OWASP 2026-09-16, A04).
           Sparningen kan avbrytas i filväljaren, då laddas sidan inte om. */}
       <Button size="sm" onClick={() => void saveThenReload()}>Spara lokal kopia och ladda om</Button>
     </div>

@@ -8,6 +8,8 @@ blockers:
 reviewedAt: 2026-12-23
 ---
 
+**2026-12-23, pass utan nät (gren `fix/offline-pass`, worktree `C:\dev\_wt\beefcake-offline`).** Osynkade pass laddas upp eller slås ihop vid start i stället för att skrivas över. Beslut och gränser i BACKLOG (P1) och CONTEXT under Lagring. Bara klienten, Workern orörd. Ersätter raden "Beslut kvar för Patrik: P1 om pass utan nät" nedan.
+
 **2026-12-23, round 5 review (gren `kvot5/2026-12-23`, worktree `C:\dev\_wt\beefcake-1223m`, klar).** Oberoende granskning av dagens 34 commits. Fyra fel rättade, inget återställt, detaljer i BACKLOG under Byggt. Bara klienten, Workern orörd. Granskat och i ordning: ensidiga övningar och volym, uppvärmningens märke, programmets förval, dialoger och menyer, vilotimern, Statistikens perioder, gästsammanslagningen, utloggningens fråga, databasens återöppning. CSS läst och tre flöden körda på 393 px, 1280 px kördes inte om. **Beslut kvar för Patrik:** samma två som omgång 4.
 
 **2026-12-23, kvotbatch omgång 4 (gren `kvot4/2026-12-23`, worktree `C:\dev\_wt\beefcake-1223i`, klar).** Appen använd som en människa, sju fel rättade: detaljer i BACKLOG under Byggt, beteendet i CONTEXT. Bara klienten, Workern orörd. Diffen granskad av samma session, ingen separat granskare fanns. **Beslut kvar för Patrik:** P1 om pass utan nät, och om märkt uppvärmning ska räknas i volym och hårda set (i dag ja). **Prova på telefonen:** ett pass med uppvärmning, slutför, starta samma program igen: det ska börja på arbetsseten.
