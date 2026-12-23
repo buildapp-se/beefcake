@@ -8,6 +8,12 @@ blockers:
 reviewedAt: 2026-12-23
 ---
 
+**2026-12-23, round 6, fault injection (gren `kvot6/2026-12-23`, worktree `C:\dev\_wt\beefcake-1223z`, klar).** Tio fel rättade, detaljer i BACKLOG under Byggt. Bara klienten, Workern orörd. Diffen granskad av samma session, ingen separat granskare fanns.
+- **Rättat:** förlorat svar, två flikar, återställning, utloggning med osynkat i annan flik, avbrott mellan pass och utkast, gästens pågående pass, fullt minne i loggvyn, ny dag, cardioutkastet.
+- **Prövat och i ordning:** 409, 429 och 500 vid sparning (passet kvar en gång, bannern säger det, nästa försök går upp). Ett simulerat dygn med sidbyten och nätet borta varannan timme: lyssnare 58 och noder 408 oförändrade, heap 10,4 till 12,3 MB, mest under de första sex timmarna. Inga pass sparades under dygnet.
+- **Bara läst:** Workerns tabeller, som alla har tak, och utgången inloggning.
+- **Inte prövat:** blockerat localStorage, gammal klient mot ny data, fullt minne i andra vyer än loggvyn, telefon, riktigt konto mot D1.
+
 **2026-12-23, pass utan nät (gren `fix/offline-pass`, worktree `C:\dev\_wt\beefcake-offline`).** Osynkade pass laddas upp eller slås ihop vid start i stället för att skrivas över. Beslut och gränser i BACKLOG (P1) och CONTEXT under Lagring. Bara klienten, Workern orörd. Ersätter raden "Beslut kvar för Patrik: P1 om pass utan nät" nedan.
 
 **2026-12-23, round 5 review (gren `kvot5/2026-12-23`, worktree `C:\dev\_wt\beefcake-1223m`, klar).** Oberoende granskning av dagens 34 commits. Fyra fel rättade, inget återställt, detaljer i BACKLOG under Byggt. Bara klienten, Workern orörd. Granskat och i ordning: ensidiga övningar och volym, uppvärmningens märke, programmets förval, dialoger och menyer, vilotimern, Statistikens perioder, gästsammanslagningen, utloggningens fråga, databasens återöppning. CSS läst och tre flöden körda på 393 px, 1280 px kördes inte om. **Beslut kvar för Patrik:** samma två som omgång 4.
