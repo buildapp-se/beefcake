@@ -1,6 +1,6 @@
 import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest'
 import {
-  daysBetween, daysAgoText, formatDateTime, mondayISO, isoWeek,
+  daysBetween, daysAgoText, formatDateTime, mondayISO, monthsBackISO, isoWeek,
   formatDateShort, formatDateWithWeekday, formatDateCompact, formatDateFull, getMonthKey, todayISO, isISODate
 } from './date'
 
@@ -23,6 +23,15 @@ describe('daysBetween', () => {
     // 2026-10-25 är sista söndagen i oktober, klockan går tillbaka: fortfarande hela dagar
     expect(daysBetween('2026-10-24', '2026-10-26')).toBe(2)
     expect(daysBetween('2026-03-28', '2026-03-30')).toBe(2)
+  })
+})
+
+describe('monthsBackISO', () => {
+  it('stannar i rätt månad när dagen inte finns, och går över årsskiftet', () => {
+    expect(monthsBackISO('2026-03-31', 1)).toBe('2026-02-28')
+    expect(monthsBackISO('2026-05-31', 3)).toBe('2026-02-28')
+    expect(monthsBackISO('2028-02-29', 12)).toBe('2027-02-28')
+    expect(monthsBackISO('2026-01-15', 3)).toBe('2025-10-15')
   })
 })
 

@@ -97,6 +97,15 @@ export function daysAgoText(days: number): string {
   return days <= 0 ? 'i dag' : days === 1 ? 'i går' : `för ${days} dagar sedan`
 }
 
+/** Samma dag för `months` månader sedan. Finns inte dagen (31 mars minus en månad) blir det månadens sista. */
+export function monthsBackISO(iso: string, months: number): string {
+  const d = parseLocalDate(iso)
+  const day = d.getDate()
+  d.setMonth(d.getMonth() - months)
+  if (d.getDate() !== day) d.setDate(0)
+  return localDateISO(d)
+}
+
 /** Måndagen `weeksAgo` veckor bakåt från `fromISO` (i dag som förval), som YYYY-MM-DD. Veckan börjar på måndag i hela appen. */
 export function mondayISO(weeksAgo = 0, fromISO = todayISO()): string {
   const now = parseLocalDate(fromISO)

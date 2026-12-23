@@ -3,7 +3,7 @@ import { Link } from 'wouter'
 import { getAllExercises, getVolumeOverTime, getFrequencyPerTemplate, getPRs, getAllSessions, getEstimated1RM, getVolumeByMuscleGroup, getWeeklyHardSetsPerMuscleGroup, getExerciseTrainingCounts, getSessionYears, getBodyWeights } from '../services/dataService'
 import { classifyWeeklySets, SET_LOAD_LABELS } from '../lib/hypertrophy'
 import { formatWeight } from '../lib/format'
-import { formatDateShort, formatDateCompact, localDateISO, todayISO, parseLocalDate, mondayISO, isoWeek } from '../lib/date'
+import { formatDateShort, formatDateCompact, localDateISO, todayISO, parseLocalDate, mondayISO, monthsBackISO, isoWeek } from '../lib/date'
 import { exercisesVolume, perSideIds } from '../lib/volume'
 import { Card } from '../components/Card'
 import { Button } from '../components/Button'
@@ -80,12 +80,7 @@ const frequencyRangeLabels: [FrequencyRange, string][] = [
 
 /** Rullande perioder bakåt från idag. Kalenderår hanteras separat. */
 function frequencyRangeBounds(range: FrequencyRange, today: string): { from?: string; to?: string } {
-  const now = parseLocalDate(today)
-  const back = (months: number) => {
-    const d = new Date(now)
-    d.setMonth(d.getMonth() - months)
-    return localDateISO(d)
-  }
+  const back = (months: number) => monthsBackISO(today, months)
   switch (range) {
     case 'all': return {}
     case 'month': return { from: back(1) }
