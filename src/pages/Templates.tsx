@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'preact/hooks'
+import { useState, useEffect, useRef } from 'preact/hooks'
 import { getAllTemplates, getAllExercises, getAllSessions, createTemplate, updateTemplate, deleteTemplate, getOrCreateExercise } from '../services/dataService'
 import { formatDateCompact } from '../lib/date'
 import { formatWeight, parseDecimal, restoreIfEmpty } from '../lib/format'
@@ -31,6 +31,21 @@ interface FormExercise {
   exerciseId: string
   exerciseName: string
   defaultSetEntry: SetEntry
+}
+
+// Osparat i redigeraren, samma mönster som cardio: överlever omladdning och sidbyte, dör med fliken
+const DRAFT_KEY = 'beefcake-program-draft'
+type ProgramDraft = { editingId: string | null; formName: string; formExercises: FormExercise[] }
+
+function readDraft(): ProgramDraft | null {
+  try { return JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? 'null') as ProgramDraft | null } catch { return null }
+}
+
+function writeDraft(draft: string | null): void {
+  try {
+    if (draft) sessionStorage.setItem(DRAFT_KEY, draft)
+    else sessionStorage.removeItem(DRAFT_KEY)
+  } catch { /* Utan sessionStorage finns inget utkast, redigeraren fungerar som förut */ }
 }
 
 // Delete confirmation dialog
@@ -86,10 +101,17 @@ export function Templates() {
   const [, navigate] = useLocation()
   const startProgram = (id: string) => navigate(`/log?template=${encodeURIComponent(id)}`)
   const [lastRuns, setLastRuns] = useState<Record<string, string>>({})
-  const [editingId, setEditingId] = useState<string | null>(null)
-  const [formName, setFormName] = useState('')
-  const [formExercises, setFormExercises] = useState<FormExercise[]>([])
-  const [showForm, setShowForm] = useState(false)
+  const [draft] = useState(readDraft)
+  const [editingId, setEditingId] = useState<string | null>(draft?.editingId ?? null)
+  const [formName, setFormName] = useState(draft?.formName ?? '')
+  const [formExercises, setFormExercises] = useState<FormExercise[]>(draft?.formExercises ?? [])
+  const [showForm, setShowForm] = useState(draft !== null)
+  // Formuläret som det öppnades: bara en ändring blir ett utkast, ett oändrat program öppnas inte igen nästa besök
+  const openedAs = useRef('')
+  useEffect(() => {
+    const now = JSON.stringify({ editingId, formName, formExercises } satisfies ProgramDraft)
+    writeDraft(showForm && now !== openedAs.current ? now : null)
+  }, [showForm, editingId, formName, formExercises])
   const [showStarters, setShowStarters] = useState(false)
   // Redigeraren öppnas överst på sidan: utan skroll gav ett tryck längre ned inget synligt svar på telefon
   useEffect(() => {
@@ -117,6 +139,8 @@ export function Templates() {
       const [ts, es, sessions] = await Promise.all([getAllTemplates(), getAllExercises(), getAllSessions()])
       setTemplates(ts)
       setAllExercises(es)
+      // Utkastets program kan vara raderat på en annan enhet: då finns inget att spara till
+      if (editingId && !ts.some(t => t.id === editingId)) cancelEdit()
       const latest: Record<string, string> = {}
       for (const session of sessions) {
         const key = session.templateName.trim().toLocaleLowerCase('sv-SE')
@@ -143,6 +167,7 @@ export function Templates() {
         defaultSetEntry: te.defaultSetEntry
       }
     })
+    openedAs.current = JSON.stringify({ editingId: template.id, formName: template.name, formExercises: exercises } satisfies ProgramDraft)
     setFormExercises(exercises)
     setShowForm(true)
   }
@@ -151,7 +176,9 @@ export function Templates() {
     setEditingId(null)
     setWeightDrafts({})
     setFormName('')
-    setFormExercises([{ exerciseId: '', exerciseName: '', defaultSetEntry: { sets: 3, reps: 10, weight: 0 } }])
+    const empty: FormExercise[] = [{ exerciseId: '', exerciseName: '', defaultSetEntry: { sets: 3, reps: 10, weight: 0 } }]
+    openedAs.current = JSON.stringify({ editingId: null, formName: '', formExercises: empty } satisfies ProgramDraft)
+    setFormExercises(empty)
     setShowForm(true)
   }
 

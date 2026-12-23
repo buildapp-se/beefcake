@@ -850,6 +850,10 @@ export async function signOutAndClear(): Promise<void> {
     tx.objectStore('activeWorkout').clear()
   ])
   await tx.done
+  // Halvskrivna formulär är också kontots. Bara appens egna: buildapp.se delas med andra appar
+  try {
+    for (const key of Object.keys(sessionStorage)) if (key.startsWith('beefcake-')) sessionStorage.removeItem(key)
+  } catch { /* Utan sessionStorage finns inga utkast */ }
 }
 
 export async function clearAllData(): Promise<void> {
