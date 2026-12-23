@@ -15,7 +15,7 @@ import type {
   BodyWeight
 } from '../models'
 import type { SnapshotData } from '../lib/snapshot'
-import { CLOUD_SETTING_KEYS, isCloudInSync, isCloudSyncConfigured, loadSnapshotFromCloud, restoreCloudRevision, syncSnapshot } from './cloudSyncService'
+import { clearFormDrafts, CLOUD_SETTING_KEYS, isCloudInSync, isCloudSyncConfigured, loadSnapshotFromCloud, restoreCloudRevision, syncSnapshot } from './cloudSyncService'
 import { signOutUser } from './authService'
 import { parseImportData } from '../lib/importValidation'
 import { historyVolume, perSideIds, setVolume, setsVolume, type PerSideIds } from '../lib/volume'
@@ -858,10 +858,7 @@ export async function signOutAndClear(): Promise<void> {
     tx.objectStore('activeWorkout').clear()
   ])
   await tx.done
-  // Halvskrivna formulär är också kontots. Bara appens egna: buildapp.se delas med andra appar
-  try {
-    for (const key of Object.keys(sessionStorage)) if (key.startsWith('beefcake-')) sessionStorage.removeItem(key)
-  } catch { /* Utan sessionStorage finns inga utkast */ }
+  clearFormDrafts()
 }
 
 export async function clearAllData(): Promise<void> {

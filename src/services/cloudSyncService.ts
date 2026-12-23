@@ -108,6 +108,13 @@ async function getKnownOwner(): Promise<string | null> {
   return typeof value === 'string' ? value : null
 }
 
+/** Halvskrivna formulär hör till kontot. Bara appens egna: buildapp.se delas med andra appar. */
+export function clearFormDrafts(): void {
+  try {
+    for (const key of Object.keys(sessionStorage)) if (key.startsWith('beefcake-')) sessionStorage.removeItem(key)
+  } catch { /* Utan sessionStorage finns inga utkast */ }
+}
+
 async function setKnownOwner(uid: string | null): Promise<void> {
   const db = await getDB()
   await db.put('settings', { key: OWNER_SETTING_KEY, value: uid })
@@ -247,6 +254,11 @@ async function loadSnapshotNow(
       if (JSON.stringify(await readLocal()) !== before) return false
     }
     if (owner !== uid) {
+      // Ett påbörjat pass är också förra ägarens. Bara gästens får följa med in i kontot.
+      if (owner !== GUEST_OWNER) {
+        await (await getDB()).delete('activeWorkout', 'current')
+        clearFormDrafts()
+      }
       // Stängs appen mitt i bytet får kontots data aldrig ligga under förra ägarens märke. Gästens pass
       // räknas som osynkade ('' är aldrig lika), ett annat kontos rester går varken att visa eller ladda upp.
       if (guest) await setSynced('')

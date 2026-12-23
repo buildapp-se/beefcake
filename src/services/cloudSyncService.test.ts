@@ -13,6 +13,7 @@ vi.mock('../models', () => ({
   getDB: async () => ({
     get: async (_store: string, key: string) => settings.has(key) ? { key, value: settings.get(key) } : undefined,
     put: async (_store: string, setting: { key: string; value: unknown }) => { settings.set(setting.key, setting.value) },
+    delete: async () => undefined,
     count: async (store: string) => storeCounts.get(store) ?? 0
   })
 }))

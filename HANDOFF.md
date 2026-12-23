@@ -8,6 +8,8 @@ blockers:
 reviewedAt: 2026-12-23
 ---
 
+**2026-12-23, påbörjat pass och kontobyte (gren `fix/utkast-konto`, klar).** Loggar ett annat konto in på samma enhet efter en utgången inloggning töms förra ägarens påbörjade pass och halvskrivna formulär innan kontots data läggs in. Samma konto och gästen behåller sitt. Test i `server/src/twoClients.test.ts`. Inte prövat på telefon.
+
 **2026-12-23, round 6, fault injection (gren `kvot6/2026-12-23`, worktree `C:\dev\_wt\beefcake-1223z`, klar).** Tio fel rättade, detaljer i BACKLOG under Byggt. Bara klienten, Workern orörd. Diffen granskad av samma session, ingen separat granskare fanns.
 - **Rättat:** förlorat svar, två flikar, återställning, utloggning med osynkat i annan flik, avbrott mellan pass och utkast, gästens pågående pass, fullt minne i loggvyn, ny dag, cardioutkastet.
 - **Prövat och i ordning:** 409, 429 och 500 vid sparning (passet kvar en gång, bannern säger det, nästa försök går upp). Ett simulerat dygn med sidbyten och nätet borta varannan timme: lyssnare 58 och noder 408 oförändrade, heap 10,4 till 12,3 MB, mest under de första sex timmarna. Inga pass sparades under dygnet.

@@ -827,4 +827,28 @@ describe('osynkat vid omstart', () => {
     expect(await names(b)).toContain('P3')
     expect(await b.data.getActiveWorkout()).toBeUndefined()
   })
+  it('ett påbörjat pass följer aldrig med till ett annat konto, men överlever samma kontos nya inloggning', async () => {
+    const { b } = await setup()
+    const draft = { date: '2026-09-01', templateId: 'custom', templateName: 'Mitt pass', exercises: [], startTime: 'x' }
+    await b.data.saveActiveWorkout(draft)
+    const again = await restart(b)
+    await again.data.syncSeed()
+    expect((await again.data.getActiveWorkout())?.templateName).toBe('Mitt pass')
+    auth.uid = 'other-uid'
+    try {
+      const other = await restart(again)
+      await other.data.syncSeed()
+      expect(await other.data.getActiveWorkout()).toBeUndefined()
+    } finally { auth.uid = 'test-uid' }
+  })
+  it('gästens påbörjade pass följer med in i kontot', async () => {
+    await setup()
+    auth.uid = null
+    const g = await fresh()
+    expect(await g.sync.canBrowseAsGuest()).toBe(true)
+    await g.data.saveActiveWorkout({ date: '2026-09-01', templateId: 'custom', templateName: 'Gästpass', exercises: [], startTime: 'x' })
+    auth.uid = 'test-uid'
+    await g.data.syncSeed()
+    expect((await g.data.getActiveWorkout())?.templateName).toBe('Gästpass')
+  })
 })
