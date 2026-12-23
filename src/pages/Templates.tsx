@@ -99,6 +99,8 @@ export function Templates() {
   const [error, setError] = useState<string | null>(null)
   const [deleteDialog, setDeleteDialog] = useState<{ id: string; name: string } | null>(null)
   const [toastMessage, setToastMessage] = useState<string | null>(null)
+  // Sparningen väntar in synken: ett andra tryck under tiden gav programmet två gånger
+  const [saving, setSaving] = useState(false)
   // Vikt som fritext medan man skriver, nyckel radens index. Samma mönster som kg i Logga pass:
   // `<input type="number">` följer webbläsarens/OS-lokal för decimaltecken och godkänner bara
   // komma ELLER punkt, aldrig båda, och ett kontrollerat fält nollar ett nyss skrivet kommatecken.
@@ -196,11 +198,14 @@ export function Templates() {
     : null
 
   async function trySave() {
+    setSaving(true)
     try {
       await handleSave()
     } catch (err) {
       console.error('Kunde inte spara program:', err)
       setToastMessage('Kunde inte spara programmet. Försök igen.')
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -276,6 +281,7 @@ export function Templates() {
   // Ett startprogram blir vanliga program i katalogen: samma createTemplate som formuläret,
   // övningarna hämtas eller skapas på namn. Pass som redan finns med samma namn hoppas över.
   async function addStarterProgram(p: StarterProgram) {
+    setSaving(true)
     try {
       const existing = new Set(templates.map(t => t.name))
       let added = 0
@@ -294,6 +300,8 @@ export function Templates() {
     } catch (err) {
       console.error('Kunde inte lägga till startprogram:', err)
       setToastMessage('Kunde inte lägga till programmet. Försök igen.')
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -398,7 +406,7 @@ export function Templates() {
           <Button variant="secondary" class="mb" onClick={addFormExercise}>+ Lägg till övning</Button>
 
           <div class="flex gap">
-            <Button onClick={trySave} disabled={missingForSave !== null}>Spara</Button>
+            <Button onClick={trySave} disabled={missingForSave !== null || saving}>{saving ? 'Sparar…' : 'Spara'}</Button>
             <Button variant="secondary" onClick={cancelEdit}>Avbryt</Button>
           </div>
           {missingForSave && <p class="text-xs text-muted mt-1 m-0">{missingForSave}</p>}
@@ -487,7 +495,7 @@ export function Templates() {
                   {' · '}{p.templates.map(t => t.name).join(', ')}
                 </p>
               </div>
-              <Button variant="secondary" onClick={() => addStarterProgram(p)}>Lägg till ({p.templates.length} pass)</Button>
+              <Button variant="secondary" disabled={saving} onClick={() => addStarterProgram(p)}>Lägg till ({p.templates.length} pass)</Button>
             </div>
           ))}
         </div>
