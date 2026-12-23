@@ -731,4 +731,91 @@ describe('osynkat vid omstart', () => {
     await log(a, 'ANDRA'); b = await restart(b); await b.data.syncSeed()
     expect(await names(b)).toContain('OSYNKAT')
   })
+
+  /** Uppladdningen når servern men svaret kommer aldrig fram. */
+  const answerLost = async (input: string, init?: RequestInit) => {
+    const response = await apiFetch(input, init)
+    if (init?.method === 'POST') throw new TypeError('Failed to fetch')
+    return response
+  }
+
+  it('svaret på uppladdningen försvann: ändringen efteråt vinner över den egna gamla uppladdningen vid nästa start', async () => {
+    const { b: b0 } = await setup()
+    let b = b0
+    vi.stubGlobal('fetch', answerLost); const logged = await log(b, 'FEL NAMN')
+    vi.stubGlobal('fetch', offline)
+    await b.data.updateSession(logged.id, { templateName: 'RÄTTAT' })
+    await b.data.deleteSession((await b.data.getAllSessions()).find(s => s.templateName === 'P1')!.id)
+    vi.stubGlobal('fetch', apiFetch)
+    b = await restart(b); await b.data.syncSeed()
+    expect(await names(b)).toEqual(['P2', 'RÄTTAT'])
+    expect(serverNames()).toEqual(['P2', 'RÄTTAT'])
+  })
+  it('svaret på uppladdningen försvann: nästa sparning går upp i stället för att ge en konflikt med sig själv', async () => {
+    const { b } = await setup()
+    vi.stubGlobal('fetch', answerLost); await log(b, 'P3')
+    vi.stubGlobal('fetch', apiFetch); await log(b, 'P4')
+    expect(b.sync.getCloudSyncError()).toBeNull()
+    expect(serverNames()).toEqual(['P1', 'P2', 'P3', 'P4'])
+  })
+  it('ett pass loggat efter en återställning som inte hann läsas in finns kvar vid nästa start', async () => {
+    const { b: b0 } = await setup()
+    let b = b0
+    const target = db.latestRevision() - 1
+    vi.stubGlobal('fetch', (u: string, i?: RequestInit) => u.endsWith('/api/restore') ? apiFetch(u, i) : offline())
+    await b.data.restoreCloudVersion(target).catch(() => 0)
+    await log(b, 'NYTT')
+    vi.stubGlobal('fetch', apiFetch)
+    b = await restart(b); await b.data.syncSeed()
+    expect(await names(b)).toContain('NYTT')
+    expect(serverNames()).toContain('NYTT')
+  })
+  it('osynkat laddas upp före en återställning, så versionen man lämnar går att hämta tillbaka', async () => {
+    const { b } = await setup()
+    const target = db.latestRevision() - 1
+    vi.stubGlobal('fetch', offline); await log(b, 'OSYNKAT'); vi.stubGlobal('fetch', apiFetch)
+    await b.data.restoreCloudVersion(target)
+    expect(await names(b)).toEqual(['P1'])
+    expect(db.rows.some(r => r.payload.includes('OSYNKAT'))).toBe(true)
+  })
+  it('två flikar: en inläsning som började före den andra flikens sparning skriver inte tillbaka det gamla', async () => {
+    const { b } = await setup()
+    const tab2 = await restart(b)
+    // Flik 1 läser det lokala och väntar på servern; under tiden raderar flik 2 ett pass och loggar ett nytt
+    let release!: () => void; const gate = new Promise<void>(r => { release = r })
+    let first = true
+    vi.stubGlobal('fetch', async (u: string, i?: RequestInit) => { if (first) { first = false; await gate } return apiFetch(u, i) })
+    const load = b.data.syncSeed(); await new Promise(r => setTimeout(r, 50))
+    await tab2.data.deleteSession((await tab2.data.getAllSessions()).find(s => s.templateName === 'P1')!.id)
+    await log(tab2, 'FLIK 2')
+    expect(serverNames()).toEqual(['FLIK 2', 'P2'])
+    release(); await load
+    expect(serverNames()).toEqual(['FLIK 2', 'P2'])
+    expect(await names(b)).toEqual(['FLIK 2', 'P2'])
+  })
+  it('utloggning i en flik vet om att en annan flik har osynkat', async () => {
+    const { b } = await setup()
+    const tab2 = await restart(b)
+    vi.stubGlobal('fetch', offline); await log(tab2, 'OSYNKAT')
+    expect(b.sync.getCloudSyncError()).toBeNull()
+    expect(await b.data.hasUnsyncedChanges()).toBe(true)
+    vi.stubGlobal('fetch', apiFetch)
+    expect(await b.data.hasUnsyncedChanges()).toBe(false)
+    expect(serverNames()).toContain('OSYNKAT')
+  })
+  it('dör appen precis när passet sparats ligger utkastet inte kvar: då loggades passet två gånger', async () => {
+    const { b } = await setup()
+    await b.data.saveActiveWorkout({ date: '2026-09-01', templateId: 'custom', templateName: 'Fritt pass', exercises: [], startTime: 'x' })
+    const original = IDBDatabase.prototype.transaction
+    // Allt efter transaktionen som sparar passet uteblir
+    let dead = false
+    IDBDatabase.prototype.transaction = function (this: IDBDatabase, ...args: Parameters<typeof original>) {
+      if (dead) throw new Error('dödad')
+      if (args[1] === 'readwrite') dead = true
+      return original.apply(this, args)
+    }
+    try { await log(b, 'P3').catch(() => 0) } finally { IDBDatabase.prototype.transaction = original }
+    expect(await names(b)).toContain('P3')
+    expect(await b.data.getActiveWorkout()).toBeUndefined()
+  })
 })

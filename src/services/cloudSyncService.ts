@@ -24,11 +24,13 @@ const GUEST_OWNER = 'guest'
 const SWITCHING_OWNER = 'switching'
 /** Fingeravtryck av det kontot senast bevisligen hade gemensamt med enheten. Skiljer sig det lokala finns något osynkat. */
 const SYNCED_SETTING_KEY = 'synced-snapshot'
+/** Fingeravtryck av den senaste uppladdningen, sparat innan den skickas: så känns den igen om svaret försvinner. */
+const UPLOADING_SETTING_KEY = 'uploading-snapshot'
 /** Skrevs före 2026-12-23 när gästens pass väntade på uppladdning; läses bara när SYNCED saknas. */
 const PENDING_SETTING_KEY = 'guest-merge-pending'
 const SNAPSHOT_STORES = ['templates', 'exercises', 'sessions', 'exerciseHistory', 'bodyWeight'] as const
 /** Inställningarna som töms vid utloggning, tillsammans med passen (OWASP 2026-09-16, A01). */
-export const CLOUD_SETTING_KEYS = [REVISION_SETTING_KEY, OWNER_SETTING_KEY, SYNCED_SETTING_KEY, PENDING_SETTING_KEY] as const
+export const CLOUD_SETTING_KEYS = [REVISION_SETTING_KEY, OWNER_SETTING_KEY, SYNCED_SETTING_KEY, UPLOADING_SETTING_KEY, PENDING_SETTING_KEY] as const
 const apiUrl = typeof import.meta.env.VITE_BEEFCAKE_API_URL === 'string'
   ? import.meta.env.VITE_BEEFCAKE_API_URL.replace(/\/$/, '')
   : ''
@@ -68,8 +70,24 @@ async function fingerprint(snapshot: SnapshotData | null): Promise<string> {
   return [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2, '0')).join('')
 }
 
-/** `null` glömmer: då räknas inget lokalt som osynkat och servern vinner vid nästa inläsning. */
-async function setSynced(value: string | null): Promise<void> {
+/**
+ * Var på servern det lokala utgår från. Läses alltid före det lokala: en annan flik kan synka däremellan, och
+ * en ny revision ihop med gammal data skulle skriva över den flikens pass. Omvänt blir det bara en konflikt.
+ */
+interface SyncBase { revision: number; uploading: unknown }
+
+async function readBase(): Promise<SyncBase> {
+  const db = await getDB()
+  return { revision: await getKnownRevision(), uploading: (await db.get('settings', UPLOADING_SETTING_KEY))?.value }
+}
+
+/** Ligger enhetens egen uppladdning överst på servern, fast svaret aldrig kom, är det den revisionen det lokala bygger på. */
+async function baseRevision(base: SyncBase, server: ServerSnapshot): Promise<number> {
+  return server.revision !== base.revision && server.data && await fingerprint(server.data) === base.uploading
+    ? server.revision : base.revision
+}
+
+async function setSynced(value: string): Promise<void> {
   const db = await getDB()
   await db.put('settings', { key: SYNCED_SETTING_KEY, value })
   await db.put('settings', { key: PENDING_SETTING_KEY, value: false })
@@ -118,10 +136,12 @@ export function getCloudSyncError(): string | null {
   return syncError
 }
 
-/** Väntar in pågående synk och svarar om den senaste gick bra. */
-export async function isCloudInSync(): Promise<boolean> {
+/** Har kontot det som ligger på enheten? Läses ur märket, inte ur syncError: en annan flik kan ha misslyckats. */
+export async function isCloudInSync(readLocal: () => Promise<SnapshotData>): Promise<boolean> {
   await syncQueue
-  return syncError === null
+  const db = await getDB()
+  const synced = (await db.get('settings', SYNCED_SETTING_KEY))?.value
+  return typeof synced === 'string' ? await fingerprint(await readLocal()) === synced : syncError === null
 }
 
 export function subscribeToCloudSyncError(listener: (error: string | null) => void): () => void {
@@ -145,7 +165,9 @@ async function getServerSnapshot(): Promise<ServerSnapshot> {
 /** Läser det lokala först när kön är framme: en inläsning före i kön kan ha lagt till en annan enhets pass. */
 export async function syncSnapshot(readLocal: () => Promise<SnapshotData>): Promise<void> {
   const next = syncQueue.then(async () => {
-    if (isCloudSyncConfigured()) await syncSnapshotNow(await readLocal())
+    if (!isCloudSyncConfigured()) return
+    const base = await readBase()
+    await syncSnapshotNow(await readLocal(), base)
   })
   syncQueue = next.catch(() => undefined)
   return next
@@ -186,6 +208,7 @@ async function loadSnapshotNow(
   if (!isCloudSyncConfigured()) return false
 
   try {
+    const base = await readBase()
     const local = await readLocal()
     const before = JSON.stringify(local)
     const server = await getServerSnapshot()
@@ -194,10 +217,10 @@ async function loadSnapshotNow(
     // Samma revision som enheten känner till: det lokala är en ren fortsättning, ladda upp det som det är.
     // En tömd enhet får inte tömma kontot, då gäller servern.
     const sameContent = await fingerprint(local) === await fingerprint(server.data)
-    if (owner !== null && owner === uid && server.revision === await getKnownRevision()
+    if (owner !== null && owner === uid && server.revision === await baseRevision(base, server)
       && hasTrainingData(local) && !sameContent) {
       // Misslyckas det visar synkbannern felet och det lokala ligger kvar till nästa försök
-      await syncSnapshotNow(local).catch(() => undefined)
+      await syncSnapshotNow(local, base).catch(() => undefined)
       return false
     }
     // Gästens pass, och pass som aldrig kom upp innan en annan enhet sparade, slås ihop med kontot
@@ -211,7 +234,7 @@ async function loadSnapshotNow(
       : selectAuthoritativeSnapshot(server.data)
     if (owner !== null && owner === uid) {
       // Vanliga fallet: enheten har redan exakt serverns snapshot, inget att skriva om
-      if (!guest && server.revision === await getKnownRevision() && sameContent) {
+      if (!guest && server.revision === base.revision && sameContent) {
         await setSynced(await fingerprint(local))
         setSyncError(null)
         return false
@@ -233,7 +256,7 @@ async function loadSnapshotNow(
     await setKnownOwner(uid)
     setSyncError(null)
     // Misslyckas uppladdningen visar synkbannern felet, och nästa sparning eller start försöker igen
-    if (guest) await syncSnapshotNow(snapshot).catch(() => undefined)
+    if (guest) await syncSnapshotNow(snapshot, { ...base, revision: server.revision }).catch(() => undefined)
     return true
   } catch (error) {
     const message = syncErrorMessage(error, 'D1 kunde inte läsas.')
@@ -242,7 +265,7 @@ async function loadSnapshotNow(
   }
 }
 
-async function syncSnapshotNow(snapshot: SnapshotData): Promise<void> {
+async function syncSnapshotNow(snapshot: SnapshotData, base: SyncBase): Promise<void> {
   if (!isCloudSyncConfigured()) return
 
   try {
@@ -255,8 +278,8 @@ async function syncSnapshotNow(snapshot: SnapshotData): Promise<void> {
     if (owner !== null && owner !== uid) {
       throw new Error('Datan på enheten hör till ett annat konto. Ladda om sidan.')
     }
-    const knownRevision = await getKnownRevision()
     const server = await getServerSnapshot()
+    const knownRevision = await baseRevision(base, server)
     const data = snapshot
     let expectedRevision = knownRevision
 
@@ -276,6 +299,8 @@ async function syncSnapshotNow(snapshot: SnapshotData): Promise<void> {
       throw new Error(`Serverkonflikt: lokal revision ${knownRevision}, serverrevision ${server.revision}.`)
     }
 
+    // Går märket inte att spara (fullt minne) laddas passen upp ändå
+    await (await getDB()).put('settings', { key: UPLOADING_SETTING_KEY, value: await fingerprint(data) }).catch(() => undefined)
     const response = await fetch(`${apiUrl}/api/snapshot`, {
       method: 'POST',
       signal: timeoutSignal(),
@@ -328,8 +353,9 @@ export async function listCloudRevisions(): Promise<CloudRevision[]> {
  * Återställer en tidigare version: servern skriver den som en ny revision, inget raderas.
  * Går i samma kö som sparningarna. Det lokala byts först när anroparen läser in D1 igen (syncSeed).
  */
-export async function restoreCloudRevision(revision: number): Promise<void> {
+export async function restoreCloudRevision(revision: number, readLocal: () => Promise<SnapshotData>): Promise<void> {
   const next = syncQueue.then(async () => {
+    const local = await readLocal()
     const response = await fetch(`${apiUrl}/api/restore`, {
       method: 'POST',
       signal: timeoutSignal(),
@@ -338,8 +364,9 @@ export async function restoreCloudRevision(revision: number): Promise<void> {
     })
     if (response.status === 409) throw new Error('En annan enhet har sparat sedan sidan laddades. Ladda om sidan och försök igen.')
     if (!response.ok) throw new Error(`Versionen kunde inte återställas (${response.status}).`)
-    // Det lokala är den version användaren valde bort: det får inte slås ihop med den återställda
-    await setSynced(null)
+    // Det lokala är den version användaren valde bort och räknas inte som osynkat. Loggas något mer
+    // innan den återställda lästs in är det osynkat, och då slås de ihop
+    await setSynced(await fingerprint(local))
   })
   syncQueue = next.catch(() => undefined)
   return next

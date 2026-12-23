@@ -326,8 +326,8 @@ export async function createSession(
     }
   }
 
-  // Atomär transaktion som skriver till alla tre stores
-  const tx = db.transaction(['sessions', 'exerciseHistory', 'templates'], 'readwrite')
+  // Utkastet blir passet i samma transaktion: dör appen emellan låg det annars kvar och loggades en gång till
+  const tx = db.transaction(['sessions', 'exerciseHistory', 'templates', 'activeWorkout'], 'readwrite')
   await tx.objectStore('sessions').put(session)
   for (const h of history) {
     await tx.objectStore('exerciseHistory').put(h)
@@ -335,8 +335,8 @@ export async function createSession(
   if (template) {
     await tx.objectStore('templates').put(template)
   }
+  await tx.objectStore('activeWorkout').delete('current')
   await tx.done
-  await clearActiveWorkout()
   await syncCloudData()
 
   return session
@@ -656,6 +656,10 @@ export async function exportAllData(): Promise<string> {
   return JSON.stringify({ templates, exercises, sessions, exerciseHistory: history, bodyWeight }, null, 2)
 }
 
+async function readLocalSnapshot(): Promise<SnapshotData> {
+  return JSON.parse(await exportAllData()) as SnapshotData
+}
+
 export async function importAllData(json: string): Promise<void> {
   await replaceDataInLocal(parseImportData(json))
   await uploadSnapshot()
@@ -684,8 +688,12 @@ function exerciseKey(name: string): string {
  * skriver den som en ny revision och enheten läser in den. Inget raderas på servern.
  */
 export async function restoreCloudVersion(revision: number): Promise<void> {
-  await restoreCloudRevision(revision)
-  await loadSnapshotFromCloud(async () => JSON.parse(await exportAllData()) as SnapshotData, replaceDataInLocal)
+  // Versionen man lämnar ska gå att hämta tillbaka, och det osynkade finns bara här
+  if (await hasUnsyncedChanges()) {
+    throw new Error('Enheten har ändringar som inte är sparade på kontot, och de skulle försvinna. Ladda om sidan och försök igen.')
+  }
+  await restoreCloudRevision(revision, readLocalSnapshot)
+  await loadSnapshotFromCloud(readLocalSnapshot, replaceDataInLocal)
 }
 
 function sessionKey(date: string, templateName: string): string {
@@ -694,7 +702,7 @@ function sessionKey(date: string, templateName: string): string {
 
 /** @param seedEmpty seeda en tom databas med Excel-historiken. Förval: bara utan moln, en ny användare i D1 startar tom. */
 export async function syncSeed(seedEmpty = !isCloudSyncConfigured()): Promise<{ sessionsAdded: number; exercisesAdded: number; replaced: boolean }> {
-  const replaced = await loadSnapshotFromCloud(async () => JSON.parse(await exportAllData()) as SnapshotData, replaceDataInLocal)
+  const replaced = await loadSnapshotFromCloud(readLocalSnapshot, replaceDataInLocal)
   const backfilled = await backfillExerciseMeta()
 
   const db = await getDB()
@@ -830,7 +838,7 @@ export async function exportSessionsCSV(): Promise<string> {
 
 /** Finns det något på enheten som kontot kanske saknar? Försöker ladda upp det först. Fråga före signOutAndClear. */
 export async function hasUnsyncedChanges(): Promise<boolean> {
-  if (await isCloudInSync()) return false
+  if (await isCloudInSync(readLocalSnapshot)) return false
   return uploadSnapshot().then(() => false, () => true)
 }
 
@@ -866,7 +874,7 @@ export async function clearAllData(): Promise<void> {
 
 /** Laddar upp det lokala och kastar om det inte gick: import, "Radera all data" och utloggning måste veta. */
 export async function uploadSnapshot(): Promise<void> {
-  await syncSnapshot(async () => JSON.parse(await exportAllData()) as SnapshotData)
+  await syncSnapshot(readLocalSnapshot)
 }
 
 /**
