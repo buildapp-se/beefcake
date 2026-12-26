@@ -51,7 +51,7 @@
 
 - [ ] `[P3]` "+ Superset" mellan varje kort i loggvyn tar mycket plats på dator, placeringen är Patriks val (från utvärderingen 2026-12-12; de tre andra delarna, RPE på telefon, klara uppvärmningsvikter i plattraderna och sökfältet under headern, rättade 2026-12-23, se Byggt)
 
-- [ ] `[P2]` Hem och Statistik räknar en tangerad vikt som nytt PR: ett pass med ett enda set Chins på den vanliga vikten (70 kg) gav "1 nytt PR" på Hem, medan passöversikten rätt visade inget rekord (sett 2026-12-26). `getPRs` läser raderna i id-ordning, så ett nytt pass kan komma före de gamla och datumet blir i dag. Patriks val, för det ändrar hur sparade pass räknas: ska bara ett slaget rekord räknas, med datumet då det först sattes? (förslag: ja)
+- [x] (rättat 2026-12-26: raderna läses i datumordning) `[P2]` Hem och Statistik räknar en tangerad vikt som nytt PR: ett pass med ett enda set Chins på den vanliga vikten (70 kg) gav "1 nytt PR" på Hem, medan passöversikten rätt visade inget rekord (sett 2026-12-26). `getPRs` läser raderna i id-ordning, så ett nytt pass kan komma före de gamla och datumet blir i dag. Patriks val, för det ändrar hur sparade pass räknas: ska bara ett slaget rekord räknas, med datumet då det först sattes? (förslag: ja)
 
 ## Byggt
 

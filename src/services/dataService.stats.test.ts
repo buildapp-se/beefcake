@@ -311,6 +311,13 @@ describe('statistik', () => {
     ])
   })
 
+  it('getPRs: ett nyare pass som ligger först i databasen tar inte över datumet med samma vikt', async () => {
+    const db = await getDB()
+    await db.put('exerciseHistory', hist('1', 'a', '2026-01-09', [[70, 8]]))
+    await db.put('exerciseHistory', hist('2', 'a', '2026-01-02', [[70, 8]]))
+    expect(await getPRs()).toMatchObject([{ maxWeightDate: '2026-01-02', maxVolumeDate: '2026-01-02' }])
+  })
+
   it('getExerciseRecords och getEstimated1RM räknar Epley upp till tio reps', async () => {
     // Första gången finns inget rekord att slå: annars fick varje ny övning PR-märket
     expect(await getExerciseRecords('a')).toBeNull()

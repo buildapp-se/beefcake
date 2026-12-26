@@ -256,3 +256,7 @@ Verifierat på grenen: 185 tester, lint, `server:check`, build.
 ## 2026-12-22: gammal gren sammanslagen
 
 Testerna från grenen `compute/2026-12-02` (backup, seed i olika skiftläge, e1RM) är sammanslagna till master. Bara tester, ingen ändrad appkod. `npm test` 392 gröna med `VITE_BEEFCAKE_API_URL=` tom; med `.env.local` faller fyra tester på nätet.
+
+## 2026-12-26: tangerad vikt räknas inte som nytt PR (klart)
+
+`getPRs` läser historiken i datumordning. Test i `dataService.stats.test.ts` som föll före.

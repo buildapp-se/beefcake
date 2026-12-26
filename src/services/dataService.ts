@@ -508,7 +508,8 @@ export async function getPRs(): Promise<{ exerciseId: string; exerciseName: stri
   const [history, perSide] = await Promise.all([db.getAll('exerciseHistory'), getPerSideIds()])
   const map = new Map<string, { exerciseName: string; maxWeight: number; maxVolume: number; maxWeightDate: string; maxVolumeDate: string }>()
 
-  for (const h of history) {
+  // Äldst först: raderna ligger i id-ordning, och då fick en tangerad vikt dagens datum och räknades som nytt PR.
+  for (const h of history.sort((a, b) => a.date.localeCompare(b.date))) {
     const maxWeight = Math.max(...h.setEntries.map(s => s.weight))
     const totalVolume = historyVolume(h, perSide)
     
