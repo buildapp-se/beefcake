@@ -23,7 +23,7 @@ import {
   updateTemplate
 } from '../services/dataService'
 import { setCompletedInSuperset, supersetGroup, unlinkAt } from '../lib/superset'
-import { startRestTimer, triggerHaptic } from '../services/timerService'
+import { startRestTimer, stopRestTimer, triggerHaptic } from '../services/timerService'
 import { formatDateCompact, formatDateShort, isISODate, mondayISO } from '../lib/date'
 import { bySets, formatSet, joinSetTexts, formatSetCompact, formatWeight, parseDecimal } from '../lib/format'
 import { barWeightFor, formatPlatesPerSide } from '../lib/plates'
@@ -121,9 +121,10 @@ export function LogSession() {
   // Övningsväljaren: ny övning sist, eller byt den på platsen
   const [picker, setPicker] = useState<{ swap: number | null } | null>(null)
   const [trainingCounts, setTrainingCounts] = useState<ReadonlyMap<string, number>>(new Map())
-  // En ändring som jämnade ut olika set går att ångra så länge inget annat hänt sedan dess
-  const [undo, setUndo] = useState<{ before: LogFormExercise[]; after: LogFormExercise[] } | null>(null)
+  // En ändring som jämnade ut olika set, och ett borttaget set eller en borttagen övning, går att ångra så länge inget annat hänt sedan dess
+  const [undo, setUndo] = useState<{ before: LogFormExercise[]; after: LogFormExercise[]; open?: ReadonlySet<number> } | null>(null)
   const typedFromRef = useRef<LogFormExercise[] | null>(null)
+  const lastChangeRef = useRef<LogFormExercise[] | null>(null)
   // De förifyllda övningarna. Så länge listan är orörd är passet inte påbörjat och lämnar inget utkast
   const pristineRef = useRef<LogFormExercise[] | null>(null)
   // Efter Klar ska nästa set synas ovanför panelen
@@ -739,8 +740,21 @@ export function LogSession() {
     const ex = exercises[exerciseIdx]
     const after = exercises.map((e, i) => i === exerciseIdx ? { ...e, setEntries: changeSets(ex.setEntries, setIdx, patch, logSettings.sameForAll) } : e)
     setExercises(after)
+    lastChangeRef.current = after
     const old = before[exerciseIdx]?.setEntries ?? []
     setUndo(flattened(old, after[exerciseIdx].setEntries, patch.weight !== undefined ? 'weight' : 'reps') ? { before, after } : null)
+  }
+
+  // Skrivet i ett fält. null: det skrivna suddades eller går inte att läsa, då gäller värdet före (ett suddat "85" sparades som 8).
+  // Har något annat hänt sedan fältet fick fokus (iOS behåller fokus när Klar trycks) räknas "före" därifrån.
+  function typeSet(exerciseIdx: number, setIdx: number, patch: { weight?: number; reps?: number } | null) {
+    if (exercises !== lastChangeRef.current || !typedFromRef.current) typedFromRef.current = exercises
+    const before = typedFromRef.current
+    if (patch) changeSet(exerciseIdx, setIdx, patch, before)
+    else {
+      setExercises(before)
+      setUndo(null)
+    }
   }
 
   // Uppvärmning: tre set före första arbetssetet, 40, 60, 80 % avrundat till 2,5 kg, aldrig under stången
@@ -861,7 +875,9 @@ export function LogSession() {
 
   function removeExercise(idx: number) {
     closeCardTools()
-    setExercises(prev => unlinkAt(prev, idx).filter((_, i) => i !== idx))
+    const after = unlinkAt(exercises, idx).filter((_, i) => i !== idx)
+    setExercises(after)
+    setUndo({ before: exercises, after, open: openExercises })
     // Korten under den borttagna flyttar upp ett steg och tar sitt öppet-läge med sig
     setOpenExercises(prev => new Set([...prev].filter(i => i !== idx).map(i => i > idx ? i - 1 : i)))
     setFocusedSet(prev => !prev || prev.exIdx === idx ? null : { ...prev, exIdx: prev.exIdx > idx ? prev.exIdx - 1 : prev.exIdx })
@@ -903,6 +919,7 @@ export function LogSession() {
       setEntries: ex.setEntries.filter((_, i) => i !== setIdx)
     }
     setExercises(newExercises)
+    setUndo({ before: exercises, after: newExercises })
   }
 
   function moveExercise(fromIndex: number, toIndex: number) {
@@ -997,6 +1014,7 @@ export function LogSession() {
       // Gästen påminns efter varje pass: passen finns bara på enheten tills ett konto skapas
       if (guest) announceGuestSave()
       ownDraftRef.current = null
+      stopRestTimer()
       setSaved(true)
       setExercises([])
       await clearActiveWorkout()
@@ -1032,6 +1050,7 @@ export function LogSession() {
     // En annan flik kan redan ha ett nytt pass i utkastet: det får en inaktuell flik inte radera
     if (!(await draftTakenElsewhere())) await clearActiveWorkout()
     ownDraftRef.current = null
+    stopRestTimer()
     setCancelDialogOpen(false)
     setExercises([])
     navigate('/')
@@ -1144,8 +1163,8 @@ export function LogSession() {
             onSameForAll={on => saveSettings({ sameForAll: on })}
             onStep={(field, delta) => adjustSetValues(curEx, curSet, field === 'weight' ? delta : 0, field === 'reps' ? delta : 0)}
             onTypeStart={() => { typedFromRef.current = exercises }}
-            onType={(field, value) => changeSet(curEx, curSet, { [field]: value }, typedFromRef.current ?? exercises)}
-            onUndo={undo && undo.after === exercises ? () => { setExercises(undo.before); setUndo(null) } : null}
+            onType={(field, value) => typeSet(curEx, curSet, value === null ? null : { [field]: value })}
+            onUndo={undo && undo.after === exercises ? () => { setExercises(undo.before); if (undo.open) setOpenExercises(undo.open); setUndo(null) } : null}
             onAddSet={() => { setOpenExercises(prev => new Set(prev).add(curEx)); addSet(curEx) }}
             action={allSetsDone ? { label: saving ? 'Sparar…' : 'Slutför och spara', onClick: handleFinishSession, disabled: saving || unnamedWithSets || !dateValid }
               : !current ? null
@@ -1433,7 +1452,7 @@ export function LogSession() {
                                         const text = (e.target as HTMLInputElement).value
                                         setInputDrafts(prev => ({ ...prev, [weightKey]: text }))
                                         const parsed = parseDecimal(text)
-                                        if (parsed !== null) changeSet(exIdx, setIdx, { weight: Math.max(0, Math.min(500, parsed)) }, typedFromRef.current ?? exercises)
+                                        typeSet(exIdx, setIdx, parsed === null ? null : { weight: Math.max(0, Math.min(500, parsed)) })
                                       }}
                                       onBlur={() => dropDraft(weightKey)}
                                       class="set-input"
@@ -1457,9 +1476,9 @@ export function LogSession() {
                                       onInput={(e: Event) => {
                                         const text = (e.target as HTMLInputElement).value
                                         setInputDrafts(prev => ({ ...prev, [repsKey]: text }))
-                                        // Tomt eller 0 sparas inte: fältet går tillbaka till förra värdet när det lämnas
+                                        // Tomt eller 0 sparas inte: setet går tillbaka till värdet före
                                         const reps = Number.parseInt(text, 10)
-                                        if (reps >= 1) changeSet(exIdx, setIdx, { reps: Math.min(100, reps) }, typedFromRef.current ?? exercises)
+                                        typeSet(exIdx, setIdx, reps >= 1 ? { reps: Math.min(100, reps) } : null)
                                       }}
                                       onBlur={() => dropDraft(repsKey)}
                                       class="set-input"

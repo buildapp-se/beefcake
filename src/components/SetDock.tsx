@@ -19,9 +19,10 @@ export function SetDock({ name, setLabel, set, perSide, kgSteps, sameForAll, onS
   sameForAll: boolean
   onSameForAll: (on: boolean) => void
   onStep: (field: Field, delta: number) => void
-  onType: (field: Field, value: number) => void
+  /** null: det skrivna suddades eller går inte att läsa */
+  onType: (field: Field, value: number | null) => void
   onTypeStart: () => void
-  /** Finns när ändringen jämnade ut set som var olika */
+  /** Finns när ändringen jämnade ut set som var olika, eller tog bort något */
   onUndo: (() => void) | null
   onAddSet: () => void
   action: { label: string; onClick: () => void; disabled?: boolean } | null
@@ -75,7 +76,7 @@ function DockField({ label, unit, value, parse, onType, onStart }: {
   unit: string
   value: number | undefined
   parse: (text: string) => number | null
-  onType: (value: number) => void
+  onType: (value: number | null) => void
   onStart: () => void
 }) {
   const [draft, setDraft] = useState<string | null>(null)
@@ -94,8 +95,7 @@ function DockField({ label, unit, value, parse, onType, onStart }: {
         onInput={e => {
           const text = e.currentTarget.value
           setDraft(text)
-          const parsed = parse(text)
-          if (parsed !== null) onType(parsed)
+          onType(parse(text))
         }}
         onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur() }}
         onBlur={() => setDraft(null)}

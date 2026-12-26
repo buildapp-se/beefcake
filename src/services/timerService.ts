@@ -97,6 +97,12 @@ export function startRestTimer(seconds?: number): void {
   window.dispatchEvent(new CustomEvent('beefcake-start-timer', { detail: { seconds } }))
 }
 
+/** Passet är slut eller avbrutet: en vila som pågår ska inte larma. */
+export function stopRestTimer(): void {
+  saveRestDeadline(null)
+  window.dispatchEvent(new CustomEvent('beefcake-stop-timer'))
+}
+
 export function triggerHaptic(pattern: number | number[] = 40): void {
   if (typeof window !== 'undefined' && 'vibrate' in navigator) {
     try {

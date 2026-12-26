@@ -220,6 +220,12 @@ export function RestTimer() {
     setStatus('idle')
   }
 
+  // Utan beroenden: reset läser snabbvalet, så lyssnaren byts vid varje rendering
+  useEffect(() => {
+    window.addEventListener('beefcake-stop-timer', reset)
+    return () => window.removeEventListener('beefcake-stop-timer', reset)
+  })
+
   async function enableNotifications() {
     const permission = await requestRestTimerNotifications()
     setNotificationPermission(permission)

@@ -1,12 +1,13 @@
 import { Fragment } from 'preact'
 import { useState, useEffect } from 'preact/hooks'
 import { Link, useLocation } from 'wouter'
-import { getAllSessions, getActiveWorkout, clearActiveWorkout, getPRs, getPerSideIds, getWeeklyHardSetsPerMuscleGroup } from '../services/dataService'
+import { getAllSessions, getAllTemplates, getActiveWorkout, clearActiveWorkout, getPRs, getPerSideIds, getWeeklyHardSetsPerMuscleGroup } from '../services/dataService'
 import { formatDateWithWeekday, formatDateCompact, daysBetween, daysAgoText, todayISO, mondayISO } from '../lib/date'
 import { classifyWeeklySets, SET_LOAD_LABELS } from '../lib/hypertrophy'
 import { exercisesVolume, type PerSideIds } from '../lib/volume'
-import { nextPrograms, type NextProgram } from '../lib/nextPrograms'
+import { inCurrentPrograms, nextPrograms, type NextProgram } from '../lib/nextPrograms'
 import { comebackLoad, loadPercent } from '../lib/dayPlan'
+import { stopRestTimer } from '../services/timerService'
 import { cardioSummary } from '../lib/cardio'
 import { Card } from '../components/Card'
 import { Button } from '../components/Button'
@@ -42,12 +43,13 @@ export function Home() {
       setLoading(true)
       setError(null)
       const monday = mondayISO()
-      const [sessions, active, prs, groups, perSideNow] = await Promise.all([
+      const [sessions, active, prs, groups, perSideNow, programs] = await Promise.all([
         getAllSessions(),
         getActiveWorkout(),
         getPRs(),
         getWeeklyHardSetsPerMuscleGroup(monday),
-        getPerSideIds()
+        getPerSideIds(),
+        getAllTemplates()
       ])
       const weekSessions = sessions.filter(s => s.date >= monday)
       setWeek({
@@ -68,7 +70,7 @@ export function Home() {
         setActiveWorkout(null)
       }
       if (sessions.length > 0) {
-        setNextPrograms(nextPrograms(sessions.filter(s => !s.cardio && s.templateId !== 'custom')))
+        setNextPrograms(nextPrograms(inCurrentPrograms(sessions.filter(s => !s.cardio && s.templateId !== 'custom'), programs)))
       }
     } catch (err) {
       setError('Kunde inte ladda data. Försök igen.')
@@ -138,7 +140,7 @@ export function Home() {
           <p>Om du avbryter rensas ditt påbörjade pass och ändringarna försvinner.</p>
           <div class="flex gap mt justify-end">
             <Button variant="secondary" onClick={() => setCancelOpen(false)}>Fortsätt träna</Button>
-            <Button variant="danger" onClick={async () => { await clearActiveWorkout(); setCancelOpen(false); setActiveWorkout(null) }}>Avbryt pass</Button>
+            <Button variant="danger" onClick={async () => { await clearActiveWorkout(); stopRestTimer(); setCancelOpen(false); setActiveWorkout(null) }}>Avbryt pass</Button>
           </div>
         </Dialog>
       )}
