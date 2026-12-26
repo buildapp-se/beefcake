@@ -1,11 +1,11 @@
 ---
 schemaVersion: 1
 status: active
-currentGoal: "Cardio och superset publicerade 2026-10-22, väntar på ett riktigt pass på telefonen"
-nextAction: "Slå på 'Räkna reps per sida' (⋯ på övningskortet) för dina ensidiga övningar, till exempel utfall. Sedan tidigare: Kör ett pass på telefonen med nya loggvyn (2026-12-22): Starta lättare från Hem, ändra vikten i panelen, + Set, vilan. Sedan tidigare: Förbättringar, mutation och rubrikordning 2026-11-04 mergade och deployade via Pages (mörkt läge har nu marinblå text på röda ytor). Kör ett pass på telefonen med ett superset (plus mellan korten) och logga en promenad: kolla att bockningen följer med, att programmet minns kopplingen och att cardiot syns grönt och håller streaken. Öppet från 2026-10-22: ångra-buggen i Historik (P2). Sedan tidigare: prova på telefonen fynden från 2026-10-11: stegknapparna följer kg eller reps, flera övningar öppna, 'Som förra gången' efter ett pass med testset. Två nya öppna i BACKLOG: höjningsfrågan vid programbyte (P2), obockade set sparas (P3). Sedan tidigare: stäng och öppna appen (ska visa passen utan 'Hämtar dina pass…'), bocka av ett set (raden 'Vila' ska ligga ovanför menyn). Samma dag efter prov på telefon: vilans sluttid sparas och ett laddfel raderar inte utkastet (`b2d0e16`). Öppet i BACKLOG: var Julias pass tog vägen (P1), pass loggade utan nät (P1), Cloudflares cache av `sw.js` (P2), Patriks okända felmeddelande (P2). Sedan tidigare: prova höjningsförslaget inloggad på telefonen: öppna ett program med en övning som stått still, gå igenom popupen och se att valet finns kvar på en annan enhet. Öppet sedan tidigare: inloggat flöde och gästläge på iPhone efter designgranskningen, webb-push för vilotimer, latmask-brevets första utskick och Firebase sign-up-kontrollen."
+currentGoal: "Nya loggvyn (2026-12-22), offlinesynken och ensidiga övningar är ute och väntar på ett riktigt pass på telefonen."
+nextAction: "Kör ett pass på telefonen med nya loggvyn, även i flygläge, och slå på Räkna reps per sida för ensidiga övningar. Ta sedan de öppna P0 och P1 i BACKLOG."
 blockers:
   - "Firebase: Julia kan logga in på buildapp.se, så domänen fungerar; det är inte verifierat om sign-up är avstängt"
-reviewedAt: 2026-12-23
+reviewedAt: 2026-12-26
 ---
 
 **2026-12-23, påbörjat pass och kontobyte (gren `fix/utkast-konto`, klar).** Loggar ett annat konto in på samma enhet efter en utgången inloggning töms förra ägarens påbörjade pass och halvskrivna formulär innan kontots data läggs in. Samma konto och gästen behåller sitt. Test i `server/src/twoClients.test.ts`. Inte prövat på telefon.
