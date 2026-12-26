@@ -21,6 +21,17 @@ export function nextPrograms(sessions: readonly { templateName: string; date: st
   return [...lastRun].map(([name, date]) => ({ name, date })).sort((a, b) => a.date.localeCompare(b.date))
 }
 
+/** Passen under programmets nuvarande namn. Ett raderat program faller bort: raden på Hem öppnade annars ett tomt pass. */
+export function inCurrentPrograms(
+  sessions: readonly { templateId: string; templateName: string; date: string }[],
+  programs: readonly { id: string; name: string }[]
+): { templateName: string; date: string }[] {
+  return sessions.flatMap(s => {
+    const program = programs.find(p => p.id === s.templateId) ?? findProgram(programs, s.templateName)
+    return program ? [{ templateName: program.name, date: s.date }] : []
+  })
+}
+
 /** Programmet i `?template=`: id från Program (två program kan heta lika), namn från Hem, som bara har passens namn. */
 export function findProgram<T extends { id: string; name: string }>(programs: readonly T[], param: string): T | undefined {
   return programs.find(p => p.id === param) ?? programs.find(p => p.name.toLowerCase() === param.toLowerCase())

@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { findProgram, nextPrograms } from './nextPrograms'
+import { findProgram, inCurrentPrograms, nextPrograms } from './nextPrograms'
 
 const s = (templateName: string, date: string) => ({ templateName, date })
+
+describe('inCurrentPrograms', () => {
+  it('omdöpt program får sitt nya namn, raderat faller bort, gammalt id hittas på namnet', () => {
+    const pass = (templateId: string, templateName: string) => ({ templateId, templateName, date: '2026-12-29' })
+    const programs = [{ id: 'p1', name: 'Drag' }, { id: 'p2', name: 'Ben' }]
+    expect(inCurrentPrograms([pass('p1', 'Rygg'), pass('borta', 'Bröst'), pass('gammalt', 'ben')], programs).map(s => s.templateName))
+      .toEqual(['Drag', 'Ben'])
+  })
+})
 
 describe('nextPrograms', () => {
   it('det som väntat längst av de tre senaste programmen kommer först', () => {

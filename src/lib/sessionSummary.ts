@@ -2,6 +2,7 @@
  * Passöversikten direkt efter Slutför (sedan 2026-12-02): jämförelsen mot förra gången
  * samma program kördes, passets nya rekord och längden. Enda stället för de reglerna.
  */
+import { localDateISO } from './date'
 import { epley1RM } from './exerciseMetrics'
 import { exercisesVolume, type PerSideIds } from './volume'
 
@@ -51,11 +52,12 @@ const MAX_DURATION_MINUTES = 360
 
 /**
  * Passets ungefärliga längd i hela minuter, från utkastets starttid till Slutför. undefined när
- * tiden inte säger något: ett pass som loggas i efterhand på ett annat datum, ett utkast som legat
+ * tiden inte säger något: ett pass som loggas i efterhand på ett annat datum (dagen det startade
+ * räknas, så ett pass över midnatt får sin längd), ett utkast som legat
  * över natten (över sex timmar) eller en trasig starttid.
  */
 export function durationMinutes(startTime: string, endMs: number, sessionDate: string, today: string): number | undefined {
-  if (sessionDate !== today) return undefined
+  if (sessionDate !== today && sessionDate !== localDateISO(new Date(startTime))) return undefined
   const minutes = Math.round((endMs - Date.parse(startTime)) / 60_000)
   return minutes >= 1 && minutes <= MAX_DURATION_MINUTES ? minutes : undefined
 }

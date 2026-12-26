@@ -57,6 +57,10 @@ describe('durationMinutes', () => {
     expect(durationMinutes(start, end(1), '2026-12-02', '2026-12-02')).toBe(1)
     expect(durationMinutes(start, end(360), '2026-12-02', '2026-12-02')).toBe(360)
   })
+  it('ett pass över midnatt, daterat dagen det startade, får sin längd', () => {
+    const late = new Date(2026, 11, 31, 23, 20).toISOString()
+    expect(durationMinutes(late, new Date(2027, 0, 1, 0, 30).getTime(), '2026-12-31', '2027-01-01')).toBe(70)
+  })
   it('sparas inte för ett pass loggat i efterhand, under en minut, över sex timmar eller med trasig starttid', () => {
     expect(durationMinutes(start, end(52), '2026-11-30', '2026-12-02')).toBeUndefined()
     expect(durationMinutes(start, end(0.2), '2026-12-02', '2026-12-02')).toBeUndefined()
