@@ -8,6 +8,8 @@ blockers:
 reviewedAt: 2026-12-26
 ---
 
+**2026-12-26, använd som en lyftare (gren `kvot/2026-12-26`, worktree `C:\dev\_wt\beefcake-1226c`, klar).** Loggvyn på 393 px, från start till slutfört pass, och årsskiftet. Sex fel rättade, detaljer i BACKLOG under Byggt. Bara klienten, Workern orörd. Diffen granskad av samma session. **Beslut kvar för Patrik:** ska en tangerad vikt räknas som nytt PR (BACKLOG P2)? **Prova på telefonen:** titta i Historik under vilan, signalen ska höras.
+
 **2026-12-23, påbörjat pass och kontobyte (gren `fix/utkast-konto`, klar).** Loggar ett annat konto in på samma enhet efter en utgången inloggning töms förra ägarens påbörjade pass och halvskrivna formulär innan kontots data läggs in. Samma konto och gästen behåller sitt. Test i `server/src/twoClients.test.ts`. Inte prövat på telefon.
 
 **2026-12-23, round 6, fault injection (gren `kvot6/2026-12-23`, worktree `C:\dev\_wt\beefcake-1223z`, klar).** Tio fel rättade, detaljer i BACKLOG under Byggt. Bara klienten, Workern orörd. Diffen granskad av samma session, ingen separat granskare fanns.

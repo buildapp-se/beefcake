@@ -51,7 +51,19 @@
 
 - [ ] `[P3]` "+ Superset" mellan varje kort i loggvyn tar mycket plats på dator, placeringen är Patriks val (från utvärderingen 2026-12-12; de tre andra delarna, RPE på telefon, klara uppvärmningsvikter i plattraderna och sökfältet under headern, rättade 2026-12-23, se Byggt)
 
+- [ ] `[P2]` Hem och Statistik räknar en tangerad vikt som nytt PR: ett pass med ett enda set Chins på den vanliga vikten (70 kg) gav "1 nytt PR" på Hem, medan passöversikten rätt visade inget rekord (sett 2026-12-26). `getPRs` läser raderna i id-ordning, så ett nytt pass kan komma före de gamla och datumet blir i dag. Patriks val, för det ändrar hur sparade pass räknas: ska bara ett slaget rekord räknas, med datumet då det först sattes? (förslag: ja)
+
 ## Byggt
+
+- Använd som en lyftare 2026-12-26 (gren `kvot/2026-12-26`), headless Chromium 393 och 1280 px med seedens pass flyttade så att det senaste låg 29 december, låtsad Firebase och låtsat API. 457 tester, lint, `tsc -b` gröna. **Inte sett:** telefon, riktigt konto mot D1
+  - Slutför väntade på kontot: 30,6 s på ett nät som hänger och 2,4 s med 1 s per anrop. Nu 0,1 till 0,2 s i båda, passet laddas upp efteråt. Gäller alla vanliga sparningar (test)
+  - En vikt som skrevs och suddades sparades som sin första siffra: "85" suddat blev 8 kg på alla tre seten. Samma för reps. Nu gäller värdet före (webbläsarskript)
+  - Vilan tystnade när man lämnade loggvyn, till exempel för att se Historik: 0 toner efter tre minuter, nu ringer den. Slutfört eller avbrutet pass larmar inte (webbläsarskript)
+  - "Ta bort set" och "Ta bort övning" gick inte att ta tillbaka, inte ens med klara set. Nu visas Ångra i panelen tills något annat ändras. Tas passets enda övning bort finns ingen panel och ingen Ångra (webbläsarskript)
+  - "Nästa pass" på Hem pekade på programmets gamla namn: efter ett namnbyte eller en radering öppnade knappen ett tomt pass. Nu visas nuvarande namn, raderade program faller bort (test)
+  - Ett pass över midnatt fick ingen längd. 23.20 till 00.30 ger nu 1 h 10 min (test)
+  - Årsskiftet i ordning: veckan 28 dec till 3 jan hålls ihop på Hem och i Statistik (v. 53), kalendern i januari börjar på v. 53
+  - Pass och påbörjat pass från förra bygget öppnade i det nya: 419 pass och 1 518 historikrader lika, samma text i passet, Historik och Statistik
 
 - Felinjektion 2026-12-23 (gren `kvot6/2026-12-23`): varje sparning bröts på mitten med flit. Test = `server/src/twoClients.test.ts` (riktig klient och Worker, låtsad D1), rött på gamla koden och grönt på nya. Chromium = headless, låtsad Firebase och låtsat API, kört på både gamla och nya koden. 452 tester, lint, `tsc -b` gröna. **Inte sett:** telefon, riktigt konto mot D1
   - Försvann svaret på uppladdningen och passet sedan rättades eller raderades vann den gamla uppladdningen vid nästa start, och ett nytt pass gav "Serverkonflikt". Enheten känner nu igen sin egen uppladdning (`8af5fc4`, två test)
