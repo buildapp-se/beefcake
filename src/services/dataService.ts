@@ -150,7 +150,7 @@ export async function createTemplate(name: string, exercises: Omit<TemplateExerc
     updatedAt: nowISO()
   }
   await db.put('templates', template)
-  await syncCloudData()
+  syncCloudData()
   return template
 }
 
@@ -160,7 +160,7 @@ export async function updateTemplate(id: string, updates: Partial<Template>): Pr
   if (!existing) throw new Error(`Template ${id} not found`)
   const updated = { ...existing, ...updates, updatedAt: nowISO() }
   await db.put('templates', updated)
-  await syncCloudData()
+  syncCloudData()
   return updated
 }
 
@@ -169,7 +169,7 @@ export async function deleteTemplate(id: string): Promise<void> {
   const tx = db.transaction(['templates'], 'readwrite')
   await tx.objectStore('templates').delete(id)
   await tx.done
-  await syncCloudData()
+  syncCloudData()
 }
 
 // Exercise Service
@@ -240,7 +240,7 @@ export async function saveExerciseProgression(id: string, progression: ExerciseP
   delete updated.progression
   if (progression.holdAt !== undefined || progression.next) updated.progression = progression
   await db.put('exercises', updated)
-  await syncCloudData()
+  syncCloudData()
 }
 
 /** Egna val per övning. Ett fält som är undefined tas bort. Synkas, samma väg som progression. */
@@ -251,7 +251,7 @@ export async function saveExerciseSettings(id: string, settings: ExerciseSetting
   const existing = await db.get('exercises', id)
   if (!existing) throw new Error(`Exercise ${id} not found`)
   await db.put('exercises', applyExerciseSettings(existing, settings))
-  await syncCloudData()
+  syncCloudData()
 }
 
 export function applyExerciseSettings(exercise: Exercise, settings: ExerciseSettings): Exercise {
@@ -337,7 +337,7 @@ export async function createSession(
   }
   await tx.objectStore('activeWorkout').delete('current')
   await tx.done
-  await syncCloudData()
+  syncCloudData()
 
   return session
 }
@@ -348,7 +348,7 @@ export async function createCardioSession(date: string, activity: string, cardio
   const db = await getDB()
   const session: Session = { id: generateId(), date, templateId: 'cardio', templateName: activity, exercises: [], createdAt: nowISO(), cardio }
   await db.put('sessions', session)
-  await syncCloudData()
+  syncCloudData()
   return session
 }
 
@@ -378,7 +378,7 @@ export async function updateSession(id: string, updates: Partial<Session>): Prom
   for (const h of history) await tx.objectStore('exerciseHistory').put(h)
   await tx.objectStore('sessions').put(updated)
   await tx.done
-  await syncCloudData()
+  syncCloudData()
 
   return updated
 }
@@ -394,7 +394,7 @@ export async function deleteSession(id: string): Promise<void> {
   
   await tx.objectStore('sessions').delete(id)
   await tx.done
-  await syncCloudData()
+  syncCloudData()
 }
 
 /** Återställer ett raderat pass med samma id, inklusive dess exerciseHistory. Används av Ångra i Historik. */
@@ -415,7 +415,7 @@ export async function restoreSession(session: Session): Promise<void> {
     await tx.objectStore('exerciseHistory').put(h)
   }
   await tx.done
-  await syncCloudData()
+  syncCloudData()
 }
 
 // Stats Service
@@ -630,13 +630,13 @@ export async function getBodyWeights(): Promise<BodyWeight[]> {
 export async function saveBodyWeight(date: string, kg: number): Promise<void> {
   const db = await getDB()
   await db.put('bodyWeight', { date, kg: Math.round(kg * 10) / 10 })
-  await syncCloudData()
+  syncCloudData()
 }
 
 export async function deleteBodyWeight(date: string): Promise<void> {
   const db = await getDB()
   await db.delete('bodyWeight', date)
-  await syncCloudData()
+  syncCloudData()
 }
 
 // Export/Import. Snapshotens samlingar: de fyra i domänmodellen plus kroppsvikten.
@@ -716,7 +716,7 @@ export async function syncSeed(seedEmpty = !isCloudSyncConfigured()): Promise<{ 
   // och då kom varje raderat seedpass tillbaka nästa gång appen laddades.
   if (!seedEmpty || existingExercises.length || existingTemplates.length || existingSessions.length) {
     // Det lokala är just läst från D1: bara en backfill ger något nytt att ladda upp
-    if (backfilled) await syncCloudData()
+    if (backfilled) syncCloudData()
     return { sessionsAdded: 0, exercisesAdded: 0, replaced }
   }
 
@@ -789,7 +789,7 @@ export async function syncSeed(seedEmpty = !isCloudSyncConfigured()): Promise<{ 
   }
 
   if (!newExercises.length && !newTemplates.length && !newSessions.length) {
-    await syncCloudData()
+    syncCloudData()
     return { sessionsAdded: 0, exercisesAdded: 0, replaced }
   }
 
@@ -800,7 +800,7 @@ export async function syncSeed(seedEmpty = !isCloudSyncConfigured()): Promise<{ 
   for (const h of newHistory) await tx.objectStore('exerciseHistory').put(h)
   await tx.done
 
-  await syncCloudData()
+  syncCloudData()
 
   return { sessionsAdded: newSessions.length, exercisesAdded: newExercises.length, replaced }
 }
@@ -877,12 +877,9 @@ export async function uploadSnapshot(): Promise<void> {
 /**
  * Synken efter en vanlig sparning. Den lokala skrivningen är redan klar, så ett synkfel får inte se ut
  * som en misslyckad sparning: vyn bad om ett nytt försök, som gav passet två gånger. Felet står i
- * synkbannern (setSyncError) tills en synk lyckas.
+ * synkbannern (setSyncError) tills en synk lyckas. Ingen väntar på svaret: på ett nät som hänger stod
+ * Slutför annars på "Sparar pass…" i 30 sekunder.
  */
-async function syncCloudData(): Promise<void> {
-  try {
-    await uploadSnapshot()
-  } catch (error) {
-    console.error('Sparat på enheten men inte i molnet:', error)
-  }
+function syncCloudData(): void {
+  uploadSnapshot().catch(error => console.error('Sparat på enheten men inte i molnet:', error))
 }

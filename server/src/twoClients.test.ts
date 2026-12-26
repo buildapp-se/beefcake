@@ -131,7 +131,20 @@ async function newClient(): Promise<Client> {
   vi.resetModules()
   const data = await import('../../src/services/dataService')
   const sync = await import('../../src/services/cloudSyncService')
-  return { data, sync }
+  return { data: settled(data, sync), sync }
+}
+
+const SAVES = ['createTemplate', 'updateTemplate', 'deleteTemplate', 'saveExerciseProgression', 'saveExerciseSettings', 'createSession',
+  'createCardioSession', 'updateSession', 'deleteSession', 'restoreSession', 'saveBodyWeight', 'deleteBodyWeight', 'syncSeed'] as const
+
+/** En sparning svarar innan kontot har den. Testerna läser servern direkt efteråt, så här väntas synkkön ut. */
+function settled(data: Client['data'], sync: Client['sync']): Client['data'] {
+  const waiting = SAVES.map(name => [name, async (...args: unknown[]) => {
+    const result = await (data[name] as (...a: unknown[]) => Promise<unknown>)(...args)
+    await sync.isCloudInSync(async () => ({ templates: [], exercises: [], sessions: [], exerciseHistory: [], bodyWeight: [] }))
+    return result
+  }])
+  return { ...data, ...Object.fromEntries(waiting) as Partial<Client['data']> }
 }
 
 function apiFetch(input: string | URL | Request, init?: RequestInit): Promise<Response> {
@@ -152,6 +165,29 @@ async function sessionIds(client: Client): Promise<string[]> {
 beforeAll(() => {
   vi.stubEnv('VITE_BEEFCAKE_API_URL', API)
   vi.stubGlobal('fetch', apiFetch)
+})
+
+describe('sparning på ett nät som hänger', () => {
+  it('passet är sparat och klart på enheten innan servern svarat', async () => {
+    globalThis.indexedDB = new IDBFactory()
+    vi.resetModules()
+    const data = await import('../../src/services/dataService')
+    let answer = () => {}
+    const gate = new Promise<void>(ok => { answer = ok })
+    const calls = vi.fn(async () => { await gate; return new Response('{}', { status: 503 }) })
+    vi.stubGlobal('fetch', calls)
+    try {
+      const saved = await Promise.race([
+        data.createSession('2026-12-31', 'custom', 'Nyårspass', []),
+        new Promise<null>(ok => setTimeout(() => ok(null), 500))
+      ])
+      expect(saved?.templateName).toBe('Nyårspass')
+      await vi.waitFor(() => expect(calls).toHaveBeenCalled())
+    } finally {
+      answer()
+      vi.stubGlobal('fetch', apiFetch)
+    }
+  })
 })
 
 describe('två klienter mot D1', () => {
@@ -640,7 +676,8 @@ describe('osynkat vid omstart', () => {
     const factory = factories.get(client)!
     globalThis.indexedDB = factory
     vi.resetModules()
-    const next = { data: await import('../../src/services/dataService'), sync: await import('../../src/services/cloudSyncService') }
+    const sync = await import('../../src/services/cloudSyncService')
+    const next = { data: settled(await import('../../src/services/dataService'), sync), sync }
     factories.set(next, factory)
     return next
   }
