@@ -866,6 +866,20 @@ describe('osynkat vid omstart', () => {
     expect(await names(b)).toContain('P3')
     expect(await b.data.getActiveWorkout()).toBeUndefined()
   })
+  it('ett pass som öppnats igen och slutförts på nytt loggas en gång, även när en annan enhet sparat emellan', async () => {
+    const { a, b } = await setup()
+    await b.data.syncSeed()
+    await b.data.saveActiveWorkout({ date: '2026-09-01', templateId: 'custom', templateName: 'Fritt pass', exercises: [], startTime: 'x' })
+    const first = await log(b, 'FÖR TIDIGT')
+    await a.data.syncSeed()
+    await log(a, 'ANDRA ENHETEN')
+    await b.data.reopenSession(first.id)
+    await log(b, 'KLART')
+    const again = await restart(b)
+    await again.data.syncSeed()
+    expect(await names(again)).toEqual(['ANDRA ENHETEN', 'KLART', 'P1', 'P2'])
+    expect(serverNames()).toEqual(['ANDRA ENHETEN', 'KLART', 'P1', 'P2'])
+  })
   it('ett påbörjat pass följer aldrig med till ett annat konto, men överlever samma kontos nya inloggning', async () => {
     const { b } = await setup()
     const draft = { date: '2026-09-01', templateId: 'custom', templateName: 'Mitt pass', exercises: [], startTime: 'x' }

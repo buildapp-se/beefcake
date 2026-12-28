@@ -179,6 +179,10 @@ export interface ActiveWorkout {
   focus?: { exIdx: number; setIdx: number }
   /** Bara på posten 'finished': passet som utkastet blev, se reopenSession */
   sessionId?: string
+  /** Bara på 'finished' medan passet är öppnat igen: det sparade passet, som ett Avbryt ger tillbaka */
+  session?: Session
+  /** Bara på 'finished': pass som öppnats igen. De får inte komma tillbaka ur kontot vid en hopslagning */
+  replaced?: string[]
 }
 
 export interface BeefcakeDB extends DBSchema {

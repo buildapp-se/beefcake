@@ -240,8 +240,11 @@ async function loadSnapshotNow(
     // pass raderat på den andra enheten kommer tillbaka; jämför per rad mot SYNCED om det blir vanligt
     const unsynced = owner === GUEST_OWNER || (owner !== null && owner === uid && await hasUnsynced(local))
     const guest = unsynced && hasTrainingData(local) ? local : null
+    // Ett pass som öppnats igen är ersatt av det pågående, eller av det som slutfördes på nytt
+    const replaced = guest ? (await (await getDB()).get('activeWorkout', 'finished'))?.replaced ?? [] : []
+    const account = selectAuthoritativeSnapshot(server.data)
     const snapshot = guest
-      ? mergeGuestIntoAccount(selectAuthoritativeSnapshot(server.data), guest)
+      ? mergeGuestIntoAccount({ ...account, sessions: account.sessions.filter(s => !replaced.includes(s.id)), exerciseHistory: account.exerciseHistory.filter(h => !replaced.includes(h.sessionId)) }, guest)
       : selectAuthoritativeSnapshot(server.data)
     if (owner !== null && owner === uid) {
       // Vanliga fallet: enheten har redan exakt serverns snapshot, inget att skriva om

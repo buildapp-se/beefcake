@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'preact/hooks'
-import { getAllTemplates, exportAllData, importAllData, exportSessionsCSV, clearAllData, getBodyWeights, saveBodyWeight, deleteBodyWeight, getResumableWorkout, hasUnsyncedChanges, signOutAndClear, restoreCloudVersion } from '../services/dataService'
+import { getAllTemplates, exportAllData, importAllData, exportSessionsCSV, clearActiveWorkout, clearAllData, getBodyWeights, saveBodyWeight, deleteBodyWeight, getResumableWorkout, hasUnsyncedChanges, signOutAndClear, restoreCloudVersion } from '../services/dataService'
 import { formatDateTime, formatDateWithWeekday, todayISO } from '../lib/date'
 import { formatWeight, parseDecimal } from '../lib/format'
 import { findLastBackupAt, saveBackupToFile } from '../services/backupService'
@@ -390,6 +390,8 @@ export function Settings() {
     setSigningOut(true)
     try {
       if (!evenIfWorkout && await getResumableWorkout()) { setWorkoutDialogOpen(true); return }
+      // Var passet redan sparat och öppnat igen ska det sparade tillbaka till kontot först
+      await clearActiveWorkout()
       if (!evenIfUnsynced && await hasUnsyncedChanges()) { setUnsyncedDialogOpen(true); return }
       await signOutAndClear()
     } catch (err) {

@@ -16,6 +16,15 @@ export function clearDraftBackup(): void {
   try { localStorage.removeItem(KEY) } catch { /* se ovan */ }
 }
 
+/** Samma pass öppet i två flikar: den andra flikens ändring, annars skrev den inaktuella över den. null när det inte rör flikens pass. */
+export function draftFromOtherTab(event: Pick<StorageEvent, 'key' | 'newValue'>, ownStartTime: string | null): ActiveWorkout | null {
+  if (event.key !== KEY || !event.newValue || ownStartTime === null) return null
+  try {
+    const draft = JSON.parse(event.newValue) as ActiveWorkout
+    return Array.isArray(draft.exercises) && draft.startTime === ownStartTime ? draft : null
+  } catch { return null }
+}
+
 export function newestDraft(stored: ActiveWorkout | undefined): ActiveWorkout | undefined {
   if (!stored) return undefined
   try {

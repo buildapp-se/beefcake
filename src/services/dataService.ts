@@ -43,18 +43,35 @@ export async function saveActiveWorkout(workout: Omit<ActiveWorkout, 'id' | 'upd
   return active
 }
 
+/** Ett pass som öppnats igen (reopenSession) var redan sparat: då kommer det sparade tillbaka, bara ändringarna försvinner. */
 export async function clearActiveWorkout(): Promise<void> {
   const db = await getDB()
-  await db.delete('activeWorkout', 'current')
+  const tx = db.transaction(['sessions', 'exerciseHistory', 'activeWorkout'], 'readwrite')
+  const drafts = tx.objectStore('activeWorkout')
+  const [current, finished] = await Promise.all([drafts.get('current'), drafts.get('finished')])
+  const saved = finished?.session && finished.startTime === current?.startTime ? finished.session : undefined
+  if (finished && saved) {
+    await tx.objectStore('sessions').put(saved)
+    for (const h of historyOf(saved)) await tx.objectStore('exerciseHistory').put(h)
+    const { session: _session, ...rest } = finished
+    await drafts.put({ ...rest, replaced: finished.replaced?.filter(id => id !== saved.id) })
+  }
+  await drafts.delete('current')
+  await tx.done
   clearDraftBackup()
+  if (saved) syncCloudData()
 }
 
 /**
  * Har en annan flik slutfört, avbrutit eller ersatt utkastet som den här fliken läst in eller sparat?
- * `ownStartTime` är det utkastets startTime, null när fliken inte äger något (då är svaret nej).
+ * `ownStartTime` är det utkastets startTime, null när fliken inte äger något. Då är svaret ja bara när
+ * ett annat pass än flikens eget (`startTime`) redan pågår: det får fliken inte skriva över eller radera.
  */
-export async function isDraftTakenElsewhere(ownStartTime: string | null): Promise<boolean> {
-  if (ownStartTime === null) return false
+export async function isDraftTakenElsewhere(ownStartTime: string | null, startTime?: string): Promise<boolean> {
+  if (ownStartTime === null) {
+    const running = startTime === undefined ? undefined : await getResumableWorkout()
+    return !!running && running.startTime !== startTime
+  }
   const stored = await getActiveWorkout()
   return !stored || (stored.startTime ?? '') !== ownStartTime
 }
@@ -341,7 +358,7 @@ export async function createSession(
   // Utkastet ligger kvar som 'finished' tills nästa pass: ett Slutför av misstag går att ta tillbaka
   const drafts = tx.objectStore('activeWorkout')
   const draft = newestDraft(await drafts.get('current'))
-  if (draft) await drafts.put({ ...draft, id: 'finished', sessionId: session.id })
+  if (draft) await drafts.put({ ...draft, id: 'finished', sessionId: session.id, replaced: (await drafts.get('finished'))?.replaced })
   await drafts.delete('current')
   await tx.done
   clearDraftBackup()
@@ -365,9 +382,10 @@ export async function reopenSession(id: string): Promise<void> {
   const db = await getDB()
   const tx = db.transaction(['sessions', 'exerciseHistory', 'activeWorkout'], 'readwrite')
   const drafts = tx.objectStore('activeWorkout')
-  const { sessionId: _sessionId, ...draft } = (await drafts.get('finished'))!
+  const finished = (await drafts.get('finished'))!
+  const { sessionId: _sessionId, replaced = [], ...draft } = finished
   await drafts.put({ ...draft, id: 'current', updatedAt: nowISO() })
-  await drafts.delete('finished')
+  await drafts.put({ ...finished, session: await tx.objectStore('sessions').get(id), replaced: [...replaced, id] })
   for (const key of await tx.objectStore('exerciseHistory').index('by-session').getAllKeys(id)) await tx.objectStore('exerciseHistory').delete(key)
   await tx.objectStore('sessions').delete(id)
   await tx.done
@@ -411,7 +429,8 @@ export async function updateSession(id: string, updates: Partial<Session>): Prom
   await tx.objectStore('sessions').put(updated)
   await tx.done
   // Ett redigerat pass är inte längre utkastet det kom ur: Fortsätt passet hade kastat redigeringen
-  await db.delete('activeWorkout', 'finished')
+  const finished = await db.get('activeWorkout', 'finished')
+  if (finished?.sessionId === id) await db.put('activeWorkout', { ...finished, sessionId: undefined })
   syncCloudData()
 
   return updated
@@ -431,10 +450,8 @@ export async function deleteSession(id: string): Promise<void> {
   syncCloudData()
 }
 
-/** Återställer ett raderat pass med samma id, inklusive dess exerciseHistory. Används av Ångra i Historik. */
-export async function restoreSession(session: Session): Promise<void> {
-  const db = await getDB()
-  const history: ExerciseHistory[] = session.exercises.map((e, i) => ({
+function historyOf(session: Session): ExerciseHistory[] {
+  return session.exercises.map((e, i) => ({
     id: `${session.id}-${i}`,
     date: session.date,
     exerciseId: e.exerciseId,
@@ -443,6 +460,12 @@ export async function restoreSession(session: Session): Promise<void> {
     volume: setsVolume(e.setEntries),
     sessionId: session.id
   }))
+}
+
+/** Återställer ett raderat pass med samma id, inklusive dess exerciseHistory. Används av Ångra i Historik. */
+export async function restoreSession(session: Session): Promise<void> {
+  const db = await getDB()
+  const history = historyOf(session)
   const tx = db.transaction(['sessions', 'exerciseHistory'], 'readwrite')
   await tx.objectStore('sessions').put(session)
   for (const h of history) {

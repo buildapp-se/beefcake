@@ -8,7 +8,7 @@ vi.mock('./cloudSyncService', async (importOriginal) => ({
 }))
 
 import { canReopenSession, reopenSession, getActiveWorkout, backfillExerciseMeta, createCardioSession, createSession, createTemplate, deleteSession, exportSessionsCSV, deleteTemplate, getAllSessions, getAllTemplates, getExerciseHistory, getSession, restoreSession, saveActiveWorkout, clearActiveWorkout, getResumableWorkout, isDraftTakenElsewhere, updateSession, updateTemplate, getEstimated1RM, muscleGroupForName } from './dataService'
-import { writeDraftBackup } from '../lib/draftBackup'
+import { draftFromOtherTab, writeDraftBackup } from '../lib/draftBackup'
 import { getDB } from '../models'
 import type { Template } from '../models'
 
@@ -255,6 +255,15 @@ describe('isDraftTakenElsewhere', () => {
     await saveActiveWorkout(draft('2026-11-25T07:00:00.000Z'))
     expect(await isDraftTakenElsewhere('2026-11-25T06:00:00.000Z')).toBe(true)
   })
+
+  it('en flik som inget äger får inte skriva över ett pass som en annan flik påbörjat', async () => {
+    const own = '2026-11-25T08:00:00.000Z'
+    await saveActiveWorkout(draft('2026-11-25T07:00:00.000Z'))
+    expect(await isDraftTakenElsewhere(null, own)).toBe(false) // utan set finns inget att förlora
+    await saveActiveWorkout({ ...draft('2026-11-25T07:00:00.000Z'), exercises: [{ exerciseId: 'e1', exerciseName: 'Bänk', order: 0, setEntries: [{ sets: 1, reps: 10, weight: 50, completed: true }] }] })
+    expect(await isDraftTakenElsewhere(null, own)).toBe(true)
+    expect(await isDraftTakenElsewhere(null, '2026-11-25T07:00:00.000Z')).toBe(false)
+  })
 })
 
 describe('createSession', () => {
@@ -327,6 +336,29 @@ describe('pågående pass som inte får försvinna', () => {
     expect(await getSession(session.id)).toBeUndefined()
     expect((await getExerciseHistory('e1')).filter(h => h.sessionId === session.id)).toEqual([])
     await expect(reopenSession(session.id)).rejects.toThrow()
+  })
+
+  it('avbryts ett pass som öppnats igen ligger det sparade kvar, och går att öppna en gång till', async () => {
+    const other = await createSession('2026-12-01', 'custom', 'Annat pass', [])
+    await saveActiveWorkout(draft(50))
+    const session = await createSession('2026-12-28', 'custom', 'Fritt pass', [{ exerciseId: 'e1', exerciseName: 'Bänk', setEntries: [{ sets: 1, reps: 10, weight: 50 }] }])
+    await reopenSession(session.id)
+    await updateSession(other.id, { templateName: 'Rättat' })
+    await saveActiveWorkout(draft(70))
+    await clearActiveWorkout()
+    expect(await getSession(session.id)).toEqual(session)
+    expect((await getExerciseHistory('e1')).filter(h => h.sessionId === session.id)).toHaveLength(1)
+    expect(await canReopenSession(session.id)).toBe(true)
+  })
+
+  it('en annan fliks ändring tas bara emot för samma pass', () => {
+    const value = JSON.stringify({ ...draft(60), id: 'current', updatedAt: 'x' })
+    expect(draftFromOtherTab({ key: 'beefcake-active-workout', newValue: value }, 'start')?.exercises[0].setEntries[0].weight).toBe(60)
+    expect(draftFromOtherTab({ key: 'beefcake-active-workout', newValue: value }, 'ett annat')).toBeNull()
+    expect(draftFromOtherTab({ key: 'beefcake-active-workout', newValue: value }, null)).toBeNull()
+    expect(draftFromOtherTab({ key: 'beefcake-active-workout', newValue: null }, 'start')).toBeNull()
+    expect(draftFromOtherTab({ key: 'beefcake-active-workout', newValue: '{trasig' }, 'start')).toBeNull()
+    expect(draftFromOtherTab({ key: 'annat', newValue: value }, 'start')).toBeNull()
   })
 
   it('ett redigerat pass, eller ett nytt pass på gång, går inte att öppna igen', async () => {

@@ -34,7 +34,7 @@ import { applyDayLoad, changeSets, comebackLoad, DAY_LOADS, expandedWorkSets, fl
 import { DEFAULT_LOG_SETTINGS, loadLogSettings, saveLogSettings, type LogSettings } from '../services/logSettings'
 import { exercisesVolume, perSideIds } from '../lib/volume'
 import { rebindDraft } from '../lib/snapshot'
-import { writeDraftBackup } from '../lib/draftBackup'
+import { draftFromOtherTab, writeDraftBackup } from '../lib/draftBackup'
 import { durationMinutes, previousSameProgram } from '../lib/sessionSummary'
 import { findProgram } from '../lib/nextPrograms'
 import { getDB, todayISO, nowISO } from '../models'
@@ -70,6 +70,7 @@ const NOT_STORED_MESSAGE = 'Enheten kunde inte spara passet, det finns bara på 
 
 // Visas i en inaktuell flik när passet redan slutförts, avbrutits eller ersatts i en annan flik
 const DRAFT_TAKEN_MESSAGE = 'Passet har sparats eller avbrutits i en annan flik. Tryck på Försök igen för att se det som gäller nu.'
+const OTHER_DRAFT_MESSAGE = 'Ett annat pass pågår redan, i en annan flik. Tryck på Försök igen för att öppna det.'
 
 // Settyp som fullt ord i pickern (bokstaven ensam var obegriplig på mobil), tom sträng för normal i brickan
 const SET_TYPE_LABELS: Record<SetType, string> = { normal: 'Normal', warmup: 'Uppvärmning', drop: 'Drop', failure: 'Failure' }
@@ -188,6 +189,8 @@ export function LogSession() {
   const isInitialLoadRef = useRef(true)
   // startTime på utkastet som den här vyn läst in eller senast sparat, null när vyn inte äger något
   const ownDraftRef = useRef<string | null>(null)
+  // Ändringen kom från en annan flik, som redan har sparat den
+  const fromOtherTabRef = useRef(false)
   // När senaste setet bockades: Slutför dyker upp under samma tumme som Klar, och ett dubbeltryck avslutade passet
   const lastDoneRef = useRef(0)
   // Ett påbörjat pass behåller sin dag, även över midnatt
@@ -407,6 +410,7 @@ export function LogSession() {
   // Auto-save to activeWorkout whenever exercises or settings change (after initial load).
   // useLayoutEffect: kopian skrivs i samma andetag som bocken, inte efter nästa bildruta
   useLayoutEffect(() => {
+    if (fromOtherTabRef.current) { fromOtherTabRef.current = false; return }
     // Ett fel visar felsidan med tom övningslista: det är inte ett tomt pass, utkastet får ligga kvar
     if (isInitialLoadRef.current || loading || error) return
     // En orörd förifylld lista är en startpunkt, precis som en utan set
@@ -424,7 +428,7 @@ export function LogSession() {
     } : null
     if (draft) writeDraftBackup(draft)
     void (async () => {
-      if (await draftTakenElsewhere()) { showDraftTaken(); return }
+      if ((draft || ownDraftRef.current !== null) && await draftTakenElsewhere()) { showDraftTaken(); return }
       // Ett utkast finns först när något kan gå förlorat: minst ett set. Förvalda övningar
       // utan set är en startpunkt, inte ett pågående pass, och lämnar inget spår. Bara ett
       // eget utkast (eller ett gammalt utan set) tas bort: en annan flik kan ha ett pågående pass.
@@ -449,14 +453,30 @@ export function LogSession() {
   // borta (eller ett annat). Då får den här fliken varken återskapa det eller spara passet igen.
   // Fliken släpper sitt inaktuella pass, så Försök igen läser in det som gäller nu
   function showDraftTaken() {
+    setError(ownDraftRef.current === null ? OTHER_DRAFT_MESSAGE : DRAFT_TAKEN_MESSAGE)
     ownDraftRef.current = null
     setExercises([])
-    setError(DRAFT_TAKEN_MESSAGE)
   }
 
   function draftTakenElsewhere(): Promise<boolean> {
-    return isDraftTakenElsewhere(ownDraftRef.current)
+    return isDraftTakenElsewhere(ownDraftRef.current, startTime)
   }
+
+  // Samma pass öppet i två flikar: följ med i den andras ändringar i stället för att skriva över dem med gamla set
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      const other = draftFromOtherTab(event, ownDraftRef.current)
+      if (!other) return
+      fromOtherTabRef.current = true
+      setExercises(other.exercises)
+      setDate(other.date)
+      setSelectedTemplateId(other.templateId)
+      setDayLoad(other.dayLoad ?? 1)
+      setFocusedSet(other.focus ?? null)
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
 
   // Platå: när ett pass öppnas och minst en övning stått still i PLATEAU_SESSIONS pass frågar
   // dialogen en gång. En övning med ett väntande förslag frågas inte om igen.
