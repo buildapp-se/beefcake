@@ -8,6 +8,10 @@ blockers:
 reviewedAt: 2026-12-28
 ---
 
+**2026-12-28, passet som försvann och övningsbilderna (gren `kvot/2026-12-28`, worktree `C:\dev\_wt\beefcake-1228a`, klar).** Julias P1 och `/ovningar` på långsam telefon, detaljer och mätvärden i BACKLOG under Byggt, beteendet i CONTEXT. Bara klienten, Workern orörd.
+- **Prövat, Chromium och WebKit:** omladdning, stängd app, ny version, utgången inloggning, annan enhet, död databasanslutning, dubbeltryck. Krasch och frysning bara i Chromium. 44 vyer på 390, 768, 1200 och 1600 px utan sidledsrullning eller konsolfel.
+- **Inte prövat:** riktig iPhone, riktigt konto mot D1. Orsaken på Julias telefon är inte bevisad: fråga henne om det händer igen.
+
 **2026-12-26, använd som en lyftare (gren `kvot/2026-12-26`, worktree `C:\dev\_wt\beefcake-1226c`, klar).** Loggvyn på 393 px, från start till slutfört pass, och årsskiftet. Sex fel rättade, detaljer i BACKLOG under Byggt. Bara klienten, Workern orörd. Diffen granskad av samma session. **Beslut kvar för Patrik:** ska en tangerad vikt räknas som nytt PR (BACKLOG P2)? **Prova på telefonen:** titta i Historik under vilan, signalen ska höras.
 
 **2026-12-23, påbörjat pass och kontobyte (gren `fix/utkast-konto`, klar).** Loggar ett annat konto in på samma enhet efter en utgången inloggning töms förra ägarens påbörjade pass och halvskrivna formulär innan kontots data läggs in. Samma konto och gästen behåller sitt. Test i `server/src/twoClients.test.ts`. Inte prövat på telefon.

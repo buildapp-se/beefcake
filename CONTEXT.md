@@ -51,6 +51,8 @@ BodyWeight       { date (YYYY-MM-DD, nyckel), kg }
 
 `activeWorkout` töms i samma transaktion som passet sparas, och `rebindDraft` pekar om dess övningar och program på namn när kontots data bytt id under det. Den håller **ett** påbörjat pass, sparat vid varje ändring i loggvyn **så snart minst ett set finns** (sedan 2026-09-04). Förvalda övningar utan set är en startpunkt, inte ett utkast: de lämnar inget spår, annars blev varje öppning av loggvyn ett "pågående pass" på Hem. Det är utkastet, inte ett pass: det blir en `Session` först när passet slutförs, och rensas då.
 
+**Skydd för det pågående passet** (2026-12-28): varje ändring skrivs först synkront till localStorage (`src/lib/draftBackup.ts`) och sedan till IndexedDB. Kopian gäller bara om utkastet finns i IndexedDB med samma `startTime` och är äldre, så ett slutfört pass aldrig kommer tillbaka av sig självt. Den töms vid slutfört eller avbrutet pass, utloggning och kontobyte. `focus` i utkastet är setet på tur, och passet öppnas där. `createSession` flyttar utkastet till posten `'finished'` i samma store, och `reopenSession` gör passet pågående igen inom tolv timmar (raderar passet och dess historik, så det loggas en gång). Vilans sluttid ligger kvar tills raden stängs, högst tre timmar efter att den gått ut, och en pausad vila har en egen nyckel.
+
 **Flödet i loggvyn** (sedan 2026-12-22, ur försöket `C:\dev\beefcake-next`, reglerna i `src/lib/dayPlan.ts`):
 
 - **Seten är ifyllda från start** (ersätter noll set). Ordning: förra gången i samma program, programmets egna vikter, förra gången i ett annat program. Listan är en startpunkt tills något ändras (`pristineRef`) och lämnar då inget utkast; Slutför på ett orört pass frågar först.
@@ -133,7 +135,7 @@ En fast regel mot att stå still på samma vikt (sedan 2026-10-06), inte en prog
 
 ## Övningsdatabasen
 
-873 övningar ur free-exercise-db (public domain, Unlicense), låsta till en commit i både `scripts/generate-exercise-db.py` och `EXERCISE_DB_COMMIT` i `src/lib/exerciseDb.ts` så text och bild aldrig glider isär. `src/data/exerciseDb.json` är **genererad**, aldrig handredigerad (701 kB, egen chunk som bara laddas på `/ovningar` och via `loadExerciseDb()`). Bilderna (två rutor per övning, 850 × 567) hämtas i körtid från jsDelivr och cachas av service workern (`exercise-images`, 400 senaste, 180 dagar), så sedda övningar finns offline. Animationen är ren CSS: slutrutan ligger över startrutan och växlar opacitet var 0,8 sekund, stilla under `prefers-reduced-motion`. Animationen visas bara där en övning är vald (databasens detaljsida, Teknik-kortet); översiktens kort och programredigerarens miniatyrer har `still` och laddar bara startrutan (Patrik 2026-09-15: 24 blinkande kort stör sökningen och laddar dubbelt).
+873 övningar ur free-exercise-db (public domain, Unlicense), låsta till en commit i både `scripts/generate-exercise-db.py` och `EXERCISE_DB_COMMIT` i `src/lib/exerciseDb.ts` så text och bild aldrig glider isär. `src/data/exerciseDb.json` är **genererad**, aldrig handredigerad (202 kB, egen chunk som bara laddas på `/ovningar` och via `loadExerciseDb()`; stegen ligger i `exerciseDbSteps.json` och laddas på övningens sida). Bilderna (två rutor per övning, 850 × 567) hämtas i körtid från jsDelivr och cachas av service workern (`exercise-images`, 400 senaste, 180 dagar), så sedda övningar finns offline. Animationen är ren CSS: slutrutan ligger över startrutan och växlar opacitet var 0,8 sekund, stilla under `prefers-reduced-motion`. Animationen visas bara där en övning är vald (databasens detaljsida, Teknik-kortet); översiktens kort och programredigerarens miniatyrer har `still` och laddar bara startrutan, sedan 2026-12-28 som egen webp i 320 px ur `public/exdb` (`scripts/generate-exercise-thumbs.py`, körs om när commit byts, inte i precachen) (Patrik 2026-09-15: 24 blinkande kort stör sökningen och laddar dubbelt).
 
 **Startprogram** (`src/data/starterPrograms.ts`) är tre nybörjarupplägg med källa som Program-sidan skapar som vanliga `Template`-poster med ett tryck: samma `createTemplate` som formuläret, övningar via `getOrCreateExercise` (som sedan 2026-09-13 sätter muskelgrupp och utrustning ur namnkartorna direkt). Progressionen står som text, Beefcake räknar inte ut vikter.
 
@@ -165,6 +167,7 @@ src/lib/warmup.ts         uppvärmningsset ur första arbetssetet
 src/lib/progression.ts    höjningsförslaget: platå, steg per utrustning, nästa vikt ur ett AMRAP-set
 src/lib/sessionSummary.ts passöversikten efter Slutför: förra gången, nya rekord, passets längd
 src/lib/exerciseDb.ts     övningsdatabasen: laddning, svenska etiketter, sökning, namnkarta egna övningar → databas-id
+src/components/WorkoutBar.tsx  raden för pågående pass på andra sidor än Hem och loggvyn
 src/data/exerciseDb.json  GENERERAD ur free-exercise-db, se scripts/generate-exercise-db.py
 src/assets/beefcake/      GENERERADE avatarer, se assets-source/ och scripts/
 src/services/authService.ts   Firebase Auth från gstatic-CDN, ingen npm-beroende, svenska felmeddelanden
@@ -275,7 +278,7 @@ Den gamla lösenordsgrinden (`PasswordGate`, `AUTH_HASH` i bundlen) och Cloudfla
 - Markup (automated): 2026-12-23, pass, 0 HTML findings, 0 broken links on buildapp.se/beefcake
 - WCAG 2.2 AA (automated): 2026-12-23, needs-review, axe 4.14.0 0 violations on buildapp.se/beefcake (one page)
 - WCAG 2.2 AA (speed pass): 2026-11-25, pass, axe 4.14.0 0 violations on 9 views at 390 and 1440 px live (guest) and locally with 418 seeded sessions; before: label-content-name-mismatch 15 nodes on History and 8 on Programs (with data only); manual keyboard pass not done
-- Performance: 2026-11-25, warn, headless Chromium without service worker, 390 px 4x CPU Slow 4G: LCP about 2,0 s on most views, /ovningar 6,5 s; CLS 0 on all nine views (was 0,427 on Home and 0,117 on Stats); 237 kB per view; hashed assets cached 4 h only (zone setting, BACKLOG P2)
+- Performance: 2026-12-28, warn, `/ovningar` 4,1 s LCP and 407 kB (7,0 s and 1 753 kB before, same script, local gzip build, 390 px 4x CPU Slow 4G). Other views 2026-11-25, headless Chromium without service worker, 390 px 4x CPU Slow 4G: LCP about 2,0 s on most views; CLS 0 on all nine views (was 0,427 on Home and 0,117 on Stats); 237 kB per view; hashed assets cached 4 h only (zone setting, BACKLOG P2)
 - OG image: 2026-10-25, pass, 1200x630 PNG, https://buildapp.se/beefcake/og-image-1200x630.png
 - Database: 2026-10-25, CF D1, Firebase for login only
 - Dependabot: 2026-11-24, pass, 0 open alerts (minimatch #7 closed by the overrides in `bb0b71d`)
