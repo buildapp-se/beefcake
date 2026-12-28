@@ -65,8 +65,8 @@ export default defineConfig({
           handler: 'CacheFirst',
           options: { cacheName: 'firebase-sdk', expiration: { maxEntries: 8, maxAgeSeconds: 60 * 60 * 24 * 90 } }
         }, {
-          // Övningsdatabasens bilder (jsDelivr, låst commit): sedda bilder finns kvar offline
-          urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/gh\/yuhonas\/free-exercise-db@/,
+          // Övningsdatabasens bilder (jsDelivr, låst commit, och egna miniatyrer): sedda bilder finns kvar offline
+          urlPattern: /^https:\/\/cdn\.jsdelivr\.net\/gh\/yuhonas\/free-exercise-db@|\/beefcake\/exdb\//,
           handler: 'CacheFirst',
           options: { cacheName: 'exercise-images', expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 180 }, cacheableResponse: { statuses: [0, 200] } }
         }]

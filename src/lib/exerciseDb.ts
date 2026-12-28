@@ -17,7 +17,6 @@ export interface DbExercise {
   equipment: string | null
   level: string
   category: string
-  instructions: string[]
 }
 
 // Samma commit som scripts/generate-exercise-db.py, så bild och text alltid hör ihop
@@ -27,11 +26,22 @@ export function exerciseImageUrl(id: string, frame: 0 | 1): string {
   return `https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@${EXERCISE_DB_COMMIT}/exercises/${id}/${frame}.jpg`
 }
 
+/** Startbilden i 320 px till listor och miniatyrer, GENERERAD av scripts/generate-exercise-thumbs.py ur samma commit. */
+export function exerciseThumbUrl(id: string): string {
+  return `${import.meta.env.BASE_URL}exdb/${id}.webp`
+}
+
 let cache: Promise<DbExercise[]> | null = null
-// Laddas först när en sida behöver den: 750 KB som ingen ska betala för på Hem
+// Laddas först när en sida behöver den: inget Hem ska betala för
 export function loadExerciseDb(): Promise<DbExercise[]> {
   if (!cache) cache = import('../data/exerciseDb.json').then(m => m.default as DbExercise[])
   return cache
+}
+
+/** Stegen "Så gör du" för en övning. Egen fil: de väger mer än resten av databasen och syns bara på övningens sida. */
+export async function loadExerciseSteps(id: string): Promise<string[]> {
+  const steps = (await import('../data/exerciseDbSteps.json')).default as Record<string, string[]>
+  return steps[id] ?? []
 }
 
 export const MUSCLE_SV: Record<string, string> = {

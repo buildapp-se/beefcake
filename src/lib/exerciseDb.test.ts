@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import data from '../data/exerciseDb.json'
+import steps from '../data/exerciseDbSteps.json'
 import {
   CATEGORY_SV, EQUIPMENT_SV, EXERCISE_DB_MAP_IDS, LEVEL_SV, MUSCLE_SV, NO_STRETCH,
   dbIdForName, findDbExerciseByName, metaFromDbExercise, resolveDbId, exerciseImageUrl, ownNamesForDbId, searchExerciseDb, muscleLabel, equipmentLabel, loadExerciseDb, type DbExercise
 } from './exerciseDb'
 
 const all = data as DbExercise[]
+const stepsFor = (id: string) => (steps as Record<string, string[]>)[id]
 const ids = new Set(all.map(e => e.id))
 
 describe('exerciseDb', () => {
@@ -15,7 +17,7 @@ describe('exerciseDb', () => {
   })
 
   it('varje övning har svenskt namn, originalnamn och instruktioner utan tankstreck', () => {
-    const bad = all.filter(e => !e.name.trim() || !e.nameEn.trim() || e.instructions.some(s => !s.trim() || s.includes('—')))
+    const bad = all.filter(e => !e.name.trim() || !e.nameEn.trim() || !stepsFor(e.id) || stepsFor(e.id).some(s => !s.trim() || s.includes('—')))
     expect(bad.map(e => e.id)).toEqual([])
   })
 

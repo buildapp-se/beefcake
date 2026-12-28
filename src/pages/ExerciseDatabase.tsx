@@ -7,7 +7,7 @@ import { EmptyState } from '../components/EmptyState'
 import { ExerciseAnimation } from '../components/ExerciseAnimation'
 import { getAllExercises } from '../services/dataService'
 import {
-  CATEGORY_SV, EQUIPMENT_SV, LEVEL_SV, MUSCLE_SV, NO_STRETCH, equipmentLabel, loadExerciseDb, muscleLabel,
+  CATEGORY_SV, EQUIPMENT_SV, LEVEL_SV, MUSCLE_SV, NO_STRETCH, equipmentLabel, loadExerciseDb, loadExerciseSteps, muscleLabel,
   ownNamesForDbId, searchExerciseDb, type DbExercise
 } from '../lib/exerciseDb'
 import { getDB, type Exercise } from '../models'
@@ -47,6 +47,14 @@ function DbExerciseDetail({ id, all }: { id: string; all: DbExercise[] }) {
   useEffect(() => {
     getAllExercises().then(list => setOwn(list.filter(e => ownNames.has(e.name.trim().toLowerCase()))))
   }, [ownNames])
+
+  const [steps, setSteps] = useState<string[] | null | 'failed'>(null)
+  useEffect(() => {
+    loadExerciseSteps(id).then(setSteps).catch(err => {
+      console.error('Kunde inte ladda stegen:', err)
+      setSteps('failed')
+    })
+  }, [id])
 
   if (!ex) {
     return (
@@ -97,9 +105,11 @@ function DbExerciseDetail({ id, all }: { id: string; all: DbExercise[] }) {
       </div>
 
       <Card title="Så gör du" class="mb">
-        <ol class="exdb-steps">
-          {ex.instructions.map((step, i) => <li key={i}>{step}</li>)}
-        </ol>
+        {steps === 'failed' ? <p role="alert">Stegen kunde inte laddas. Kontrollera nätet och ladda om sidan.</p> : (
+          <ol class="exdb-steps">
+            {steps?.map((step, i) => <li key={i}>{step}</li>)}
+          </ol>
+        )}
         <p class="text-xs text-muted m-0 mt-2">Text och bilder ur free-exercise-db (public domain), texten översatt från engelska.</p>
       </Card>
     </div>
@@ -170,9 +180,9 @@ function DbExerciseList({ all }: { all: DbExercise[] }) {
         <Card><EmptyState title="Inga träffar" message="Prova ett kortare ord eller ta bort ett filter." /></Card>
       ) : (
         <ul class="exdb-grid" aria-label="Övningar">
-          {hits.slice(0, shown).map(e => (
+          {hits.slice(0, shown).map((e, i) => (
             <li key={e.id}><Link href={`/ovningar/${e.id}`} class="exdb-card">
-              <ExerciseAnimation id={e.id} name="" fallbackLabel={e.primaryMuscles.map(muscleLabel).join(', ')} still />
+              <ExerciseAnimation id={e.id} name="" fallbackLabel={e.primaryMuscles.map(muscleLabel).join(', ')} still priority={i < 4} />
               <span class="exdb-card-name">{e.name}</span>
               <span class="exdb-card-meta">{e.primaryMuscles.map(muscleLabel).join(', ')} · {equipmentLabel(e.equipment)}</span>
             </Link></li>
