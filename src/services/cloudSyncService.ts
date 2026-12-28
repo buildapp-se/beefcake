@@ -1,5 +1,6 @@
 import { getDB } from '../models'
 import { getCurrentUid, getIdToken } from './authService'
+import { clearDraftBackup } from '../lib/draftBackup'
 import {
   emptySnapshot,
   hasTrainingData,
@@ -108,8 +109,9 @@ async function getKnownOwner(): Promise<string | null> {
   return typeof value === 'string' ? value : null
 }
 
-/** Halvskrivna formulär hör till kontot. Bara appens egna: buildapp.se delas med andra appar. */
+/** Halvskrivna formulär och kopian av det pågående passet hör till kontot. Bara appens egna: buildapp.se delas med andra appar. */
 export function clearFormDrafts(): void {
+  clearDraftBackup()
   try {
     for (const key of Object.keys(sessionStorage)) if (key.startsWith('beefcake-')) sessionStorage.removeItem(key)
   } catch { /* Utan sessionStorage finns inga utkast */ }
@@ -256,7 +258,7 @@ async function loadSnapshotNow(
     if (owner !== uid) {
       // Ett påbörjat pass är också förra ägarens. Bara gästens får följa med in i kontot.
       if (owner !== GUEST_OWNER) {
-        await (await getDB()).delete('activeWorkout', 'current')
+        await (await getDB()).clear('activeWorkout')
         clearFormDrafts()
       }
       // Stängs appen mitt i bytet får kontots data aldrig ligga under förra ägarens märke. Gästens pass

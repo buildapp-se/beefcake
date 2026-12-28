@@ -8,6 +8,7 @@ import { CloudSyncStatus } from './components/CloudSyncStatus'
 import { UpdateBanner } from './components/UpdateBanner'
 import { BeefcakeBadge, BeefcakeAvatar, useBeefcakeStreak } from './components/BeefcakeBadge'
 import { RestTimer } from './components/RestTimer'
+import { WorkoutBar } from './components/WorkoutBar'
 import { BrandMark } from './components/BrandMark'
 import { useDismiss } from './components/useDismiss'
 import { isCloudSyncConfigured } from './services/cloudSyncService'
@@ -253,6 +254,7 @@ function Shell() {
       </main>
       {/* Vilan går vidare när du tittar i historiken: loggvyn har den synliga timern, här hörs bara signalen */}
       {location !== '/log' && <div hidden><RestTimer /></div>}
+      {location !== '/log' && location !== '/' && <WorkoutBar key={location} />}
       <BottomNav />
     </div>
   )

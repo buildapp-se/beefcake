@@ -1,5 +1,5 @@
 import { Fragment } from 'preact'
-import { useState, useEffect, useRef, useCallback } from 'preact/hooks'
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'preact/hooks'
 import {
   getAllTemplates,
   getAllExercises,
@@ -34,6 +34,7 @@ import { applyDayLoad, changeSets, comebackLoad, DAY_LOADS, expandedWorkSets, fl
 import { DEFAULT_LOG_SETTINGS, loadLogSettings, saveLogSettings, type LogSettings } from '../services/logSettings'
 import { exercisesVolume, perSideIds } from '../lib/volume'
 import { rebindDraft } from '../lib/snapshot'
+import { writeDraftBackup } from '../lib/draftBackup'
 import { durationMinutes, previousSameProgram } from '../lib/sessionSummary'
 import { findProgram } from '../lib/nextPrograms'
 import { getDB, todayISO, nowISO } from '../models'
@@ -55,7 +56,7 @@ import { useNewDay } from '../components/useNewDay'
 import { beefcakeImage, useBeefcakeStreak } from '../components/BeefcakeBadge'
 import { isCloudSyncConfigured } from '../services/cloudSyncService'
 import { announceGuestSave, useIsGuest } from '../components/LoginGate'
-import type { Template, Exercise, ExerciseProgression, TemplateExercise, SetEntry, ActiveSetEntry, SetType } from '../models'
+import type { ActiveWorkout, Template, Exercise, ExerciseProgression, TemplateExercise, SetEntry, ActiveSetEntry, SetType } from '../models'
 
 // Knapptext för ett förslag: vikten, eller repsen när det är bara kroppen
 function targetLabel(target: { weight: number; reps: number }): string {
@@ -128,11 +129,13 @@ export function LogSession() {
   // De förifyllda övningarna. Så länge listan är orörd är passet inte påbörjat och lämnar inget utkast
   const pristineRef = useRef<LogFormExercise[] | null>(null)
   // Efter Klar ska nästa set synas ovanför panelen
-  const scrollToSetRef = useRef(false)
+  const scrollToSetRef = useRef<'next' | 'resume' | null>(null)
   useEffect(() => {
-    if (!scrollToSetRef.current) return
-    scrollToSetRef.current = false
-    document.querySelector('.set-row-current')?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    const why = scrollToSetRef.current
+    if (!why) return
+    scrollToSetRef.current = null
+    // Ett återupptaget pass öppnas med setet mitt på skärmen, utan rullning
+    document.querySelector('.set-row-current')?.scrollIntoView(why === 'resume' ? { block: 'center' } : { block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }, [focusedSet])
   const [exerciseMenuOpen, setExerciseMenuOpen] = useState<number | null>(null)
   const [notesOpen, setNotesOpen] = useState<number | null>(null)
@@ -185,6 +188,8 @@ export function LogSession() {
   const isInitialLoadRef = useRef(true)
   // startTime på utkastet som den här vyn läst in eller senast sparat, null när vyn inte äger något
   const ownDraftRef = useRef<string | null>(null)
+  // När senaste setet bockades: Slutför dyker upp under samma tumme som Klar, och ett dubbeltryck avslutade passet
+  const lastDoneRef = useRef(0)
   // Ett påbörjat pass behåller sin dag, även över midnatt
   useNewDay((from, to) => {
     if (ownDraftRef.current !== null || date !== from) return
@@ -325,7 +330,12 @@ export function LogSession() {
         setExercises(activeDraft.exercises)
         setDayLoad(activeDraft.dayLoad ?? 1)
         setGapDays(gapFor(activeDraft.templateId, activeDraft.templateName))
-        setOpenExercises(new Set([Math.max(0, activeDraft.exercises.findIndex(e => e.setEntries.some(s => !s.completed)))]))
+        // Tillbaka på setet på tur, även om det inte är passets första obockade
+        const focus = activeDraft.focus && activeDraft.exercises[activeDraft.focus.exIdx]?.setEntries[activeDraft.focus.setIdx] ? activeDraft.focus : null
+        const exIdx = focus?.exIdx ?? Math.max(0, activeDraft.exercises.findIndex(e => e.setEntries.some(s => !s.completed)))
+        scrollToSetRef.current = 'resume'
+        setFocusedSet(focus ?? { exIdx, setIdx: Math.max(0, activeDraft.exercises[exIdx].setEntries.findIndex(s => !s.completed)) })
+        setOpenExercises(new Set([exIdx]))
         void fetchPreviousPerformances(activeDraft.exercises.map(e => e.exerciseId), activeDraft.templateName)
       }
 
@@ -394,19 +404,31 @@ export function LogSession() {
     setInputDrafts({})
   }, [selectedTemplateId])
 
-  // Auto-save to activeWorkout whenever exercises or settings change (after initial load)
-  useEffect(() => {
+  // Auto-save to activeWorkout whenever exercises or settings change (after initial load).
+  // useLayoutEffect: kopian skrivs i samma andetag som bocken, inte efter nästa bildruta
+  useLayoutEffect(() => {
     // Ett fel visar felsidan med tom övningslista: det är inte ett tomt pass, utkastet får ligga kvar
     if (isInitialLoadRef.current || loading || error) return
     // En orörd förifylld lista är en startpunkt, precis som en utan set
     const hasSets = exercises !== pristineRef.current && exercises.some(e => e.setEntries.length > 0)
-    const template = templates.find(t => t.id === selectedTemplateId)
+    const draft: ActiveWorkout | null = hasSets ? {
+      id: 'current',
+      updatedAt: nowISO(),
+      date,
+      templateId: selectedTemplateId,
+      templateName: templates.find(t => t.id === selectedTemplateId)?.name || 'Fritt pass',
+      exercises: exercises.map((e, idx) => ({ ...e, order: idx })),
+      startTime,
+      ...(focusedSet ? { focus: focusedSet } : {}),
+      ...(dayLoad === 1 ? {} : { dayLoad })
+    } : null
+    if (draft) writeDraftBackup(draft)
     void (async () => {
       if (await draftTakenElsewhere()) { showDraftTaken(); return }
       // Ett utkast finns först när något kan gå förlorat: minst ett set. Förvalda övningar
       // utan set är en startpunkt, inte ett pågående pass, och lämnar inget spår. Bara ett
       // eget utkast (eller ett gammalt utan set) tas bort: en annan flik kan ha ett pågående pass.
-      if (!hasSets) {
+      if (!draft) {
         const stored = ownDraftRef.current === null ? await getActiveWorkout() : undefined
         if (ownDraftRef.current !== null || (stored && !stored.exercises.some(e => e.setEntries.length > 0))) {
           ownDraftRef.current = null
@@ -414,21 +436,14 @@ export function LogSession() {
         }
         return
       }
-      await saveActiveWorkout({
-        date,
-        templateId: selectedTemplateId,
-        templateName: template?.name || 'Fritt pass',
-        exercises: exercises.map((e, idx) => ({ ...e, order: idx })),
-        startTime,
-        ...(dayLoad === 1 ? {} : { dayLoad })
-      })
+      await saveActiveWorkout(draft)
       ownDraftRef.current = startTime
       setNotStored(false)
     })().catch(err => {
       console.error('Kunde inte spara utkastet:', err)
       setNotStored(true)
     })
-  }, [exercises, date, selectedTemplateId, startTime, loading, templates, error, dayLoad])
+  }, [exercises, date, selectedTemplateId, startTime, loading, templates, error, dayLoad, focusedSet])
 
   // Två flikar på samma utkast: har en annan flik slutfört eller avbrutit passet är utkastet
   // borta (eller ett annat). Då får den här fliken varken återskapa det eller spara passet igen.
@@ -702,13 +717,14 @@ export function LogSession() {
     }
 
     if (nextCompleted) {
+      lastDoneRef.current = Date.now()
       // Rekordet får den långa vibrationen, samma som när passet sparas
       triggerHaptic(isRecordSet(ex.exerciseId, newSetEntries[setIdx]) ? [60, 40, 100] : 50)
       // Övningens egen vilotid om den har en, annars timerns valda snabbval
       // Efter passets sista set väntar Slutför, inte en vila
       if (!newExercises.every(e => e.setEntries.length > 0 && e.setEntries.every(s => s.completed))) startRestTimer(meta?.restSeconds)
       // Under vilan justeras nästa set, inte det som nyss gjordes
-      scrollToSetRef.current = true
+      scrollToSetRef.current = 'next'
       const after = newSetEntries.findIndex((s, i) => i > setIdx && !s.completed)
       const nextOpen = after !== -1 ? after : newSetEntries.findIndex(s => !s.completed)
       setFocusedSet({ exIdx: exerciseIdx, setIdx: nextOpen === -1 ? setIdx : nextOpen })
@@ -1166,7 +1182,7 @@ export function LogSession() {
             onType={(field, value) => typeSet(curEx, curSet, value === null ? null : { [field]: value })}
             onUndo={undo && undo.after === exercises ? () => { setExercises(undo.before); if (undo.open) setOpenExercises(undo.open); setUndo(null) } : null}
             onAddSet={() => { setOpenExercises(prev => new Set(prev).add(curEx)); addSet(curEx) }}
-            action={allSetsDone ? { label: saving ? 'Sparar…' : 'Slutför och spara', onClick: handleFinishSession, disabled: saving || unnamedWithSets || !dateValid }
+            action={allSetsDone ? { label: saving ? 'Sparar…' : 'Slutför och spara', onClick: () => { if (Date.now() - lastDoneRef.current > 1000) handleFinishSession() }, disabled: saving || unnamedWithSets || !dateValid }
               : !current ? null
               : current.completed ? { label: 'Till nästa set', onClick: () => { if (firstLeft !== -1) { setOpenExercises(prev => new Set(prev).add(firstLeft)); focusExercise(exercises, firstLeft) } }, disabled: firstLeft === -1 }
               : { label: 'Klar', onClick: () => toggleSetCompleted(curEx, curSet) }}

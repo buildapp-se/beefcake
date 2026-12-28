@@ -852,6 +852,8 @@ describe('osynkat vid omstart', () => {
   it('dör appen precis när passet sparats ligger utkastet inte kvar: då loggades passet två gånger', async () => {
     const { b } = await setup()
     await b.data.saveActiveWorkout({ date: '2026-09-01', templateId: 'custom', templateName: 'Fritt pass', exercises: [], startTime: 'x' })
+    // Klienten öppnar databasen igen när anslutningen är död: då ska det vara sin egen
+    globalThis.indexedDB = factories.get(b)!
     const original = IDBDatabase.prototype.transaction
     // Allt efter transaktionen som sparar passet uteblir
     let dead = false

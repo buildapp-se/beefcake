@@ -10,7 +10,9 @@ import {
   deleteSession,
   getOrCreateExercise,
   createTemplate,
-  updateTemplate
+  updateTemplate,
+  canReopenSession,
+  reopenSession
 } from '../services/dataService'
 import { icon } from '../icons'
 import { formatDateCompact, formatDateShort } from '../lib/date'
@@ -93,6 +95,7 @@ export function SessionDetail() {
   const [error, setError] = useState<string | null>(null)
   // Översikten direkt efter Slutför (?klart=1): förra gången med samma program, nya rekord och kedjan
   const [summary, setSummary] = useState<{ previous: Session | null; records: SessionRecord[]; chain: string } | null>(null)
+  const [reopenable, setReopenable] = useState(false)
   const [editing, setEditing] = useState(false)
   const [allExercises, setAllExercises] = useState<Exercise[]>([])
   const perSide = perSideIds(allExercises)
@@ -137,6 +140,7 @@ export function SessionDetail() {
           setNotFound(true)
         } else {
           setSession(sess)
+          setReopenable(await canReopenSession(sess.id))
           setAllExercises(es)
           setAllTemplates(ts)
           setFormDate(sess.date)
@@ -242,12 +246,24 @@ export function SessionDetail() {
       setSaved(true)
       // Översikten räknades på passet före redigeringen (program, volym, rekord) och vore nu fel
       setSummary(null)
+      setReopenable(false)
       setToastMessage(`Pass "${templateName}" uppdaterat.`)
     } catch (err) {
       console.error('Failed to save session:', err)
       setToastMessage('Kunde inte spara passet. Försök igen.')
     } finally {
       setSaving(false)
+    }
+  }
+
+  async function handleReopen() {
+    if (!session) return
+    try {
+      await reopenSession(session.id)
+      navigate('/log')
+    } catch (err) {
+      console.error('Kunde inte fortsätta passet:', err)
+      setToastMessage('Kunde inte fortsätta passet. Försök igen.')
     }
   }
 
@@ -559,6 +575,13 @@ export function SessionDetail() {
             </Card>
           )
         })()}
+
+        {reopenable && (
+          <div class="session-reopen">
+            <span>Var du inte klar?</span>
+            <Button variant="secondary" onClick={() => void handleReopen()}>Fortsätt passet</Button>
+          </div>
+        )}
 
         <Card>
           <div class="flex justify-between items-center mb session-detail-head">

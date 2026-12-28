@@ -22,20 +22,22 @@ import { historyVolume, perSideIds, setVolume, setsVolume, type PerSideIds } fro
 import { findDbExerciseByName, loadExerciseDb, metaFromDbExercise } from '../lib/exerciseDb'
 import { isISODate, localDateISO, parseLocalDate } from '../lib/date'
 import { epley1RM } from '../lib/exerciseMetrics'
+import { clearDraftBackup, newestDraft } from '../lib/draftBackup'
 import { programSet, type LastPerformance } from '../lib/dayPlan'
 
 // Active Workout Service (pågående pass sparat lokalt i realtid)
 export async function getActiveWorkout(): Promise<ActiveWorkout | undefined> {
   const db = await getDB()
-  return db.get('activeWorkout', 'current')
+  return newestDraft(await db.get('activeWorkout', 'current'))
 }
 
-export async function saveActiveWorkout(workout: Omit<ActiveWorkout, 'id' | 'updatedAt'>): Promise<ActiveWorkout> {
+/** `updatedAt` är när ändringen gjordes: sparningen kan bli klar efter att nästa ändring redan ligger i kopian. */
+export async function saveActiveWorkout(workout: Omit<ActiveWorkout, 'id' | 'updatedAt'> & { updatedAt?: string }): Promise<ActiveWorkout> {
   const db = await getDB()
   const active: ActiveWorkout = {
     ...workout,
     id: 'current',
-    updatedAt: nowISO()
+    updatedAt: workout.updatedAt ?? nowISO()
   }
   await db.put('activeWorkout', active)
   return active
@@ -44,6 +46,7 @@ export async function saveActiveWorkout(workout: Omit<ActiveWorkout, 'id' | 'upd
 export async function clearActiveWorkout(): Promise<void> {
   const db = await getDB()
   await db.delete('activeWorkout', 'current')
+  clearDraftBackup()
 }
 
 /**
@@ -335,11 +338,40 @@ export async function createSession(
   if (template) {
     await tx.objectStore('templates').put(template)
   }
-  await tx.objectStore('activeWorkout').delete('current')
+  // Utkastet ligger kvar som 'finished' tills nästa pass: ett Slutför av misstag går att ta tillbaka
+  const drafts = tx.objectStore('activeWorkout')
+  const draft = newestDraft(await drafts.get('current'))
+  if (draft) await drafts.put({ ...draft, id: 'finished', sessionId: session.id })
+  await drafts.delete('current')
   await tx.done
+  clearDraftBackup()
   syncCloudData()
 
   return session
+}
+
+const REOPEN_HOURS = 12
+
+/** Går passet att fortsätta? Bara det senast slutförda, samma dag, orört sedan dess och utan ett nytt pass på gång. */
+export async function canReopenSession(id: string): Promise<boolean> {
+  const db = await getDB()
+  const [finished, current, session] = await Promise.all([db.get('activeWorkout', 'finished'), db.get('activeWorkout', 'current'), db.get('sessions', id)])
+  return !!session && finished?.sessionId === id && !current && Date.now() - Date.parse(session.createdAt) < REOPEN_HOURS * 3_600_000
+}
+
+/** Ett pass som slutfördes av misstag blir pågående igen, med seten som inte bockades. Slutförs det på nytt blir det ett pass, inte två. */
+export async function reopenSession(id: string): Promise<void> {
+  if (!await canReopenSession(id)) throw new Error('Passet går inte att fortsätta.')
+  const db = await getDB()
+  const tx = db.transaction(['sessions', 'exerciseHistory', 'activeWorkout'], 'readwrite')
+  const drafts = tx.objectStore('activeWorkout')
+  const { sessionId: _sessionId, ...draft } = (await drafts.get('finished'))!
+  await drafts.put({ ...draft, id: 'current', updatedAt: nowISO() })
+  await drafts.delete('finished')
+  for (const key of await tx.objectStore('exerciseHistory').index('by-session').getAllKeys(id)) await tx.objectStore('exerciseHistory').delete(key)
+  await tx.objectStore('sessions').delete(id)
+  await tx.done
+  syncCloudData()
 }
 
 /** Cardiopass: ett vanligt pass utan övningar, så historik, kalender och synk tar det som det är. Redigering går via updateSession. */
@@ -378,6 +410,8 @@ export async function updateSession(id: string, updates: Partial<Session>): Prom
   for (const h of history) await tx.objectStore('exerciseHistory').put(h)
   await tx.objectStore('sessions').put(updated)
   await tx.done
+  // Ett redigerat pass är inte längre utkastet det kom ur: Fortsätt passet hade kastat redigeringen
+  await db.delete('activeWorkout', 'finished')
   syncCloudData()
 
   return updated

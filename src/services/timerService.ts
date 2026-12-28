@@ -76,11 +76,15 @@ export async function requestRestTimerNotifications(): Promise<NotificationPermi
  */
 const REST_DEADLINE_KEY = 'beefcake-rest-deadline'
 
-/** Sparad sluttid om den ligger i framtiden, annars null (en vila som redan gått ut glöms). */
+const REST_PAUSED_KEY = 'beefcake-rest-paused'
+/** En vila som gick ut medan appen var borta visas som slut så här länge, sedan glöms den */
+const REST_OVER_MS = 3 * 3_600_000
+
+/** Sparad sluttid. Den kan ha passerat: då tog vilan slut medan appen var borta, och det ska synas. */
 export function loadRestDeadline(): number | null {
   try {
     const deadline = Number(localStorage.getItem(REST_DEADLINE_KEY))
-    if (Number.isFinite(deadline) && deadline > Date.now()) return deadline
+    if (Number.isFinite(deadline) && deadline > Date.now() - REST_OVER_MS) return deadline
     localStorage.removeItem(REST_DEADLINE_KEY)
   } catch { /* Utan localStorage lever timern i minnet som förut */ }
   return null
@@ -88,9 +92,23 @@ export function loadRestDeadline(): number | null {
 
 export function saveRestDeadline(deadline: number | null): void {
   try {
+    localStorage.removeItem(REST_PAUSED_KEY)
     if (deadline === null) localStorage.removeItem(REST_DEADLINE_KEY)
     else localStorage.setItem(REST_DEADLINE_KEY, String(deadline))
   } catch { /* se loadRestDeadline */ }
+}
+
+/** Sekunder kvar på en pausad vila, annars null. En ny sluttid (eller ingen) tar bort den. */
+export function loadRestPaused(): number | null {
+  try {
+    const seconds = Number(localStorage.getItem(REST_PAUSED_KEY))
+    return Number.isFinite(seconds) && seconds > 0 ? seconds : null
+  } catch { return null }
+}
+
+export function saveRestPaused(seconds: number): void {
+  saveRestDeadline(null)
+  try { localStorage.setItem(REST_PAUSED_KEY, String(seconds)) } catch { /* se loadRestDeadline */ }
 }
 
 export function startRestTimer(seconds?: number): void {

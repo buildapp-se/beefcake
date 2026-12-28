@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'preact/hooks'
-import { getAllTemplates, exportAllData, importAllData, exportSessionsCSV, clearAllData, getBodyWeights, saveBodyWeight, deleteBodyWeight, hasUnsyncedChanges, signOutAndClear, restoreCloudVersion } from '../services/dataService'
+import { getAllTemplates, exportAllData, importAllData, exportSessionsCSV, clearAllData, getBodyWeights, saveBodyWeight, deleteBodyWeight, getResumableWorkout, hasUnsyncedChanges, signOutAndClear, restoreCloudVersion } from '../services/dataService'
 import { formatDateTime, formatDateWithWeekday, todayISO } from '../lib/date'
 import { formatWeight, parseDecimal } from '../lib/format'
 import { findLastBackupAt, saveBackupToFile } from '../services/backupService'
@@ -118,6 +118,7 @@ export function Settings() {
   const [reminders, setReminders] = useState<boolean | null>(null)
   // Tidigare versioner på kontot: hämtas först när användaren ber om dem
   const [versions, setVersions] = useState<CloudRevision[] | null>(null)
+  const [workoutDialogOpen, setWorkoutDialogOpen] = useState(false)
   const [versionsBusy, setVersionsBusy] = useState(false)
   const [restoreTarget, setRestoreTarget] = useState<CloudRevision | null>(null)
   const [alarmDuration, setAlarmDuration] = useState<RestTimerAlarmDuration>(DEFAULT_REST_TIMER_ALARM_DURATION)
@@ -382,11 +383,13 @@ export function Settings() {
   }
 
   // Utloggningen tömmer enheten: pass som aldrig nådde kontot försvann utan ett ord
-  async function handleSignOut(evenIfUnsynced = false) {
+  async function handleSignOut(evenIfUnsynced = false, evenIfWorkout = evenIfUnsynced) {
     if (signingOut) return // inte disabled: då tappar knappen fokus och dialogen kan inte lämna tillbaka det
     setUnsyncedDialogOpen(false)
+    setWorkoutDialogOpen(false)
     setSigningOut(true)
     try {
+      if (!evenIfWorkout && await getResumableWorkout()) { setWorkoutDialogOpen(true); return }
       if (!evenIfUnsynced && await hasUnsyncedChanges()) { setUnsyncedDialogOpen(true); return }
       await signOutAndClear()
     } catch (err) {
@@ -667,6 +670,17 @@ export function Settings() {
           <div class="flex gap mt justify-end">
             <Button variant="secondary" onClick={dismissClearDialog}>Avbryt</Button>
             <Button variant="danger" onClick={confirmClearAll}>Radera</Button>
+          </div>
+        </Dialog>
+      )}
+
+      {workoutDialogOpen && (
+        <Dialog labelledBy="workout-dialog-title" onClose={() => setWorkoutDialogOpen(false)}>
+          <h2 id="workout-dialog-title" class="m-0 mb-sm">Du har ett pågående pass</h2>
+          <p>Utloggningen tömmer enheten, och passet är inte sparat på kontot förrän du slutför det.</p>
+          <div class="flex flex-wrap gap mt justify-end">
+            <Button variant="danger" onClick={() => void handleSignOut(false, true)}>Logga ut och släng passet</Button>
+            <Button href="/log">Till passet</Button>
           </div>
         </Dialog>
       )}

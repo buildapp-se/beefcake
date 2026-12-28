@@ -175,6 +175,10 @@ export interface ActiveWorkout {
   updatedAt: string
   /** "Vikter i dag", saknas för vanliga vikter. Se src/lib/dayPlan.ts */
   dayLoad?: DayLoad
+  /** Setet på tur, så ett återupptaget pass öppnas där man var och inte på första övningen */
+  focus?: { exIdx: number; setIdx: number }
+  /** Bara på posten 'finished': passet som utkastet blev, se reopenSession */
+  sessionId?: string
 }
 
 export interface BeefcakeDB extends DBSchema {
@@ -218,7 +222,15 @@ const DB_VERSION = 5
 let dbInstance: IDBPDatabase<BeefcakeDB> | null = null
 
 export async function getDB(): Promise<IDBPDatabase<BeefcakeDB>> {
-  if (dbInstance) return dbInstance
+  if (dbInstance) {
+    // En stängd anslutning säger inte alltid till (terminated): prova den, annars faller varje sparning till omladdning
+    try {
+      dbInstance.transaction('settings')
+      return dbInstance
+    } catch {
+      dbInstance = null
+    }
+  }
 
   dbInstance = await openDB<BeefcakeDB>(DB_NAME, DB_VERSION, {
     // Webbläsaren kan stänga databasen själv (iOS i bakgrunden): nästa anrop öppnar den igen

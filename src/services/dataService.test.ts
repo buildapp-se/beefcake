@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { beforeEach, describe, it, expect, vi } from 'vitest'
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest'
 
 // En utvecklares .env.local ska inte få testet att synka mot molnet.
 vi.mock('./cloudSyncService', async (importOriginal) => ({
@@ -7,7 +7,8 @@ vi.mock('./cloudSyncService', async (importOriginal) => ({
   syncSnapshot: async () => {},
 }))
 
-import { backfillExerciseMeta, createCardioSession, createSession, createTemplate, deleteSession, exportSessionsCSV, deleteTemplate, getAllSessions, getAllTemplates, getExerciseHistory, getSession, restoreSession, saveActiveWorkout, clearActiveWorkout, getResumableWorkout, isDraftTakenElsewhere, updateSession, updateTemplate, getEstimated1RM, muscleGroupForName } from './dataService'
+import { canReopenSession, reopenSession, getActiveWorkout, backfillExerciseMeta, createCardioSession, createSession, createTemplate, deleteSession, exportSessionsCSV, deleteTemplate, getAllSessions, getAllTemplates, getExerciseHistory, getSession, restoreSession, saveActiveWorkout, clearActiveWorkout, getResumableWorkout, isDraftTakenElsewhere, updateSession, updateTemplate, getEstimated1RM, muscleGroupForName } from './dataService'
+import { writeDraftBackup } from '../lib/draftBackup'
 import { getDB } from '../models'
 import type { Template } from '../models'
 
@@ -282,5 +283,61 @@ describe('passets datum', () => {
     await expect(updateSession(session.id, { date: '' })).rejects.toThrow('Ogiltigt datum')
     expect((await getSession(session.id))?.date).toBe('2026-12-09')
     expect(await getAllSessions()).toHaveLength(before + 1)
+  })
+})
+
+describe('pågående pass som inte får försvinna', () => {
+  const draft = (weight: number, startTime = 'start') => ({
+    date: '2026-12-28', templateId: 'custom', templateName: 'Fritt pass', startTime,
+    exercises: [{ exerciseId: 'e1', exerciseName: 'Bänk', order: 0, setEntries: [{ sets: 1, reps: 10, weight, completed: true }, { sets: 1, reps: 10, weight }] }]
+  })
+  const stored = new Map<string, string>()
+  beforeEach(async () => {
+    stored.clear()
+    vi.stubGlobal('localStorage', { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => stored.set(k, v), removeItem: (k: string) => stored.delete(k) })
+    await (await getDB()).clear('activeWorkout')
+  })
+  afterEach(() => vi.unstubAllGlobals())
+  const weight = async () => (await getActiveWorkout())?.exercises[0].setEntries[0].weight
+
+  it('en ändring som inte hann till databasen läses ur kopian, en äldre kopia gör det inte', async () => {
+    await saveActiveWorkout({ ...draft(50), updatedAt: '2026-12-28T10:00:00.000Z' })
+    writeDraftBackup({ ...draft(60), id: 'current', updatedAt: '2026-12-28T10:00:01.000Z' })
+    expect(await weight()).toBe(60)
+    writeDraftBackup({ ...draft(70), id: 'current', updatedAt: '2026-12-28T09:59:59.000Z' })
+    expect(await weight()).toBe(50)
+  })
+
+  it('kopian väcker aldrig ett slutfört pass eller ersätter ett annat', async () => {
+    writeDraftBackup({ ...draft(60), id: 'current', updatedAt: '2999-01-01T00:00:00.000Z' })
+    expect(await getActiveWorkout()).toBeUndefined()
+    await saveActiveWorkout(draft(50, 'ett annat'))
+    expect(await weight()).toBe(50)
+    await clearActiveWorkout()
+    expect(stored.size).toBe(0)
+  })
+
+  it('ett pass slutfört av misstag blir pågående igen, med de obockade seten, och loggas en gång', async () => {
+    await saveActiveWorkout(draft(50))
+    const session = await createSession('2026-12-28', 'custom', 'Fritt pass', [{ exerciseId: 'e1', exerciseName: 'Bänk', setEntries: [{ sets: 1, reps: 10, weight: 50 }] }])
+    expect(await getActiveWorkout()).toBeUndefined()
+    expect(await canReopenSession(session.id)).toBe(true)
+    await reopenSession(session.id)
+    expect((await getActiveWorkout())?.exercises[0].setEntries).toHaveLength(2)
+    expect(await getSession(session.id)).toBeUndefined()
+    expect((await getExerciseHistory('e1')).filter(h => h.sessionId === session.id)).toEqual([])
+    await expect(reopenSession(session.id)).rejects.toThrow()
+  })
+
+  it('ett redigerat pass, eller ett nytt pass på gång, går inte att öppna igen', async () => {
+    const done = async () => { await saveActiveWorkout(draft(50)); return createSession('2026-12-28', 'custom', 'Fritt pass', [{ exerciseId: 'e1', exerciseName: 'Bänk', setEntries: [{ sets: 1, reps: 10, weight: 50 }] }]) }
+    const edited = await done()
+    await updateSession(edited.id, { templateName: 'Annat' })
+    expect(await canReopenSession(edited.id)).toBe(false)
+    const busy = await done()
+    await saveActiveWorkout(draft(60, 'nytt'))
+    expect(await canReopenSession(busy.id)).toBe(false)
+    await expect(reopenSession(busy.id)).rejects.toThrow()
+    expect(await getSession(busy.id)).toBeDefined()
   })
 })

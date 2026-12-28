@@ -330,21 +330,28 @@ describe('vilans sluttid över en omstart', () => {
     expect(loadRestDeadline()).toBe(deadline)
   })
 
-  it('en vila som gått ut eller stoppats glöms', async () => {
+  it('en vila som gick ut medan appen var borta syns i tre timmar, en som stoppats glöms', async () => {
     const { loadRestDeadline, saveRestDeadline } = await import('./timerService')
-    saveRestDeadline(Date.now() - 1000)
+    const over = Date.now() - 60_000
+    saveRestDeadline(over)
+    expect(loadRestDeadline()).toBe(over)
+    saveRestDeadline(Date.now() - 3 * 3_600_000 - 1000)
     expect(loadRestDeadline()).toBeNull()
     expect(localStorage.getItem('beefcake-rest-deadline')).toBeNull()
-    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(50_000)
-    saveRestDeadline(50_000)
-    expect(loadRestDeadline()).toBeNull()
-    expect(localStorage.getItem('beefcake-rest-deadline')).toBeNull()
-    nowSpy.mockRestore()
-    expect(loadRestDeadline()).toBeNull()
     saveRestDeadline(Date.now() + 60_000)
     saveRestDeadline(null)
     expect(localStorage.getItem('beefcake-rest-deadline')).toBeNull()
     expect(loadRestDeadline()).toBeNull()
+  })
+
+  it('en pausad vila finns kvar tills en ny startar eller vilan avslutas', async () => {
+    const { loadRestDeadline, loadRestPaused, saveRestDeadline, saveRestPaused } = await import('./timerService')
+    saveRestDeadline(Date.now() + 60_000)
+    saveRestPaused(42)
+    expect(loadRestPaused()).toBe(42)
+    expect(loadRestDeadline()).toBeNull()
+    saveRestDeadline(null)
+    expect(loadRestPaused()).toBeNull()
   })
 
   it('utan localStorage går timern som förut', async () => {

@@ -5,8 +5,10 @@ import {
   loadRestTimerPresets,
   REST_TIMER_ALARM_DURATION_CHANGED_EVENT,
   loadRestDeadline,
+  loadRestPaused,
   requestRestTimerNotifications,
   saveRestDeadline,
+  saveRestPaused,
   saveRestTimerPresets,
   showRestTimerNotification,
   type RestTimerAlarmDuration
@@ -19,6 +21,10 @@ function formatTime(totalSeconds: number): string {
   const minutes = Math.floor(totalSeconds / 60)
   const seconds = totalSeconds % 60
   return `${minutes}:${String(seconds).padStart(2, '0')}`
+}
+
+function secondsLeft(deadline: number): number {
+  return Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
 }
 
 let activeSoundContext: AudioContext | null = null
@@ -76,10 +82,14 @@ export function RestTimer() {
   const [selectedPreset, setSelectedPreset] = useState(0)
   // Det som skrivs i snabbvalsfältet, null när fältet visar det sparade värdet
   const [presetDraft, setPresetDraft] = useState<string | null>(null)
-  const [remaining, setRemaining] = useState(180)
-  // En vila som pågick när appen startades om (iOS, omladdning) fortsätter där klockan står
+  // En vila som pågick när appen startades om (iOS, omladdning) eller sidan byttes fortsätter där klockan står
   const [restoredDeadline] = useState(loadRestDeadline)
-  const [status, setStatus] = useState<TimerStatus>(restoredDeadline ? 'running' : 'idle')
+  const [restoredPaused] = useState(loadRestPaused)
+  const restoredSeconds = restoredDeadline !== null ? secondsLeft(restoredDeadline) : restoredPaused
+  const [remaining, setRemaining] = useState(restoredSeconds ?? 180)
+  const [status, setStatus] = useState<TimerStatus>(restoredDeadline !== null ? (restoredSeconds === 0 ? 'finished' : 'running') : restoredPaused !== null ? 'paused' : 'idle')
+  // Vilan gick ut medan appen var borta: inget ljuder, så inget finns att tysta
+  const [alarmed, setAlarmed] = useState(false)
   const [alarmDuration, setAlarmDuration] = useState<RestTimerAlarmDuration>(DEFAULT_REST_TIMER_ALARM_DURATION)
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission | 'unsupported'>(() =>
     'Notification' in window ? Notification.permission : 'unsupported'
@@ -93,7 +103,7 @@ export function RestTimer() {
   useEffect(() => {
     Promise.all([loadRestTimerPresets(), loadRestTimerAlarmDuration()]).then(([loadedPresets, loadedAlarmDuration]) => {
       setPresets(loadedPresets)
-      setRemaining(loadedPresets[0] * 60)
+      if (deadlineRef.current === null && restoredPaused === null) setRemaining(loadedPresets[0] * 60)
       setAlarmDuration(loadedAlarmDuration)
     }).catch(() => undefined)
   }, [])
@@ -114,11 +124,12 @@ export function RestTimer() {
     const tick = () => {
       const deadline = deadlineRef.current
       if (!deadline) return
-      const nextRemaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
+      const nextRemaining = secondsLeft(deadline)
       setRemaining(nextRemaining)
       if (nextRemaining === 0) {
-        setDeadline(null)
+        // Sluttiden ligger kvar tills raden stängs: gick vilan ut på en annan sida ska loggvyn säga det
         setStatus('finished')
+        setAlarmed(true)
         playTimerSound(alarmDuration)
         void showRestTimerNotification()
       }
@@ -172,13 +183,16 @@ export function RestTimer() {
     if (deadlineRef.current) {
       setDeadline(deadlineRef.current + deltaSeconds * 1000)
     }
-    setRemaining(prev => Math.max(0, prev + deltaSeconds))
+    const next = Math.max(0, remaining + deltaSeconds)
+    setRemaining(next)
+    if (status === 'paused') saveRestPaused(next)
   }
 
   function choosePreset(index: number) {
     setSelectedPreset(index)
     setPresetDraft(null)
     if (status !== 'running') {
+      setDeadline(null)
       setRemaining(presets[index] * 60)
       setStatus('idle')
     }
@@ -206,10 +220,10 @@ export function RestTimer() {
   }
 
   function pause() {
-    if (deadlineRef.current) {
-      setRemaining(Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000)))
-    }
+    const seconds = deadlineRef.current ? secondsLeft(deadlineRef.current) : remaining
+    setRemaining(seconds)
     setDeadline(null)
+    saveRestPaused(seconds)
     setStatus('paused')
   }
 
@@ -326,7 +340,7 @@ export function RestTimer() {
       )}
       {notificationPermission === 'granted' && <span class="rest-timer-notification-ready">Notiser är aktiverade</span>}
       {notificationPermission === 'denied' && <span class="rest-timer-notification-muted">Notiser är blockerade i webbläsaren</span>}
-      {status === 'finished' && <button type="button" class="rest-timer-stop-sound" onClick={stopTimerSound}>Tysta ljudet</button>}
+      {status === 'finished' && alarmed && <button type="button" class="rest-timer-stop-sound" onClick={stopTimerSound}>Tysta ljudet</button>}
     </section>
   )
 }

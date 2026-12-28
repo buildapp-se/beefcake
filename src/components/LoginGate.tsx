@@ -3,7 +3,7 @@ import { useContext, useEffect, useState } from 'preact/hooks'
 import type { ComponentChildren } from 'preact'
 import { Redirect } from 'wouter'
 import { canBrowseAsGuest, isCloudSyncConfigured, isLocalDataOwnedBy, mayShowLocalData } from '../services/cloudSyncService'
-import { syncSeed } from '../services/dataService'
+import { getResumableWorkout, syncSeed } from '../services/dataService'
 import {
   authErrorMessage, isAuthConfigured, refreshUser, registerWithEmail, resendVerification,
   sendPasswordReset, signInWithEmail, signInWithGoogle, signOutUser, subscribeToAuth, type AuthUser
@@ -111,7 +111,7 @@ export function LoginGate({ children }: { children: ComponentChildren }) {
   if (user === undefined) return resumeUid ? app : <Shell><p class="login-subtitle">Laddar…</p></Shell>
   if (user === null && guest === null) return <Shell><p class="login-subtitle">Laddar…</p></Shell>
   if (user === null && guest) return <GuestContext.Provider value={true}>{children}</GuestContext.Provider>
-  if (user === null) return <Shell><LoginForm /></Shell>
+  if (user === null) return <Shell><WorkoutWaiting /><LoginForm /></Shell>
   if (!user.emailVerified) return <Shell><VerifyEmail user={user} /></Shell>
   // Misslyckas hämtningen släpps appen in ändå (synkfelet visas av CloudSyncStatus), utom
   // när enheten bär ett annat kontos pass
@@ -125,6 +125,14 @@ export function LoginGate({ children }: { children: ComponentChildren }) {
   }
   if (loadedFor !== user.uid && resumeUid !== user.uid) return <Shell><p class="login-subtitle">Hämtar dina pass…</p></Shell>
   return app
+}
+
+/** Går inloggningen ut mitt i ett pass byts loggvyn mot formuläret, och passet såg ut att vara borta. */
+function WorkoutWaiting() {
+  const [waiting, setWaiting] = useState(false)
+  useEffect(() => { getResumableWorkout().then(w => setWaiting(!!w)).catch(() => undefined) }, [])
+  if (!waiting) return null
+  return <p class="login-workout" role="status"><strong>Ditt pågående pass finns kvar.</strong> Du har loggats ut. Logga in med samma konto så fortsätter du där du var.</p>
 }
 
 function Shell({ children }: { children: ComponentChildren }) {
