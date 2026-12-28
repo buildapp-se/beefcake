@@ -52,8 +52,17 @@
 - [ ] `[P3]` "+ Superset" mellan varje kort i loggvyn tar mycket plats på dator, placeringen är Patriks val (från utvärderingen 2026-12-12; de tre andra delarna, RPE på telefon, klara uppvärmningsvikter i plattraderna och sökfältet under headern, rättade 2026-12-23, se Byggt)
 
 - [x] (rättat 2026-12-26: raderna läses i datumordning) `[P2]` Hem och Statistik räknar en tangerad vikt som nytt PR: ett pass med ett enda set Chins på den vanliga vikten (70 kg) gav "1 nytt PR" på Hem, medan passöversikten rätt visade inget rekord (sett 2026-12-26). `getPRs` läser raderna i id-ordning, så ett nytt pass kan komma före de gamla och datumet blir i dag. Patriks val, för det ändrar hur sparade pass räknas: ska bara ett slaget rekord räknas, med datumet då det först sattes? (förslag: ja)
+- [ ] `[P3]` Ett pass som öppnas igen flera timmar senare får hela tiden från starten som längd (upp till sex timmar, sedan ingen längd). Läst i koden 2026-12-29
+- [ ] `[P3]` Övningssidan (`/exercises/:id`) är 5 px bredare än skärmen på 320 px, mätt i Chromium 2026-12-29. 393 px och uppåt i ordning
 
 ## Byggt
+
+- Prov av det pågående passet och övningsbilderna (2026-12-29, gren `prov/2026-12-29`), av en session som inte byggt dem. Fyra fel, test sedda röda före och gröna efter (467 tester), flödena körda i Chromium och WebKit på 393 och 1280 px mot låtsasinloggning och låtsas-API. **Inte sett:** telefon, riktigt konto mot D1
+  - "Fortsätt passet" och sedan "Avbryt pass" (eller utloggning) raderade ett pass som redan var sparat, också på kontot. Nu kommer det sparade tillbaka och bara ändringarna försvinner
+  - Slutfört, öppnat igen och slutfört på nytt medan en annan enhet sparat: passet låg två gånger efter nästa start
+  - Samma pass i två flikar: ett tryck på ett set i den inaktuella fliken skrev över set som bockats i den andra (3 klara blev 1). Nu följer flikarna varandra
+  - En flik där ett program låg öppet men orört skrev över ett pass som startats i en annan flik. Nu säger den att ett annat pass pågår
+  - I ordning: omladdning, paus över sidbyte, decimalkomma och skräp i viktfältet, pass utan nät, dubbeltryck på Klar, utkast från förra bygget, raden på nio vyer i fyra bredder och med tangentbord, miniatyrer och instruktioner utan nät. Diffen har inga nya beroenden, värdar eller ändringar i CI
 
 - Det pågående passet försvinner inte och avslutas inte av misstag (2026-12-28, gren `kvot/2026-12-28`, Julias P1). Återskapat med samma skript före och efter, i Chromium och WebKit på 393 px mot låtsasinloggning och låtsas-API:
   - Stängd app direkt efter Klar, eller databasens anslutning borta: senaste setet försvann (1 av 9 kvar), nu 2 av 9. Utkastet skrivs synkront till localStorage också (`src/lib/draftBackup.ts`), och `getDB` öppnar en död anslutning igen.

@@ -5,8 +5,10 @@ currentGoal: "Nya loggvyn (2026-12-22), offlinesynken och ensidiga övningar är
 nextAction: "Ta de öppna P0 och P1 i BACKLOG. Den nya loggvyn är inte provad på telefon, Patrik hör av sig vid fel (2026-12-28)."
 blockers:
   - "Firebase: Julia kan logga in på buildapp.se, så domänen fungerar; det är inte verifierat om sign-up är avstängt"
-reviewedAt: 2026-12-28
+reviewedAt: 2026-12-29
 ---
+
+**2026-12-29, prov av gårdagens bygge (gren `prov/2026-12-29`, worktree `C:\dev\_wt\beefcake-1229p`, klar).** Fyra fel där set kunde försvinna eller dubbleras är rättade, detaljer i BACKLOG under Byggt, beteendet i CONTEXT. Bara klienten, Workern orörd. Två nya P3 i BACKLOG. **Inte prövat:** riktig iPhone, riktigt konto mot D1.
 
 **2026-12-28, passet som försvann och övningsbilderna (gren `kvot/2026-12-28`, worktree `C:\dev\_wt\beefcake-1228a`, klar).** Julias P1 och `/ovningar` på långsam telefon, detaljer och mätvärden i BACKLOG under Byggt, beteendet i CONTEXT. Bara klienten, Workern orörd.
 - **Prövat, Chromium och WebKit:** omladdning, stängd app, ny version, utgången inloggning, annan enhet, död databasanslutning, dubbeltryck. Krasch och frysning bara i Chromium. 44 vyer på 390, 768, 1200 och 1600 px utan sidledsrullning eller konsolfel.
