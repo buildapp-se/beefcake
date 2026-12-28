@@ -2,10 +2,10 @@
 schemaVersion: 1
 status: active
 currentGoal: "Nya loggvyn (2026-12-22), offlinesynken och ensidiga övningar är ute och väntar på ett riktigt pass på telefonen."
-nextAction: "Kör ett pass på telefonen med nya loggvyn, även i flygläge, och slå på Räkna reps per sida för ensidiga övningar. Ta sedan de öppna P0 och P1 i BACKLOG."
+nextAction: "Ta de öppna P0 och P1 i BACKLOG. Den nya loggvyn är inte provad på telefon, Patrik hör av sig vid fel (2026-12-28)."
 blockers:
   - "Firebase: Julia kan logga in på buildapp.se, så domänen fungerar; det är inte verifierat om sign-up är avstängt"
-reviewedAt: 2026-12-26
+reviewedAt: 2026-12-28
 ---
 
 **2026-12-26, använd som en lyftare (gren `kvot/2026-12-26`, worktree `C:\dev\_wt\beefcake-1226c`, klar).** Loggvyn på 393 px, från start till slutfört pass, och årsskiftet. Sex fel rättade, detaljer i BACKLOG under Byggt. Bara klienten, Workern orörd. Diffen granskad av samma session. **Beslut kvar för Patrik:** ska en tangerad vikt räknas som nytt PR (BACKLOG P2)? **Prova på telefonen:** titta i Historik under vilan, signalen ska höras.
