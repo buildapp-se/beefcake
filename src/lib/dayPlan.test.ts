@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ActiveSetEntry } from '../models'
-import { applyDayLoad, changeSets, comebackLoad, flattened, loadRules, plannedSets, programGap, programSet, quickSet, quickSets, savedSet } from './dayPlan'
+import { applyDayLoad, changeSets, comebackLoad, flattened, loadRules, plannedSets, programGap, programSet, quickSet, quickSets, savedSet, stepLoad } from './dayPlan'
 
 const open = (weight: number, reps = 8): ActiveSetEntry => ({ sets: 1, reps, weight, completed: false, type: 'normal', base: { weight, reps } })
 const done = (weight: number): ActiveSetEntry => ({ ...open(weight), completed: true })
@@ -86,6 +86,16 @@ describe('applyDayLoad', () => {
     expect(applyDayLoad(open(18.75), 'step', loadRules(1)).weight).toBe(19.75)
     expect(applyDayLoad(open(0), 'step', loadRules(2.5, { kind: 'bodyweight' }))).toMatchObject({ weight: 0, reps: 9 })
     expect(applyDayLoad(open(0, 60), 'step', loadRules(2.5, { kind: 'time' })).reps).toBe(60)
+  })
+  it('tyngre än vanligt går upp, aldrig under grundvikten', () => {
+    expect(applyDayLoad(open(80), 1.05, bar).weight).toBe(85)
+    expect(applyDayLoad(open(21), 1.05, bar).weight).toBe(22.5)
+    expect(applyDayLoad(open(23), 1.05, loadRules(10)).weight).toBe(23)
+  })
+  it('stepLoad går i hela procent, tillbaka till exakt vanligt, och stannar vid gränserna', () => {
+    expect([-5, -10, 15].reduce(stepLoad, 1)).toBe(1)
+    expect(stepLoad(0.85, -5)).toBe(0.8)
+    expect([stepLoad(0.5, -10), stepLoad(1.15, 10), stepLoad('step', 5)]).toEqual([0.5, 1.2, 1.05])
   })
   it('klara set ligger kvar', () => {
     expect(applyDayLoad(done(80), 0.7, bar).weight).toBe(80)

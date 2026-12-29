@@ -45,6 +45,7 @@ De allmänna reglerna (repodokumenten och `reviewedAt`, strikt TypeScript, svens
 - **Ett spökpass finns med flit:** 2025-11-19 "Bröst, axlar & biceps" är en artefakt av `=TODAY()`-drift i arket. Passet är verkligt men fel daterat och finns redan under rätt datum. Patrik har valt att lämna det. Städa inte bort det.
 - **`restoreFromLocalStorage()` anropas redan i `syncSeed()`, som körs i `main.tsx` före render.** Lägg aldrig till fler restore-anrop i komponenter, de race:ar med seedningen och dubbel-skriver databasen.
 - **Muskelgrupper mappas via `MUSCLE_GROUP_MAP` i dataService.ts** (övningsnamn → grupp). `backfillMuscleGroups()` körs i `syncSeed` och fyller på de som saknas. Övningar utan mapping hamnar som "Övrigt" i statistik.
+- **Fyra `syncSeed`-tester faller lokalt om `.env.local` pekar på molnet.** Kör `VITE_BEEFCAKE_API_URL= npx vitest run`, då är allt grönt som i CI (2026-12-29).
 - **Verifieringsskärmdumpar i `.playwright-shots/` ska aldrig committas.** Ligger i .gitignore sedan 2026-08-09.
 - **`createTemplate` räknar själv ut `order`**, men `updateTemplate` kräver att övningarna redan har `order`. Anropa aldrig `updateTemplate` med `Omit<TemplateExercise, 'order'>[]`.
 - **`geist`-npm-paketet fungerar inte i Vite/Preact.** Det är byggt för Next.js och har `next` som peer-dependency. Variant-fonten ligger i `node_modules/geist/dist/fonts/geist-sans/Geist-Variable.woff2` och är vendored till `src/assets/fonts/` med `@font-face` i app.css. Återställ det inte till en Google Fonts-länk, PWA:n ska fungera offline.

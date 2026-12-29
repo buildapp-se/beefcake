@@ -71,6 +71,8 @@
 
 ## Byggt
 
+- Hela passet i steg om ±5 och ±10 % (2026-12-29, Patrik, ersätter knappen "Hela passet −30 %"). Två nya tester (`stepLoad`, tyngre än vanligt). Körd i Chromium på 393 och 1 280 px: −15 %, omladdning, +5 %, tillbaka till vanligt, sparat på −5 % och nästa pass som fortsatte där
+
 - Vikter i dag i varje övningskort, mindre knappar (2026-12-29, Patrik: fick scrolla upp till raden hela tiden). Reglerna i CONTEXT. Körd i Chromium på 393 och 1 280 px: en övning −20 %, omladdning, alla övningar −20 %, Vanliga vikter. Inget enhetstest, logiken ligger i loggvyn
 
 - Snabbloggning av det pågående passet (2026-12-29, Patrik: glömmer fylla i längs vägen och vill göra det på slutet). Beteendet i CONTEXT. Fyra nya tester (`quickSets`). Körd i Chromium på 393 och 1 280 px: ett set bockat, genvägen från `/snabb`, Escape, en övning urbockad, antal set ändrat, passet sparat och utkastet borta. **Inte sett:** riktig telefon, inloggat, raden "Nu:" för set som skiljer sig

@@ -32,7 +32,7 @@ import { epley1RM } from '../lib/exerciseMetrics'
 import { correctable, justCompleted, nextUp, shapeKey, type JustDone } from '../lib/restView'
 import { warmupSets } from '../lib/warmup'
 import { calibrationTarget, isPlateau, nextStep, nudgeText, plateauCheckedKey, plateauLength, reachedTarget, shouldRunPlateauCheck, stepFor, topSet } from '../lib/progression'
-import { applyDayLoad, changeSets, comebackLoad, DAY_LOADS, expandedWorkSets, flattened, isOpenWorkSet, isWorkSet, loadPercent, loadRules, plannedSets, programGap, programSet, savedSet, type DayLoad, type LastPerformance } from '../lib/dayPlan'
+import { applyDayLoad, changeSets, comebackLoad, DAY_LOADS, expandedWorkSets, flattened, isOpenWorkSet, isWorkSet, loadPercent, loadRules, plannedSets, programGap, programSet, savedSet, stepLoad, type DayLoad, type LastPerformance } from '../lib/dayPlan'
 import { DEFAULT_LOG_SETTINGS, loadLogSettings, saveLogSettings, type LogSettings } from '../services/logSettings'
 import { exercisesVolume, perSideIds } from '../lib/volume'
 import { rebindDraft } from '../lib/snapshot'
@@ -416,7 +416,7 @@ export function LogSession() {
     setExercises(formExercises)
     // Kördes programmet lättare sist fortsätter det där, med de vanliga vikterna ett tryck bort
     const last = previousSameProgram({ id: '', date: '9999-12-31', templateId: template.id, templateName: template.name, createdAt: '', exercises: [] }, sessions)
-    setDayLoad(load !== 1 ? load : DAY_LOADS.find(l => l === last?.level) ?? 1)
+    setDayLoad(load !== 1 ? load : last?.level ?? 1)
     setGapDays(programGap(sessions, template.name, todayISO()))
     setPreviousPerformances(prev => {
       const next = { ...prev }
@@ -1307,6 +1307,11 @@ export function LogSession() {
       return near(b) - near(a) || (trainingCounts.get(b.id) ?? 0) - (trainingCounts.get(a.id) ?? 0) || a.name.localeCompare(b.name, 'sv')
     })
 
+  const passStep = (percent: number) => {
+    const next = stepLoad(dayLoad, percent)
+    return <button type="button" disabled={next === dayLoad} aria-label={`Hela passet ${Math.abs(percent)} procent ${percent < 0 ? 'lättare' : 'tyngre'}`} onClick={() => chooseDayLoad(next)}>{percent < 0 ? '−' : '+'}{Math.abs(percent)} %</button>
+  }
+
   const rpeOptions = Array.from({ length: 11 }, (_, i) => 5 + i * 0.5)
 
   return (
@@ -1431,17 +1436,18 @@ export function LogSession() {
                 Hela passet som förra gången
               </Button>
             )}
-            {/* Hela passet på en gång: förslaget efter ett uppehåll, och vägen tillbaka. Annars väljs vikterna per övning, i kortet */}
+            {/* Hela passet i steg om 5 och 10 %, som viktraden i panelen. En enskild övning väljs i sitt kort */}
+            {canLoad && (
+              <div class="pass-load mb-sm" role="group" aria-label="Vikter i dag, hela passet">
+                {passStep(-10)}{passStep(-5)}
+                <p class="m-0" role="status"><span>Hela passet</span> <strong>{dayLoad === 'step' ? '+ Lite' : dayLoad === 1 ? 'Vanligt' : `${dayLoad < 1 ? '−' : '+'}${Math.abs(loadPercent(dayLoad))} %`}</strong></p>
+                {passStep(5)}{passStep(10)}
+              </div>
+            )}
             {canLoad && comeback !== null && gapDays !== null && (
               <div class="progression-line mb-sm">
                 <span>{gapDays} dagar sedan sist. Börja {loadPercent(comeback)} % lättare?</span>
-                <Button size="sm" onClick={() => chooseDayLoad(comeback)}>Hela passet −{loadPercent(comeback)} %</Button>
-              </div>
-            )}
-            {canLoad && dayLoad !== 1 && (
-              <div class="progression-line mb-sm">
-                <span>Hela passet: {dayLoad === 'step' ? '+ Lite' : `−${loadPercent(dayLoad)} %`}</span>
-                <Button size="sm" variant="secondary" onClick={() => chooseDayLoad(1)}>Vanliga vikter</Button>
+                <Button size="sm" onClick={() => chooseDayLoad(comeback)}>Ta −{loadPercent(comeback)} %</Button>
               </div>
             )}
             <div class="exercise-cards-list">
