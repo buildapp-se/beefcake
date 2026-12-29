@@ -50,7 +50,10 @@ describe('nextUp', () => {
   it('panelens set klart eller borta: passets första öppna', () => {
     const list = [ex('a', [set(true)]), ex('b', []), ex('c', [set(true), set()])]
     expect(nextUp(list, { exIdx: 0, setIdx: 0 })).toEqual([{ exIdx: 2, setIdx: 1 }])
-    expect(nextUp(list, { exIdx: 1, setIdx: -1 })).toEqual([{ exIdx: 2, setIdx: 1 }])
+  })
+  it('övningen på tur saknar set: inget, för Klar är avstängd tills ett läggs till', () => {
+    const list = [ex('a', [set(true)]), ex('b', []), ex('c', [set()])]
+    expect(nextUp(list, { exIdx: 1, setIdx: -1 })).toEqual([])
   })
   it('superset: en rad per övning som har set kvar', () => {
     const list = [ex('a', [set(true), set()], true), ex('b', [set(true)], true), ex('c', [set(true), set()]), ex('d', [set()])]

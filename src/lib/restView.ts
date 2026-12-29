@@ -26,10 +26,14 @@ export function correctable(done: JustDone | null, exercises: readonly RestExerc
   })
 }
 
-/** Härnäst: panelens set, eller passets första öppna när det redan är klart. I ett superset en rad per övning som har set kvar. */
+/**
+ * Härnäst: panelens set, eller passets första öppna när det redan är klart. I ett superset en rad per övning som har set kvar.
+ * Inget när panelens övning saknar set: där väntar + Set, inte ett set i en annan övning.
+ */
 export function nextUp(exercises: readonly RestExercise[], current: SetRef): SetRef[] {
   const firstOpen = (exIdx: number) => exercises[exIdx].setEntries.findIndex(s => !s.completed)
   const set = exercises[current.exIdx]?.setEntries[current.setIdx]
+  if (exercises[current.exIdx]?.setEntries.length === 0) return []
   const exIdx = set && !set.completed ? current.exIdx : exercises.findIndex(e => e.setEntries.some(s => !s.completed))
   if (exIdx === -1) return []
   const setIdx = exIdx === current.exIdx && set && !set.completed ? current.setIdx : firstOpen(exIdx)

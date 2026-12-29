@@ -68,6 +68,14 @@
 
 ## Byggt
 
+- Prov av den stora vilan (2026-12-29, gren `forska6-prov/2026-12-29`), av en session som inte byggt den. Fyra fel, sedda före och borta efter i Chromium och WebKit på 393 px. **Inte sett:** telefon, riktigt konto mot D1
+  - Dubbeltryck på Klar bockade två set, och vilan dolde listan där det syntes: "Nyss" visade det andra setet och nästa övning kom ett set för tidigt. Nu räknas bara det första trycket (0,35 sekunder)
+  - Starta ett annat program medan vilan går: frågan "Du har ett pågående pass" låg bakom vilan, så det såg ut som att fel program öppnats. Frågan låg dessutom utanför skärmen också utan den stora vilan, eftersom listan rullade till setet på tur. Nu syns den, och vilan öppnas stor igen efter "Fortsätt"
+  - Övningen på tur utan set: vilan visade ett set i en senare övning medan Klar var avstängd. Nu visas listan (test sett rött)
+  - "Nyss" saknade "per sida" på en ensidig övning, "Härnäst" hade det
+  - I ordning: −1 och +1 ändrar bara setet du nyss gjorde och stannar på 1 rep, superset, omladdning mitt i vilan, sidbyte och vila som gått ut, tangentbord (inget fokus bakom vyn), liggande och tillbaka, val sparade före ändringen, valet av, 200 % text, axe 0 fel, 1 280 px utan vyn. Ett helt pass blev ett nytt pass med de rättade repsen. Inga nya beroenden, värdar eller ändringar i CI
+  - Känd gräns: −1 och +1 är borta efter en omladdning, setet rättas då i listan. I ett superset på 320 × 568 px måste vyn rullas för att nå dem
+
 - Stor vila mellan seten (2026-12-29, gren `forska6/2026-12-29`): efter Klar visar telefonen en klocka som läses på avstånd, nästa set med vikt och plattor, och −1/+1 för setet du nyss gjorde. En rättning tar ett tryck i stället för tre. Reglerna i CONTEXT, Flödet i loggvyn. 10 nya tester, 517 gröna, lint, `tsc -b` och build
   - Headless Chromium och WebKit med seeden, klockan på 2026-07-30: panelen och menyn låg på exakt samma plats före, under och efter vilan (320, 393 och 767 px). −1 ändrade bara set 1 och panelen stod kvar på set 2. Ett helt pass med rättning, + Set under vilan, Visa listan och omladdning gav ett nytt pass med exakt de bockade seten, och alla gamla pass och historikrader var lika
   - Superset, förslaget "Ta 62,5 kg", testset, två flikar, dialog ovanpå, vila som gått ut, valet av, långt namn, 200 % text och forced colors gick som de skulle. axe 0 fel i båda färglägena, fokus hamnar aldrig bakom vyn

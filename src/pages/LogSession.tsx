@@ -73,6 +73,9 @@ const PLATEAU_ASKED_KEY = 'plateau-asked'
 // Den stora vilan får plats ovanför panelen på en stående telefon, inte på en liggande
 const BIG_REST_QUERY = '(max-width: 767px) and (min-height: 560px)'
 
+// Klar ligger kvar under tummen: ett dubbeltryck bockade två set, och den stora vilan döljer listan där det syns
+const DOUBLE_TAP_MS = 350
+
 const NOT_STORED_MESSAGE = 'Enheten kunde inte spara passet, det finns bara på skärmen. Stäng inte appen. Frigör utrymme och försök igen.'
 
 // Visas i en inaktuell flik när passet redan slutförts, avbrutits eller ersatts i en annan flik
@@ -142,6 +145,8 @@ export function LogSession() {
     const why = scrollToSetRef.current
     if (!why) return
     scrollToSetRef.current = null
+    // Frågan om det pågående passet ligger överst och ska inte rullas bort
+    if (why === 'resume' && pendingStart) return
     // Ett återupptaget pass öppnas med setet mitt på skärmen, utan rullning
     document.querySelector('.set-row-current')?.scrollIntoView(why === 'resume' ? { block: 'center' } : { block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }, [focusedSet])
@@ -1224,9 +1229,9 @@ export function LogSession() {
   const curOpen = curSets.findIndex(s => !s.completed)
   const curSet = focusedSet?.exIdx === curEx && curSets[focusedSet.setIdx] ? focusedSet.setIdx : curOpen !== -1 ? curOpen : curSets.length - 1
 
-  // Den stora vilan. Ett pass som inte går att spara varnar i listan, så då täcks den inte
+  // Den stora vilan. Ett pass som inte går att spara varnar i listan, och frågan om det pågående passet står där: täck dem inte
   const next = nextUp(exercises, { exIdx: curEx, setIdx: curSet })
-  const canBigRest = phone && logSettings.bigRest && next.length > 0 && !notStored
+  const canBigRest = phone && logSettings.bigRest && next.length > 0 && !notStored && !pendingStart
   const bigRest = canBigRest && restOpen && !loading && !error
   const dialogOpen = cancelDialogOpen || finishDialogOpen || switchTo !== null || picker !== null || plateauItems !== null || plateCalcModal.isOpen
   // Det som ligger bakom vilan ska inte gå att nå med tangentbord eller skärmläsare. Listan själv får inert i JSX,
@@ -1315,7 +1320,7 @@ export function LogSession() {
             action={allSetsDone ? { label: saving ? 'Sparar…' : 'Slutför och spara', onClick: () => { if (Date.now() - lastDoneRef.current > 1000) handleFinishSession() }, disabled: saving || unnamedWithSets || !dateValid }
               : !current ? null
               : current.completed ? { label: 'Till nästa set', onClick: () => { if (firstLeft !== -1) { setOpenExercises(prev => new Set(prev).add(firstLeft)); focusExercise(exercises, firstLeft) } }, disabled: firstLeft === -1 }
-              : { label: 'Klar', onClick: () => toggleSetCompleted(curEx, curSet) }}
+              : { label: 'Klar', onClick: () => { if (Date.now() - lastDoneRef.current > DOUBLE_TAP_MS) toggleSetCompleted(curEx, curSet) } }}
           />}
           <RestTimer big={bigRest} canBig={canBigRest} onBig={setRestOpen}>
             {bigRest && <RestNext
@@ -1340,7 +1345,7 @@ export function LogSession() {
               done={correctable(justDone, exercises).map(({ exIdx, setIdx }) => {
                 const ex = exercises[exIdx]
                 const set = ex.setEntries[setIdx]
-                return { name: ex.exerciseName || 'Ny övning', text: formatSet(set), reps: set.reps, onStep: delta => correctDone(exIdx, setIdx, delta) }
+                return { name: ex.exerciseName || 'Ny övning', text: formatSet(set) + (allExercises.find(e => e.id === ex.exerciseId)?.perSide ? ' per sida' : ''), reps: set.reps, onStep: delta => correctDone(exIdx, setIdx, delta) }
               })}
             />}
           </RestTimer>
