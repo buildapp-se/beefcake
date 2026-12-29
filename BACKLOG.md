@@ -71,6 +71,8 @@
 
 ## Byggt
 
+- Snabbloggning (2026-12-29, Patrik: orkade inte logga under tre pass): `/snabb`, en rad per övning ifylld från förra gången. Beteendet i CONTEXT. Fyra nya tester (`quickSet`, pågående pass orört). Körd i Chromium på 393 och 1 280 px: urbockad övning, trasigt tal, ny övning, annat datum, sparat pass i historiken. **Inte sett:** riktig telefon, inloggat
+
 - Prov av eget ansikte (2026-12-29, gren `forska8-prov/2026-12-29`), av en session som inte byggt det. Ett fel rättat. **Inte sett:** telefon, riktigt konto
   - Med tangentbord hamnade fokus på sidan bakom rutan när en bild lästs in, ibland också efter en oläsbar bild eller en misslyckad sparning. Då gjorde Escape inget. Rättat i `Dialog`, så det gäller alla rutor. Skriptet körde stegen 12 gånger i Chromium och 12 i WebKit på 1 280 px: fel i båda före, inget efter (webbläsarskript, inget enhetstest)
   - I ordning: ett riktigt porträtt (fri bild) på nivå 2, 3, 5 och 7, byggarens flöden omkörda i Chromium och WebKit, SVG, textfil med namnet .jpg, nyp med två fingrar (simulerat), dubbelklick på Spara, omladdning mitt i, låg skärm (852 × 393). Inga nya beroenden, värdar eller ändringar i CI

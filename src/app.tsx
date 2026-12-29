@@ -20,6 +20,7 @@ import { RouteErrorBoundary } from './components/RouteErrorBoundary'
 import { Home } from './pages/Home'
 import { LogSession } from './pages/LogSession'
 import { LogCardio } from './pages/LogCardio'
+import { QuickLog } from './pages/QuickLog'
 import { Templates } from './pages/Templates'
 import { Settings } from './pages/Settings'
 import { History } from './pages/History'
@@ -173,7 +174,7 @@ function HeaderNav() {
 }
 
 // Egen <title> per vy: skärmläsare läser den vid sidbyte och flikar och historik skiljer vyerna åt (WCAG 2.4.2)
-const VIEW_TITLES: Record<string, string> = { log: 'Logga pass', cardio: 'Logga cardio', templates: 'Program', history: 'Historik', exercises: 'Övning', ovningar: 'Övningar', stats: 'Statistik', aret: 'Ditt träningsår', settings: 'Inställningar', konto: 'Konto' }
+const VIEW_TITLES: Record<string, string> = { log: 'Logga pass', cardio: 'Logga cardio', snabb: 'Snabblogga pass', templates: 'Program', history: 'Historik', exercises: 'Övning', ovningar: 'Övningar', stats: 'Statistik', aret: 'Ditt träningsår', settings: 'Inställningar', konto: 'Konto' }
 
 function Shell() {
   const [location, navigate] = useLocation()
@@ -230,6 +231,7 @@ function Shell() {
             <Route path="/" component={Home} />
             <Route path="/log" component={LogSession} />
             <Route path="/cardio" component={LogCardio} />
+            <Route path="/snabb" component={QuickLog} />
             <Route path="/templates" component={Templates} />
             <Route path="/history" component={History} />
             <Route path="/history/:id" component={SessionDetail} />

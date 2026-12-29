@@ -66,6 +66,17 @@ export function plannedSets(last: LastPerformance | null | undefined, programDef
   return work.map((s, i) => planned(s.weight, s.reps, (usual[i] ?? usual[usual.length - 1] ?? s).weight))
 }
 
+/**
+ * Förra gången som en enda rad, till snabbloggningen: "3 × 8 × 60 kg". Första setets vikt, och lägsta
+ * antalet reps när seten skilde sig, så att en orörd rad inte lovar mer än du gjorde.
+ */
+export function quickSet(last: LastPerformance | null | undefined, programDefault?: SetEntry, bodyweight = false): SetEntry {
+  const sets = plannedSets(last, programDefault, bodyweight)
+  return sets.length > 0
+    ? { sets: sets.length, reps: Math.min(...sets.map(s => s.reps)), weight: sets[0].weight }
+    : { sets: 3, reps: 10, weight: 0 }
+}
+
 export interface LoadRules { step: number; barWeight: number | null; bodyweight: boolean }
 
 export function loadRules(step: number, exercise?: { equipment?: string; barWeight?: number; kind?: string }): LoadRules {

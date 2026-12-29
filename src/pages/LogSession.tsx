@@ -1403,6 +1403,7 @@ export function LogSession() {
                 action={<div class="flex gap-sm justify-center flex-wrap">
                   <Button onClick={() => setPicker({ swap: null })}>+ Lägg till övning</Button>
                   {/* Kalendern skickar hit med ?date=, så cardio får samma datum */}
+                  <Button variant="secondary" href={`/snabb?date=${date}`}>Snabblogga i efterhand</Button>
                   <Button variant="secondary" href={`/cardio?date=${date}`}>Logga cardio i stället</Button>
                 </div>}
               />

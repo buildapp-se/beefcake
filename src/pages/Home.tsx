@@ -177,6 +177,7 @@ export function Home() {
         <div class="next-program-more">
           <Button href="/templates" variant="secondary" size="sm">Alla program</Button>
           <Button href="/log" variant="secondary" size="sm">Fritt pass</Button>
+          <Button href="/snabb" variant="secondary" size="sm">Snabblogga</Button>
           <Button href="/cardio" variant="secondary" size="sm">Cardio</Button>
         </div>
       </Card>

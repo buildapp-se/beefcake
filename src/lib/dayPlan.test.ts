@@ -1,11 +1,26 @@
 import { describe, expect, it } from 'vitest'
 import type { ActiveSetEntry } from '../models'
-import { applyDayLoad, changeSets, comebackLoad, flattened, loadRules, plannedSets, programGap, programSet, savedSet } from './dayPlan'
+import { applyDayLoad, changeSets, comebackLoad, flattened, loadRules, plannedSets, programGap, programSet, quickSet, savedSet } from './dayPlan'
 
 const open = (weight: number, reps = 8): ActiveSetEntry => ({ sets: 1, reps, weight, completed: false, type: 'normal', base: { weight, reps } })
 const done = (weight: number): ActiveSetEntry => ({ ...open(weight), completed: true })
 const bar = loadRules(2.5, { equipment: 'skivstång' })
 const weights = (sets: ActiveSetEntry[]) => sets.map(s => s.weight)
+
+describe('quickSet', () => {
+  it('förra gången som en rad, med lägsta antalet reps', () => {
+    const sets = [{ sets: 1, reps: 10, weight: 60 }, { sets: 1, reps: 8, weight: 60 }, { sets: 1, reps: 9, weight: 60 }]
+    expect(quickSet({ date: '2026-12-01', setEntries: sets, sameProgram: true })).toEqual({ sets: 3, reps: 8, weight: 60 })
+  })
+  it('uppvärmning räknas inte', () => {
+    const sets = [{ sets: 1, reps: 5, weight: 20, warmup: true }, { sets: 3, reps: 5, weight: 100 }]
+    expect(quickSet({ date: '2026-12-01', setEntries: sets })).toEqual({ sets: 3, reps: 5, weight: 100 })
+  })
+  it('utan historik gäller programmet, annars 3 × 10', () => {
+    expect(quickSet(null, { sets: 4, reps: 6, weight: 40 })).toEqual({ sets: 4, reps: 6, weight: 40 })
+    expect(quickSet(null)).toEqual({ sets: 3, reps: 10, weight: 0 })
+  })
+})
 
 describe('changeSets', () => {
   it('toppsetet ändrar alla kvarvarande set, även dem som hade ett annat värde', () => {

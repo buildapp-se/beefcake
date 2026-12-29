@@ -1918,6 +1918,16 @@ body:has(.exercise-row-dragging) { -webkit-user-select: none; user-select: none;
   .exdb-anim-thumb { width: 56px; }
 }
 
+/* Snabbloggning: en rad per övning, bocken och namnet är samma tryckyta */
+.quick-log { max-width: 640px; }
+.quick-row { display: grid; grid-template-columns: minmax(0, 1fr) 48px 48px 68px; gap: var(--space-2); align-items: center; padding-block: var(--space-2); border-bottom: 1px solid var(--border); }
+.quick-head { color: var(--text-muted); font-size: var(--text-xs); text-align: center; }
+.quick-head > :first-child { text-align: left; }
+.quick-row label { display: flex; align-items: center; gap: var(--space-2); min-height: var(--touch-target); font-weight: 600; overflow-wrap: anywhere; cursor: pointer; }
+.quick-row input[type="checkbox"] { flex: none; width: 22px; height: 22px; accent-color: var(--accent); }
+.quick-row input[type="text"] { width: 100%; min-height: var(--touch-target); padding: 0 var(--space-1); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--text); font: inherit; font-size: 16px; font-variant-numeric: var(--font-numeric); text-align: center; }
+.quick-row input[type="text"]:disabled { opacity: 0.4; }
+
 /* Reduced motion: transitions, the loading shimmer and smooth scrolling stop (celebration and exercise animation have their own rules above). */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }

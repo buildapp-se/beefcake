@@ -373,3 +373,14 @@ describe('pågående pass som inte får försvinna', () => {
     expect(await getSession(busy.id)).toBeDefined()
   })
 })
+
+describe('snabbloggning', () => {
+  it('rör inte ett pågående pass', async () => {
+    const sets = [{ sets: 1, reps: 5, weight: 100 }]
+    await saveActiveWorkout({ date: '2026-12-29', templateId: 'custom', templateName: 'Pågår', startTime: '2026-12-29T10:00:00.000Z', exercises: [{ exerciseId: 'ex-p', exerciseName: 'P', setEntries: sets, order: 0 }] })
+    const session = await createSession('2026-12-27', 'custom', 'Fritt pass', [{ exerciseId: 'ex-q', exerciseName: 'Q', setEntries: sets }], undefined, undefined, true)
+    expect((await getActiveWorkout())?.templateName).toBe('Pågår')
+    expect((await getSession(session.id))?.date).toBe('2026-12-27')
+    await clearActiveWorkout()
+  })
+})

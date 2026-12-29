@@ -306,7 +306,9 @@ export async function createSession(
   templateName: string,
   exercises: Omit<SessionExercise, 'order'>[],
   durationMinutes?: number,
-  level?: number
+  level?: number,
+  /** Passet kommer inte ur utkastet (snabbloggning): ett pågående pass ligger kvar orört */
+  keepDraft = false
 ): Promise<Session> {
   assertSessionDate(date)
   const db = await getDB()
@@ -357,12 +359,14 @@ export async function createSession(
     await tx.objectStore('templates').put(template)
   }
   // Utkastet ligger kvar som 'finished' tills nästa pass: ett Slutför av misstag går att ta tillbaka
-  const drafts = tx.objectStore('activeWorkout')
-  const draft = newestDraft(await drafts.get('current'))
-  if (draft) await drafts.put({ ...draft, id: 'finished', sessionId: session.id, replaced: (await drafts.get('finished'))?.replaced })
-  await drafts.delete('current')
+  if (!keepDraft) {
+    const drafts = tx.objectStore('activeWorkout')
+    const draft = newestDraft(await drafts.get('current'))
+    if (draft) await drafts.put({ ...draft, id: 'finished', sessionId: session.id, replaced: (await drafts.get('finished'))?.replaced })
+    await drafts.delete('current')
+  }
   await tx.done
-  clearDraftBackup()
+  if (!keepDraft) clearDraftBackup()
   syncCloudData()
 
   return session
