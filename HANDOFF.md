@@ -8,6 +8,8 @@ blockers:
 reviewedAt: 2026-12-29
 ---
 
+**2026-12-29, stor vila mellan seten (gren `forska6/2026-12-29`, worktree `C:\dev\_wt\beefcake-1229i`, klar).** Efter Klar visar telefonen klockan stort, nästa set och −1/+1 för setet du nyss gjorde. Reglerna i CONTEXT, verifieringen i BACKLOG under Byggt. Bara klienten, Workern orörd. **Smakfrågor till Patrik:** ska den öppnas av sig själv efter varje set (så är det nu) eller bara när du trycker på klockan, ska övningens bild vara med (utelämnad enligt beslutet 2026-09-13), och ska Cartman dyka upp vid "Kör!"? **Prova på telefonen:** ett pass med telefonen på golvet, att klockan går att läsa, att −1/+1 inte träffas av misstag och att ljudet hörs.
+
 **2026-12-29, prov av Slå dig själv (gren `forska4-prov/2026-12-29`, worktree `C:\dev\_wt\beefcake-1229gr`, klar).** Fyra fel rättade, detaljer i BACKLOG under Byggt, regeln i CONTEXT. Bara klienten, Workern orörd. **Fråga till Patrik:** är 80 % rätt gräns för när ett lätt set är tyst?
 
 **2026-12-29, Slå dig själv (gren `forska4/2026-12-29`, worktree `C:\dev\_wt\beefcake-1229g`, klar).** Rad i loggvyns panel om vad som slår ditt bästa på 12 veckor, märket "Bäst" och en rad i översikten. Reglerna i CONTEXT, verifieringen i BACKLOG under Byggt. Bara klienten, Workern orörd. **Smakfrågor till Patrik:** är 12 veckor rätt period, och ska texten vara neutral eller låta mer som knuffen "Jo, kom igen!"? **Inte prövat:** telefon, riktigt konto mot D1.

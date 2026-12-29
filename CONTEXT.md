@@ -56,11 +56,12 @@ BodyWeight       { date (YYYY-MM-DD, nyckel), kg }
 **Flödet i loggvyn** (sedan 2026-12-22, ur försöket `C:\dev\beefcake-next`, reglerna i `src/lib/dayPlan.ts`):
 
 - **Seten är ifyllda från start** (ersätter noll set). Ordning: förra gången i samma program, programmets egna vikter, förra gången i ett annat program. Listan är en startpunkt tills något ändras (`pristineRef`) och lämnar då inget utkast; Slutför på ett orört pass frågar först.
-- **Panelen** (`SetDock`) verkar på setet på tur och ligger fast: ovanför menyn på telefon, i sidokolumnen på dator. Vilan ligger i panelens översta rad på telefon. "+ Set" får aldrig flytta sig.
+- **Panelen** (`SetDock`) verkar på setet på tur och ligger fast: ovanför menyn på telefon, i sidokolumnen på dator. Vilans knappar ligger i panelens översta rad på telefon. "+ Set" får aldrig flytta sig.
+- **Den stora vilan** (sedan 2026-12-29, stående telefon: högst 767 px bred och minst 560 px hög): Klar täcker allt ovanför panelen med klockan, "Härnäst" (eller "Nästa övning") med vikt och plattor, och "Nyss" med −1 och +1 som bara rättar setet du nyss bockade. När tiden är ute blir ytan ljus och säger "Kör!". "Visa listan" stänger den för den här vilan, klockan i panelen öppnar den igen, och nästa vila öppnas stor. Efter ett testset öppnas den inte (resultatet står på kortet), inte heller för en vila som gick ut medan appen var borta eller när passet inte går att spara (varningen står i listan). Reglerna bor i `src/lib/restView.ts`: "Nyss" glöms så fort listan ändrar form, så rättningen aldrig träffar fel set. `RestTimer` är fortfarande en enda timer. Stängs av under Inställningar, Logga pass (`bigRest`, per enhet). Ingen övningsbild, enligt beslutet 2026-09-13 under Övningsdatabasen.
 - **"Ändra alla set"** är på från början och sparas per enhet: vikt eller reps gäller övningens alla obockade arbetsset, aldrig klara set, uppvärmning eller testset. Blev olika set lika visas Ångra.
 - **Vikter i dag:** −30, −20, −10 %, Vanligt, + Lite (minsta steget per övning, bara kroppen en rep). Räknas från `ActiveSetEntry.base`; en vikt satt för hand saknar `base` och rörs inte. Ett lättare pass sparas med `Session.level`, nästa pass fortsätter där och Vanligt ger de gamla vikterna.
 - **Uppehåll:** 14, 28 eller 56 dagar sedan programmet kördes föreslår 10, 20 eller 30 % lättare, på Hem och i loggvyn (egna gränser utan källa). "Vill du höja?" ställs inte då, inte heller i ett återupptaget pass eller vid Kör igen.
-- **RPE, uppvärmning och settyper** är av från början och slås på under Inställningar, Logga pass (`logSettings.ts`, per enhet). Sparade värden rörs inte.
+- **RPE, uppvärmning och settyper** är av från början (den stora vilan är på) och ändras under Inställningar, Logga pass (`logSettings.ts`, per enhet). Sparade värden rörs inte.
 - **Uppvärmning** sparas med `warmup: true` (`savedSet` i `dayPlan.ts`, sedan 2026-12-23). `expandedWorkSets` tar bort den, så nästa pass, Förra-kolumnen och programmets förval börjar på arbetsseten. Volym och hårda set räknar den fortfarande. Äldre pass saknar märket.
 - **Byta program i listan** med ett pågående pass (samma regel som utkastet: en orörd förifylld lista räknas inte) frågar först.
 - **PR-märket** visas inte första gången en övning körs (`getExerciseRecords` ger null utan historik), samma regel som passöversikten.
@@ -177,6 +178,7 @@ src/lib/exerciseMetrics.ts Epley-1RM, grafens mått per genomförande, rekord pe
 src/lib/warmup.ts         uppvärmningsset ur första arbetssetet
 src/lib/progression.ts    höjningsförslaget: platå, steg per utrustning, nästa vikt ur ett AMRAP-set
 src/lib/sessionSummary.ts passöversikten efter Slutför: förra gången, nya rekord, bäst på 12 veckor, passets längd
+src/lib/restView.ts       den stora vilan: setet du nyss gjorde, vad som kommer härnäst
 src/lib/beatTarget.ts     raden om vad som slår ditt bästa på 12 veckor, och märket Bäst
 src/lib/yearRecap.ts      Ditt träningsår: årets summor, kedja, ökningar och raden på Hem
 src/lib/exerciseDb.ts     övningsdatabasen: laddning, svenska etiketter, sökning, namnkarta egna övningar → databas-id

@@ -22,7 +22,8 @@ import { useNewDay } from '../components/useNewDay'
 import { Field } from '../components/Field'
 import type { Template, BodyWeight } from '../models'
 
-const LOG_EXTRAS: { key: 'rpe' | 'warmup' | 'setTypes'; label: string }[] = [
+const LOG_EXTRAS: { key: 'bigRest' | 'rpe' | 'warmup' | 'setTypes'; label: string }[] = [
+  { key: 'bigRest', label: 'Stor vila mellan seten, på telefon' },
   { key: 'rpe', label: 'RPE, ansträngning per set' },
   { key: 'warmup', label: 'Knappen Uppvärmning' },
   { key: 'setTypes', label: 'Settyper: uppvärmning, drop och failure' }

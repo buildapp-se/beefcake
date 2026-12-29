@@ -56,14 +56,25 @@
 - [ ] `[P3]` Övningssidan (`/exercises/:id`) är 5 px bredare än skärmen på 320 px, mätt i Chromium 2026-12-29. 393 px och uppåt i ordning
 - [ ] `[P3]` Loggvyn på liggande telefon (852 × 393 px): panelen är 240 px hög och täcker nästan alla set. 26 px av dem kom med raden Slå dig själv, resten fanns förut. Sett i Chromium 2026-12-29
 
-- [ ] `[P3]` `needs-triage` Kroppsfigur framifrån och bakifrån som färgas efter veckans set per muskelgrupp, på Hem och efter Slutför (jämförelsen 2026-12-29). Nyttig hela året, men kräver en egen ritad eller fritt licensierad figur, och samma tal står redan som chips
-- [ ] `[P3]` `needs-triage` Mål per övning, till exempel 80 kg i bänk, med hur långt det är kvar på Hem och övningssidan (jämförelsen 2026-12-29). Kräver ett nytt sparat fält och visar inget förrän ett mål är satt
-- [ ] `[P3]` `needs-triage` Tryck på övningens namn i loggvyn för en ruta med de fem senaste passen och rekorden, utan att lämna passet (två jämförelser 2026-12-29). Förra gången, Föregående-kolumnen och övningssidan täcker redan det mesta
+- [ ] `[P3]` `needs-triage` Kroppsfigur framifrån och bakifrån som färgas efter veckans set per muskelgrupp, på Hem och efter Slutför (två jämförelser 2026-12-29). Nyttig hela året, men kräver en egen ritad eller fritt licensierad figur, och samma tal står redan som chips
+- [ ] `[P3]` `needs-triage` Mål per övning, till exempel 80 kg i bänk, med hur långt det är kvar på Hem och övningssidan (två jämförelser 2026-12-29). Kräver ett nytt sparat fält och visar inget förrän ett mål är satt
+- [ ] `[P3]` `needs-triage` Tryck på övningens namn i loggvyn för en ruta med de fem senaste passen och rekorden, utan att lämna passet (tre jämförelser 2026-12-29). Förra gången, Föregående-kolumnen och övningssidan täcker redan det mesta
 - [ ] `[P3]` `needs-triage` Tävla mot förra passet medan du tränar: efter varje bockat set, hur många kg före eller efter samma läge förra gången (jämförelsen 2026-12-29). Översikten jämför redan volymen efteråt, och måttet belönar extra set mer än styrka
 - [ ] `[P3]` `needs-triage` Ungefärlig sluttid under passet, ur kvarvarande set och vilotider (jämförelsen 2026-12-29). Trevligt, men säger inget om du blir starkare
 - [ ] `[P3]` `needs-triage` Skärmen tänd hela passet, inte bara under vilan (jämförelsen 2026-12-29). Få rader kod, men kostar batteri och märks knappt
+- [ ] `[P3]` `needs-triage` Vilans slut som tal i hörlurarna, till exempel "Vilan är slut. Snedbänk 60 kilo, 10 reps" (jämförelsen 2026-12-29). Webbläsarens egen röst kostar inget, men den svenska rösten skiljer mellan telefoner och måste provas på en riktig iPhone
+- [ ] `[P3]` `needs-triage` Nästa set och vilan på låsskärmen (jämförelsen 2026-12-29). Andra appar gör det som riktiga telefonappar; webb-push är bortvalt 2026-12-28
+- [ ] `[P3]` Plattraden avrundar resten fel: 102,75 kg på skivstång säger "0,26 kg saknas" fast det är 0,25 (`calculatePlates` i `src/lib/plates.ts` rundar per sida). Sett i Chromium 2026-12-29
 
 ## Byggt
+
+- Stor vila mellan seten (2026-12-29, gren `forska6/2026-12-29`): efter Klar visar telefonen en klocka som läses på avstånd, nästa set med vikt och plattor, och −1/+1 för setet du nyss gjorde. En rättning tar ett tryck i stället för tre. Reglerna i CONTEXT, Flödet i loggvyn. 10 nya tester, 517 gröna, lint, `tsc -b` och build
+  - Headless Chromium och WebKit med seeden, klockan på 2026-07-30: panelen och menyn låg på exakt samma plats före, under och efter vilan (320, 393 och 767 px). −1 ändrade bara set 1 och panelen stod kvar på set 2. Ett helt pass med rättning, + Set under vilan, Visa listan och omladdning gav ett nytt pass med exakt de bockade seten, och alla gamla pass och historikrader var lika
+  - Superset, förslaget "Ta 62,5 kg", testset, två flikar, dialog ovanpå, vila som gått ut, valet av, långt namn, 200 % text och forced colors gick som de skulle. axe 0 fel i båda färglägena, fokus hamnar aldrig bakom vyn
+  - 1 280, 800 och 852 × 393 px: skärmbilderna är identiska med bygget före, ljust och mörkt
+  - Klockans yta är 118 px hög på 393 × 852 (siffrorna i panelen var 22 px), 101 på 393 × 659 och 64 på 320 × 568, där den ligger bredvid Visa listan så att −1 och +1 får plats
+  - Avvikelser från förslaget: ingen övningsbild (Patriks beslut 2026-09-13), och knapparna läses "−1 rep på setet du nyss gjorde" så att namnet börjar med det som syns
+  - **Inte sett:** riktig telefon, riktigt konto mot D1
 
 - Prov av Slå dig själv (2026-12-29, gren `forska4-prov/2026-12-29`), av en session som inte byggt det. Fyra fel rättade, 507 tester, lint och `tsc -b`. **Inte sett:** telefon, riktigt konto mot D1
   - Ett lätt set med många reps, till exempel en uppvärmning utan märke, hyllades: 20 kg × 13 gav "Ditt bästa någonsin" efter 60 kg × 12 (test sett rött, Chromium). Nu tyst under 80 % av den lättaste vikten som räknas

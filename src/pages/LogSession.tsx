@@ -29,6 +29,7 @@ import { bySets, formatSet, joinSetTexts, formatSetCompact, formatWeight, parseD
 import { barWeightFor, formatPlatesPerSide } from '../lib/plates'
 import { beatTarget, beatTargetText, winOf, winText, type BeatContext, type Win } from '../lib/beatTarget'
 import { epley1RM } from '../lib/exerciseMetrics'
+import { correctable, justCompleted, nextUp, shapeKey, type JustDone } from '../lib/restView'
 import { warmupSets } from '../lib/warmup'
 import { calibrationTarget, isPlateau, nextStep, nudgeText, plateauCheckedKey, plateauLength, reachedTarget, shouldRunPlateauCheck, stepFor, topSet } from '../lib/progression'
 import { applyDayLoad, changeSets, comebackLoad, DAY_LOADS, expandedWorkSets, flattened, isOpenWorkSet, isWorkSet, loadPercent, loadRules, plannedSets, programGap, programSet, savedSet, type DayLoad, type LastPerformance } from '../lib/dayPlan'
@@ -48,11 +49,13 @@ import { EmptyState } from '../components/EmptyState'
 import { Field } from '../components/Field'
 import { PlateCalculatorModal } from '../components/PlateCalculator'
 import { RestTimer } from '../components/RestTimer'
+import { RestNext } from '../components/RestNext'
 import { SetDock } from '../components/SetDock'
 import { ExercisePicker } from '../components/ExercisePicker'
 import { PlateauDialog, type PlateauChoice, type PlateauItem } from '../components/PlateauDialog'
 import { Celebration } from '../components/Celebration'
 import { useDismiss } from '../components/useDismiss'
+import { useMedia } from '../components/useMedia'
 import { useNewDay } from '../components/useNewDay'
 import { beefcakeImage, useBeefcakeStreak } from '../components/BeefcakeBadge'
 import { isCloudSyncConfigured } from '../services/cloudSyncService'
@@ -66,6 +69,9 @@ function targetLabel(target: { weight: number; reps: number }): string {
 
 // Höjningsfrågan ställs en gång per pass: datum och program, sparat per enhet så en omladdning inte frågar igen
 const PLATEAU_ASKED_KEY = 'plateau-asked'
+
+// Den stora vilan får plats ovanför panelen på en stående telefon, inte på en liggande
+const BIG_REST_QUERY = '(max-width: 767px) and (min-height: 560px)'
 
 const NOT_STORED_MESSAGE = 'Enheten kunde inte spara passet, det finns bara på skärmen. Stäng inte appen. Frigör utrymme och försök igen.'
 
@@ -156,6 +162,12 @@ export function LogSession() {
     const timer = setTimeout(() => setWon(null), 8000)
     return () => clearTimeout(timer)
   }, [won])
+  // Den stora vilan: öppen tills vilan stängs eller du trycker på Visa listan
+  const [restOpen, setRestOpen] = useState(false)
+  const phone = useMedia(BIG_REST_QUERY)
+  // Setet som nyss bockades, för −1 och +1 i den stora vilan. Glöms så fort listan ändrar form, så de aldrig träffar fel set
+  const [justDone, setJustDone] = useState<JustDone | null>(null)
+  useEffect(() => { if (justDone && justDone.shape !== shapeKey(exercises)) setJustDone(null) }, [exercises, justDone])
   const [plateCalcModal, setPlateCalcModal] = useState<{ isOpen: boolean; weight: number; barWeight: number; exIdx: number; setIdx: number }>({
     isOpen: false,
     weight: 60,
@@ -478,6 +490,7 @@ export function LogSession() {
       const other = draftFromOtherTab(event, ownDraftRef.current)
       if (!other) return
       fromOtherTabRef.current = true
+      setJustDone(null)
       setExercises(other.exercises)
       setDate(other.date)
       setSelectedTemplateId(other.templateId)
@@ -776,16 +789,20 @@ export function LogSession() {
     if (nextCompleted) {
       lastDoneRef.current = Date.now()
       // Alla set som bockades nu, supersetets också, den tryckta övningen först
-      const wins = [exerciseIdx, ...newExercises.keys()].flatMap(i => newExercises[i].setEntries.flatMap((s, si) => {
-        const win = s.completed && !exercises[i].setEntries[si].completed ? winAt(newExercises, i, si, true) : null
-        return win ? [{ after: newExercises, exIdx: i, win }] : []
-      }))
+      const done = justCompleted(exercises, newExercises, exerciseIdx)
+      setJustDone({ sets: done, shape: shapeKey(newExercises) })
+      const wins = done.flatMap(({ exIdx, setIdx: si }) => {
+        const win = winAt(newExercises, exIdx, si, true)
+        return win ? [{ after: newExercises, exIdx, win }] : []
+      })
       setWon(wins[0] ?? null)
       // Rekordet och ditt bästa får den långa vibrationen, samma som när passet sparas
       triggerHaptic(wins.length > 0 || isRecordSet(ex.exerciseId, newSetEntries[setIdx]) ? [60, 40, 100] : 50)
       // Övningens egen vilotid om den har en, annars timerns valda snabbval
       // Efter passets sista set väntar Slutför, inte en vila
       if (!newExercises.every(e => e.setEntries.length > 0 && e.setEntries.every(s => s.completed))) startRestTimer(meta?.restSeconds)
+      // Testets resultat och "Resten på N kg" står på kortet: täck det inte
+      if (currentSet.calibration) setRestOpen(false)
       // Under vilan justeras nästa set, inte det som nyss gjordes
       scrollToSetRef.current = 'next'
       const after = newSetEntries.findIndex((s, i) => i > setIdx && !s.completed)
@@ -861,6 +878,13 @@ export function LogSession() {
     if (deltaWeight !== 0) dropDraft(`kg:${exerciseIdx}:${setIdx}`)
     if (deltaReps !== 0) dropDraft(`reps:${exerciseIdx}:${setIdx}`)
     triggerHaptic(20)
+  }
+
+  // −1 och +1 i den stora vilan: bara setet du nyss gjorde. Panelen kan ha ett halvskrivet värde,
+  // och suddas det ska rättningen inte följa med tillbaka
+  function correctDone(exerciseIdx: number, setIdx: number, delta: number) {
+    adjustSetValues(exerciseIdx, setIdx, 0, delta)
+    lastChangeRef.current = null
   }
 
   function updateSet(exerciseIdx: number, setIdx: number, patch: Partial<ActiveSetEntry>) {
@@ -1004,6 +1028,7 @@ export function LogSession() {
   function moveExercise(fromIndex: number, toIndex: number) {
     if (fromIndex === toIndex || toIndex < 0 || toIndex >= exercises.length) return
     closeCardTools()
+    setJustDone(null)
     // ponytail: en flyttad övning lämnar sitt superset och bryter det den passerar; flytta hela grupper om det blir ett behov
     setExercises(current => {
       const reordered = unlinkAt(current, fromIndex)
@@ -1173,6 +1198,48 @@ export function LogSession() {
     changeSet(plateCalcModal.exIdx, plateCalcModal.setIdx, { weight: newWeight })
   }
 
+  // Väntande förslag efter ett testset, tills förra passets toppvikt nått det
+  function suggestionFor(ex: LogFormExercise) {
+    const suggestion = allExercises.find(e => e.id === ex.exerciseId)?.progression?.next
+    const prevTop = previousTop(ex.exerciseId)
+    return suggestion && !ex.setEntries.some(s => s.calibration) && (!prevTop || !reachedTarget(prevTop, suggestion)) ? suggestion : null
+  }
+
+  // Knuffen efter ett nej till "Vill du höja?"
+  function nudgeFor(ex: LogFormExercise): PlateauItem | null {
+    const stall = stalled.find(i => i.exerciseId === ex.exerciseId)
+    return stall && !plateauItems && dayLoad === 1 && !allExercises.find(e => e.id === ex.exerciseId)?.progression?.next && !ex.setEntries.some(s => s.calibration) && ex.setEntries.some(isOpenWorkSet)
+      && ex.setEntries.every(s => !isOpenWorkSet(s) || (s.weight <= stall.weight && s.reps <= stall.reps)) ? stall : null
+  }
+
+  const setLabel = (ex: LogFormExercise, setIdx: number) => {
+    const set = ex.setEntries[setIdx]
+    return `${set.type === 'warmup' ? 'uppvärmning' : set.calibration ? 'test' : 'set'} ${setIdx + 1} av ${ex.setEntries.length}`
+  }
+
+  // Setet på tur: det du valt, annars övningens första obockade, annars dess sista
+  const firstLeft = exercises.findIndex(e => e.setEntries.some(s => !s.completed))
+  const curEx = focusedSet && exercises[focusedSet.exIdx] ? focusedSet.exIdx : Math.max(0, firstLeft)
+  const curSets = exercises[curEx]?.setEntries ?? []
+  const curOpen = curSets.findIndex(s => !s.completed)
+  const curSet = focusedSet?.exIdx === curEx && curSets[focusedSet.setIdx] ? focusedSet.setIdx : curOpen !== -1 ? curOpen : curSets.length - 1
+
+  // Den stora vilan. Ett pass som inte går att spara varnar i listan, så då täcks den inte
+  const next = nextUp(exercises, { exIdx: curEx, setIdx: curSet })
+  const canBigRest = phone && logSettings.bigRest && next.length > 0 && !notStored
+  const bigRest = canBigRest && restOpen && !loading && !error
+  const dialogOpen = cancelDialogOpen || finishDialogOpen || switchTo !== null || picker !== null || plateauItems !== null || plateCalcModal.isOpen
+  // Det som ligger bakom vilan ska inte gå att nå med tangentbord eller skärmläsare. Listan själv får inert i JSX,
+  // för dialogerna bor i den och behöver fokus i samma rendering som de öppnas
+  useLayoutEffect(() => {
+    if (!bigRest) return
+    const active = document.activeElement
+    if (!dialogOpen && active?.closest('.header, .log-session-main')) document.querySelector<HTMLElement>('.rest-view')?.focus()
+    const behind = document.querySelectorAll<HTMLElement>('.header, .main > :not(.log-session-layout)')
+    behind.forEach(el => { el.inert = true })
+    return () => behind.forEach(el => { el.inert = false })
+  }, [bigRest, dialogOpen])
+
   // Volym räknas på avbockade set: siffran ska visa vad du lyft, inte vad du planerat
   const totalVolume = exercisesVolume(exercises.map(e => ({ ...e, setEntries: e.setEntries.filter(s => s.completed) })), perSideIds(allExercises))
 
@@ -1206,12 +1273,6 @@ export function LogSession() {
     )
   }
 
-  // Setet på tur: det du valt, annars övningens första obockade, annars dess sista
-  const firstLeft = exercises.findIndex(e => e.setEntries.some(s => !s.completed))
-  const curEx = focusedSet && exercises[focusedSet.exIdx] ? focusedSet.exIdx : Math.max(0, firstLeft)
-  const curSets = exercises[curEx]?.setEntries ?? []
-  const curOpen = curSets.findIndex(s => !s.completed)
-  const curSet = focusedSet?.exIdx === curEx && curSets[focusedSet.setIdx] ? focusedSet.setIdx : curOpen !== -1 ? curOpen : curSets.length - 1
   const current = curSets[curSet]
   const justWon = won?.after === exercises ? won : null
   const target = current ? beatTarget(current, setsToday(exercises, exercises[curEx].exerciseId), beatContext(exercises[curEx].exerciseId)) : { state: 'none' as const }
@@ -1236,7 +1297,7 @@ export function LogSession() {
         <div class="log-session-rail">
           {exercises.length > 0 && <SetDock
             name={exercises[curEx].exerciseName}
-            setLabel={current ? `${current.type === 'warmup' ? 'uppvärmning' : current.calibration ? 'test' : 'set'} ${curSet + 1} av ${curSets.length}` : 'inga set'}
+            setLabel={current ? setLabel(exercises[curEx], curSet) : 'inga set'}
             target={!justWon ? { text: beatTargetText(target, curMeta?.perSide), won: target.state === 'beaten' }
               : justWon.exIdx === curEx ? { text: winText(justWon.win), won: true }
               : { text: `bäst ${justWon.win.ever ? 'någonsin' : 'på 12 veckor'}`, won: true, exercise: exercises[justWon.exIdx].exerciseName }}
@@ -1256,11 +1317,37 @@ export function LogSession() {
               : current.completed ? { label: 'Till nästa set', onClick: () => { if (firstLeft !== -1) { setOpenExercises(prev => new Set(prev).add(firstLeft)); focusExercise(exercises, firstLeft) } }, disabled: firstLeft === -1 }
               : { label: 'Klar', onClick: () => toggleSetCompleted(curEx, curSet) }}
           />}
-          <RestTimer />
+          <RestTimer big={bigRest} canBig={canBigRest} onBig={setRestOpen}>
+            {bigRest && <RestNext
+              newExercise={!!justDone && !justDone.sets.some(s => s.exIdx === next[0].exIdx)}
+              next={next.map(({ exIdx, setIdx }) => {
+                const ex = exercises[exIdx]
+                const set = ex.setEntries[setIdx]
+                const meta = allExercises.find(e => e.id === ex.exerciseId)
+                const bar = barWeightFor(meta?.equipment, meta?.barWeight)
+                const suggestion = suggestionFor(ex)
+                const nudge = nudgeFor(ex)
+                return {
+                  name: ex.exerciseName || 'Ny övning',
+                  setLabel: setLabel(ex, setIdx),
+                  text: formatSet(set) + (meta?.perSide ? ' per sida' : ''),
+                  plates: bar !== null && set.weight > 0 ? formatPlatesPerSide(set.weight, bar) : null,
+                  offer: suggestion ? { label: `Ta ${targetLabel(suggestion)}`, take: () => takeSuggestion(exIdx) }
+                    : nudge ? { label: `Ta ${targetLabel(nextStep(nudge, nudge.step))}`, take: () => takeNudge(exIdx, nudge) }
+                    : null
+                }
+              })}
+              done={correctable(justDone, exercises).map(({ exIdx, setIdx }) => {
+                const ex = exercises[exIdx]
+                const set = ex.setEntries[setIdx]
+                return { name: ex.exerciseName || 'Ny övning', text: formatSet(set), reps: set.reps, onStep: delta => correctDone(exIdx, setIdx, delta) }
+              })}
+            />}
+          </RestTimer>
         </div>
       </aside>
 
-      <div class="log-session-main">
+      <div class="log-session-main" inert={bigRest && !dialogOpen}>
         {notStored && <p class="sync-error not-stored" role="alert">{NOT_STORED_MESSAGE}</p>}
         <div class="mb log-session-header">
           <div class="log-title-row">
@@ -1344,7 +1431,7 @@ export function LogSession() {
                 const barWeight = barWeightFor(exerciseMeta?.equipment, exerciseMeta?.barWeight)
                 const prevTop = previousTop(ex.exerciseId)
                 const bodyweight = exerciseMeta?.kind === 'bodyweight'
-                const suggestion = exerciseMeta?.progression?.next
+                const suggestion = suggestionFor(ex)
                 const calibrationSet = ex.setEntries.find(s => s.calibration)
                 const calibrated = calibrationSet?.completed ? calibrationResult(ex, calibrationSet) : null
                 // En plattrad per distinkt vikt bland seten, så tre set på 82,5 ger en rad, inte tre.
@@ -1361,9 +1448,7 @@ export function LogSession() {
                 })
                 // Setet på tur när det ligger i det här kortet
                 const tool = curEx === exIdx && current ? { setIdx: curSet } : null
-                const stall = stalled.find(i => i.exerciseId === ex.exerciseId)
-                const nudge = stall && !plateauItems && dayLoad === 1 && !suggestion && !calibrationSet && ex.setEntries.some(isOpenWorkSet)
-                  && ex.setEntries.every(s => !isOpenWorkSet(s) || (s.weight <= stall.weight && s.reps <= stall.reps)) ? stall : null
+                const nudge = nudgeFor(ex)
                 return (
                   <Fragment key={exIdx}>
                   <Card
@@ -1446,7 +1531,7 @@ export function LogSession() {
 
                     {exerciseMeta?.perSide && <p class="text-xs text-muted m-0 mb-sm">Reps är per sida, volymen räknar båda sidorna.</p>}
                     {bodyweight && <p class="text-xs text-muted m-0 mb-sm">Kg är extra vikt, 0 är bara kroppen.</p>}
-                    {suggestion && !calibrationSet && (!prevTop || !reachedTarget(prevTop, suggestion)) && (
+                    {suggestion && (
                       <div class="progression-line mb-sm">
                         <span>Förslag: <strong class="tabular-nums">{formatSet(suggestion)}</strong></span>
                         <Button size="sm" onClick={() => takeSuggestion(exIdx)}>Ta {targetLabel(suggestion)}</Button>

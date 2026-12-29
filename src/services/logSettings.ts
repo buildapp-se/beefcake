@@ -7,9 +7,11 @@ export interface LogSettings {
   rpe: boolean
   warmup: boolean
   setTypes: boolean
+  /** Telefon: vilan täcker setlistan med stor klocka och nästa set */
+  bigRest: boolean
 }
 
-export const DEFAULT_LOG_SETTINGS: LogSettings = { sameForAll: true, rpe: false, warmup: false, setTypes: false }
+export const DEFAULT_LOG_SETTINGS: LogSettings = { sameForAll: true, rpe: false, warmup: false, setTypes: false, bigRest: true }
 const KEY = 'log-settings'
 
 export async function loadLogSettings(): Promise<LogSettings> {

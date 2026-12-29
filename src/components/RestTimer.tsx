@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'preact/hooks'
+import type { ComponentChildren } from 'preact'
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks'
 import {
   DEFAULT_REST_TIMER_ALARM_DURATION,
   loadRestTimerAlarmDuration,
@@ -77,7 +78,16 @@ function playTimerSound(duration: RestTimerAlarmDuration): void {
   }
 }
 
-export function RestTimer() {
+/**
+ * En timer, två storlekar. `big` visar den stora vilan över loggvyn med `children` under klockan.
+ * `onBig` finns bara där den går att öppna, och anropas också när en vila börjar eller tar slut.
+ */
+export function RestTimer({ big = false, canBig = false, onBig, children }: {
+  big?: boolean
+  canBig?: boolean
+  onBig?: (open: boolean) => void
+  children?: ComponentChildren
+}) {
   const [presets, setPresets] = useState([3, 5, 8])
   const [selectedPreset, setSelectedPreset] = useState(0)
   // Det som skrivs i snabbvalsfältet, null när fältet visar det sparade värdet
@@ -173,6 +183,7 @@ export function RestTimer() {
       setRemaining(seconds)
       setDeadline(Date.now() + seconds * 1000)
       setStatus('running')
+      onBig?.(true)
     }
 
     window.addEventListener('beefcake-start-timer', handleStart)
@@ -217,6 +228,7 @@ export function RestTimer() {
     setRemaining(seconds)
     setDeadline(Date.now() + seconds * 1000)
     setStatus('running')
+    if (status !== 'paused') onBig?.(true)
   }
 
   function pause() {
@@ -240,6 +252,23 @@ export function RestTimer() {
     return () => window.removeEventListener('beefcake-stop-timer', reset)
   })
 
+  // En vila som pågick före omladdningen eller sidbytet öppnas stor igen, en som redan gått ut gör det inte
+  useLayoutEffect(() => { if (status === 'running' || status === 'paused') onBig?.(true) }, [])
+  useEffect(() => { if (status === 'idle') onBig?.(false) }, [status])
+
+  // Knappen du tryckte på försvinner när storleken byts: fokus följer med till det som tog över
+  const viewRef = useRef<HTMLElement>(null)
+  const clockRef = useRef<HTMLButtonElement>(null)
+  const switchedRef = useRef(false)
+  function switchSize(open: boolean) {
+    switchedRef.current = true
+    onBig?.(open)
+  }
+  useLayoutEffect(() => {
+    if (switchedRef.current) (big ? viewRef : clockRef).current?.focus()
+    switchedRef.current = false
+  }, [big])
+
   async function enableNotifications() {
     const permission = await requestRestTimerNotifications()
     setNotificationPermission(permission)
@@ -250,7 +279,7 @@ export function RestTimer() {
   const isActive = status === 'running' || status === 'paused'
   const statusLabel = status === 'finished' ? 'Klar' : status === 'paused' ? 'Pausad' : status === 'running' ? 'Pågår' : 'Redo'
 
-  return (
+  return (<>
     <section
       class={`rest-timer ${isActive || status === 'finished' ? 'rest-timer-active' : ''} ${status === 'finished' ? 'rest-timer-finished' : ''}`}
       aria-label="Vilotimer"
@@ -263,16 +292,18 @@ export function RestTimer() {
         <span class="rest-timer-status">{statusLabel}</span>
       </div>
 
-      <div class="rest-timer-display" aria-live="polite">
+      {!big && <div class="rest-timer-display" aria-live="polite">
         <span class="rest-timer-mobile-label">Vila</span>
-        <span>{formatTime(remaining)}</span>
+        {canBig && status !== 'idle'
+          ? <button type="button" ref={clockRef} class="rest-timer-open" aria-label={`${formatTime(remaining)}, visa vilan stort`} onClick={() => switchSize(true)}>{formatTime(remaining)}</button>
+          : <span>{formatTime(remaining)}</span>}
         {isActive && (
           <div class="rest-timer-adjust-group flex gap-sm justify-center mt-1">
             <button type="button" class="btn btn-sm btn-secondary" onClick={() => adjustTime(-15)} aria-label="Minska 15 sekunder">-15s</button>
             <button type="button" class="btn btn-sm btn-secondary" onClick={() => adjustTime(30)} aria-label="Öka 30 sekunder">+30s</button>
           </div>
         )}
-      </div>
+      </div>}
       {(isActive || status === 'finished') && (
         <div class="rest-timer-mobile-actions">
           {/* Paus och play som symbol, samma som alla spelare; text bara där symbolen inte räcker */}
@@ -342,5 +373,17 @@ export function RestTimer() {
       {notificationPermission === 'denied' && <span class="rest-timer-notification-muted">Notiser är blockerade i webbläsaren</span>}
       {status === 'finished' && alarmed && <button type="button" class="rest-timer-stop-sound" onClick={stopTimerSound}>Tysta ljudet</button>}
     </section>
-  )
+    {big && status !== 'idle' && (
+      <section ref={viewRef} tabIndex={-1} class={`rest-view${status === 'finished' ? ' rest-view-over' : ''}`} aria-label="Vila">
+        <div class="rest-view-top">
+          <h1>{status === 'finished' ? 'Vilan är slut' : status === 'paused' ? 'Pausad' : 'Vila'}</h1>
+          <button type="button" onClick={() => switchSize(false)}>Visa listan</button>
+        </div>
+        {/* role="timer" läses inte upp varje sekund, statusraden under säger till en gång */}
+        <p class="rest-view-clock" role="timer">{status === 'finished' ? 'Kör!' : formatTime(remaining)}</p>
+        <span class="visually-hidden" role="status">{status === 'finished' ? 'Vilan är slut' : ''}</span>
+        {children}
+      </section>
+    )}
+  </>)
 }

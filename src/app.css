@@ -1976,17 +1976,60 @@ body:has(.exercise-row-dragging) { -webkit-user-select: none; user-select: none;
   .set-dock { left: 0; right: 0; bottom: calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 0px)); padding: 6px var(--space-3) var(--space-2); border-radius: 0; box-shadow: none; border-bottom: 1px solid rgba(227, 232, 240, 0.18); }
   html { --dock-h: 248px; }
   .dock-top { min-height: 44px; }
-  /* Vilan bor till höger i panelens översta rad: seten ovanför förblir synliga medan du vilar */
+  /* Vilans knappar bor till höger i panelens översta rad. Klockan står där när listan visas, annars stor ovanför (.rest-view) */
   .has-dock .rest-timer-active { left: auto; right: var(--space-3); z-index: 192; bottom: calc(var(--bottom-nav-h) + var(--dock-h) - 50px + env(safe-area-inset-bottom, 0px)); min-height: 44px; padding: 0; background: var(--surface-deep); }
   .has-dock:has(.rest-timer-active) .dock-top { padding-right: 252px; }
+  .has-dock:has(.rest-view) .dock-top { padding-right: 192px; }
   .has-dock .rest-timer-active .rest-timer-display { font-size: 1.35rem; }
+  .rest-timer-open { min-width: 44px; min-height: 44px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; letter-spacing: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; cursor: pointer; }
   .has-dock .rest-timer-active .rest-timer-mobile-label { display: none; }
   .has-dock .rest-timer-mobile-actions button { min-height: 44px; }
   .has-dock .rest-timer-mobile-actions .rest-timer-mobile-icon { width: 44px; }
   .has-dock { padding-bottom: calc(var(--dock-h) + 24px); }
   .exercise-title { font-size: var(--text-base); }
 }
-@media (max-width: 374px) { .day-load button { font-size: 0.75rem; } .has-dock .rest-timer-mobile-actions button:nth-last-child(2):not(.rest-timer-mobile-icon) { display: none; } .has-dock:has(.rest-timer-active) .dock-top { padding-right: 194px; } .dock-field span { display: none; } .dock-field { flex-basis: 64px; padding: 0 2px; } .dock-field input { font-size: 1.15rem; } .set-dock .dock-step { min-width: 40px; } }
+@media (max-width: 374px) { .day-load button { font-size: 0.75rem; } .has-dock .rest-timer-mobile-actions button:nth-last-child(2):not(.rest-timer-mobile-icon) { display: none; } .has-dock:has(.rest-timer-active) .dock-top { padding-right: 194px; } .has-dock:has(.rest-view) .dock-top { padding-right: 144px; } .dock-field span { display: none; } .dock-field { flex-basis: 64px; padding: 0 2px; } .dock-field input { font-size: 1.15rem; } .set-dock .dock-step { min-width: 40px; } }
+
+/* Den stora vilan: allt ovanför panelen på en stående telefon (LogSession avgör när). Läses med telefonen på golvet.
+   När vilan är slut får den Klar-knappens färg: det är den som är på tur. */
+.rest-view { position: fixed; z-index: 190; top: 0; left: 0; right: 0; bottom: calc(var(--bottom-nav-h) + var(--dock-h) + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: var(--space-2); padding: calc(var(--space-2) + env(safe-area-inset-top, 0px)) var(--space-4) var(--space-2); overflow-y: auto; overscroll-behavior: contain; border-bottom: 1px solid rgba(227, 232, 240, 0.18); background: var(--surface-deep); color: var(--timer-text); line-height: 1.3; font-variant-numeric: tabular-nums; }
+.rest-view-over { background: var(--brand-cream); color: var(--brand-ink); }
+.rest-view:focus { outline: none; }
+.rest-view :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.rest-view button { min-width: 48px; min-height: 48px; padding: 0 var(--space-3); border: 1px solid currentColor; border-radius: var(--radius-sm); background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.rest-view button:disabled { opacity: 0.45; cursor: default; }
+.rest-view-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.rest-view-top h1 { margin: 0; color: inherit; font-size: var(--text-xl); font-weight: 700; line-height: 1.3; letter-spacing: 0; }
+.rest-view-top button { font-size: var(--text-sm); }
+/* Räknas från skärmen, inte textstorleken: 10:00 ryms på 320 px också med 200 % text. 250 px är det övriga innehållet */
+.rest-view-clock { flex: 1 0 auto; display: grid; place-items: center; font-family: var(--font-mono); font-size: min(30vw, 128px, max(72px, 100dvh - var(--bottom-nav-h) - var(--dock-h) - 250px)); font-weight: 700; line-height: 1; letter-spacing: -0.06em; }
+.rest-view-over .rest-view-clock { font-family: var(--font-sans); font-weight: var(--heading-weight); }
+.rest-next h2 { margin: 0; font-size: var(--text-sm); font-weight: 600; }
+.rest-next-set { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--space-3); align-items: center; }
+.rest-next-set > p { grid-column: 1; overflow-wrap: anywhere; }
+.rest-next-set > button { grid-column: 2; grid-row: 1 / span 3; }
+.rest-next-name { font-size: var(--text-lg); }
+.rest-next-name span { white-space: nowrap; font-size: var(--text-sm); }
+.rest-next-load { font-size: 2rem; font-weight: var(--heading-weight); line-height: 1.15; letter-spacing: var(--tracking-tight); }
+.rest-next-superset .rest-next-set + .rest-next-set { margin-top: var(--space-2); }
+.rest-next-superset .rest-next-name { font-size: var(--text-base); }
+.rest-next-superset .rest-next-load { font-size: 1.75rem; }
+.rest-done { display: grid; gap: var(--space-2); padding-top: var(--space-2); border-top: 1px solid currentColor; }
+.rest-done-set { display: flex; align-items: center; gap: var(--space-2); }
+.rest-done-set p { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: var(--text-sm); }
+.rest-done-set strong { white-space: nowrap; }
+.rest-done-set button { flex-shrink: 0; width: 60px; font-size: var(--text-lg); }
+/* Låg telefon: klockan bredvid Visa listan, så att −1 och +1 syns utan att rulla */
+@media (max-height: 640px) {
+  .rest-view { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr; align-content: start; column-gap: var(--space-2); row-gap: 4px; }
+  .rest-view-top { display: contents; }
+  .rest-view-top h1 { font-size: var(--text-xs); }
+  .rest-view-top button { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+  .rest-view-clock { grid-column: 1; grid-row: 2; place-items: center start; font-size: min(20vw, 80px); }
+  .rest-next, .rest-done { grid-column: 1 / -1; }
+  .rest-next-load { font-size: 1.75rem; }
+  .rest-done { padding-top: 4px; }
+}
 
 /* Tab får inte lägga fokus under headern, menyn eller panelen (WCAG 2.4.11). Raderna med egen
    scroll-margin räknar sitt avstånd härifrån, så summan är densamma som förut. */
