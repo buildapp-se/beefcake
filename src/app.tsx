@@ -26,6 +26,7 @@ import { History } from './pages/History'
 import { SessionDetail } from './pages/SessionDetail'
 import { ExerciseDetail } from './pages/ExerciseDetail'
 import { ExerciseDatabase } from './pages/ExerciseDatabase'
+import { YearRecap } from './pages/YearRecap'
 import { icon } from './icons'
 import type { BeefcakeStreak } from './lib/streak'
 import './app.css'
@@ -172,7 +173,7 @@ function HeaderNav() {
 }
 
 // Egen <title> per vy: skärmläsare läser den vid sidbyte och flikar och historik skiljer vyerna åt (WCAG 2.4.2)
-const VIEW_TITLES: Record<string, string> = { log: 'Logga pass', cardio: 'Logga cardio', templates: 'Program', history: 'Historik', exercises: 'Övning', ovningar: 'Övningar', stats: 'Statistik', settings: 'Inställningar', konto: 'Konto' }
+const VIEW_TITLES: Record<string, string> = { log: 'Logga pass', cardio: 'Logga cardio', templates: 'Program', history: 'Historik', exercises: 'Övning', ovningar: 'Övningar', stats: 'Statistik', aret: 'Ditt träningsår', settings: 'Inställningar', konto: 'Konto' }
 
 function Shell() {
   const [location, navigate] = useLocation()
@@ -240,6 +241,7 @@ function Shell() {
                 <Stats />
               </Suspense>
             )} />
+          <Route path="/aret" component={YearRecap} />
           <Route path="/settings" component={Settings} />
           <Route path="/konto" component={AccountPage} />
           <Route>

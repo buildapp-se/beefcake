@@ -400,6 +400,7 @@ export function Stats() {
   return (
     <div>
       <h1 class="page-title">Statistik</h1>
+      {latestSessionDate && <Link href="/aret" class="recap-stats-link">Ditt träningsår</Link>}
 
       {/* Senaste 30 dagar i tal. Ersätter streak, veckovolym och aktivitetsstapeln med 0 eller 1 per dag:
           kalendern på Historik är bilden, det här är räkningen. */}

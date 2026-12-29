@@ -88,6 +88,27 @@ function countChain(days: string[], strength: Set<string>): { chainDays: number;
   return { chainDays, streak }
 }
 
+export interface Chain {
+  /** Styrkedagar i kedjan, det tal nivån räknas på. */
+  streak: number
+  level: BeefcakeLevel
+  startDate: string
+  endDate: string
+}
+
+/** Kedjan med flest styrkedagar bland datumen, den senaste vid lika. null utan en enda styrkedag. */
+export function longestChain(dates: string[], cardioDates: string[] = []): Chain | null {
+  const strength = new Set(dates)
+  const days = Array.from(new Set([...dates, ...cardioDates])).sort().reverse()
+  let best: Chain | null = null
+  for (let i = 0; i < days.length;) {
+    const { chainDays, streak } = countChain(days.slice(i), strength)
+    if (streak > (best?.streak ?? 0)) best = { streak, level: levelForStreak(streak), startDate: days[i + chainDays - 1], endDate: days[i] }
+    i += chainDays
+  }
+  return best
+}
+
 /**
  * "28 dagars streak. Träna senast i dag, tisdag 15 sep, annars bryts den."
  * Dagarna räknas från kedjans första pass till och med i dag.

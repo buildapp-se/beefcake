@@ -16,6 +16,7 @@ import { EmptyState } from '../components/EmptyState'
 import { useIsGuest } from '../components/LoginGate'
 import { isCloudSyncConfigured } from '../services/cloudSyncService'
 import { beefcakeStatusText, streakFromSessions } from '../lib/streak'
+import { HOME_MIN_SESSIONS, recapYearForHome, seenRecapYear, sessionsInYear, yearTotals, type Totals } from '../lib/yearRecap'
 import type { Session, ActiveWorkout } from '../models'
 
 export function Home() {
@@ -31,6 +32,8 @@ export function Home() {
   const [cancelOpen, setCancelOpen] = useState(false)
   // Veckan från måndag: pass, volym, nya PR (maxvikt eller maxvolym daterade i veckan) och set per muskelgrupp
   const [week, setWeek] = useState<{ sessions: number; volume: number; newPRs: number; groups: { muscleGroup: string; sets: number }[] }>({ sessions: 0, volume: 0, newPRs: 0, groups: [] })
+  // Raden till Ditt träningsår kring nyår, tills genomgången öppnats på enheten
+  const [recap, setRecap] = useState<(Totals & { year: number }) | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -64,6 +67,9 @@ export function Home() {
         ? 'Välkommen till Beefcake\nLogga ditt första pass och se hur du utvecklas.'
         : beefcakeStatusText(streakFromSessions(sessions, todayISO()), todayISO()))
       setTotalSessions(sessions.length)
+      const recapYear = recapYearForHome(todayISO())
+      const yearSessions = recapYear === null || recapYear === seenRecapYear() ? [] : sessionsInYear(sessions, recapYear, todayISO())
+      setRecap(recapYear !== null && yearSessions.length >= HOME_MIN_SESSIONS ? { year: recapYear, ...yearTotals(yearSessions, perSideNow) } : null)
       if (active && active.exercises.length > 0) {
         setActiveWorkout(active)
       } else {
@@ -143,6 +149,13 @@ export function Home() {
             <Button variant="danger" onClick={async () => { await clearActiveWorkout(); stopRestTimer(); setCancelOpen(false); setActiveWorkout(null) }}>Avbryt pass</Button>
           </div>
         </Dialog>
+      )}
+
+      {recap && !activeWorkout && (
+        <Link href="/aret" class="recap-home-row">
+          <span><strong>Ditt träningsår {recap.year}</strong><small>{recap.workouts} pass{recap.volume > 0 && ` · ${recap.volume.toLocaleString('sv-SE', { maximumFractionDigits: 0 })} kg`}</small></span>
+          <span aria-hidden="true">›</span>
+        </Link>
       )}
 
       {/* Utan mallar har kortet inget innehåll: tomma kortet ersätts av CTA:n i "Senaste pass". */}

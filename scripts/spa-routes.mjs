@@ -8,7 +8,7 @@
 // av ett pass eller en övning utan service worker en fristående felsida.
 import { copyFileSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 
-const ROUTES = ['log', 'cardio', 'templates', 'history', 'ovningar', 'stats', 'settings', 'konto']
+const ROUTES = ['log', 'cardio', 'templates', 'history', 'ovningar', 'stats', 'aret', 'settings', 'konto']
 
 for (const route of [...ROUTES, '404']) copyFileSync('dist/index.html', `dist/${route}.html`)
 

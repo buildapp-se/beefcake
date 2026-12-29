@@ -115,6 +115,16 @@ Cartman speglar träningskedjan. I full storlek med statustexten bara på Hem (s
 
 Avatarerna i `src/assets/beefcake/` och ikonerna `favicon.ico`, `apple-touch-icon.png` och `pwa-*.png` i `public/` är **genererade**, aldrig handredigerade. Originalen ligger i `assets-source/` och byggs om med `uv run --with pillow python scripts/generate-beefcake-assets.py`. Per nivå finns tre bilder: `N.jpg` (nivån), `celebrate-N.jpg` (klarat testset i höjningsförslaget) och `plateau-N.jpg` (överst i "Vill du höja?"), alla hämtade genom `beefcakeImage()` i `BeefcakeBadge.tsx`. Nivå 5 till 7 och alla firande- och platåbilder är gjorda av Codex bildverktyg 2026-10-06 (1 254 px uppskalat till 2 048). Skriptet rör ikonerna i `public/` bara med `--icons`: de är appens egen symbol sedan 2026-10-04, och Cartman-huvudet ur `beefcake3.jpg` ska inte skriva över den av misstag.
 
+## Ditt träningsår
+
+Sidan `/aret` (sedan 2026-12-29) sammanfattar ett kalenderår, `?ar=2025` väljer år. Bara läsning. Reglerna bor i `src/lib/yearRecap.ts`; volymen räknas i `volume.ts` och längsta kedjan i `streak.ts` (`longestChain`, klippt till året).
+
+- **Raden på Hem** visas 15 december till 31 januari (i januari gäller den förra året), från tio pass, inte under ett pågående pass, och tills genomgången öppnats på enheten (`beefcake-year-recap-seen` i localStorage). Länken i Statistik finns alltid.
+- **Förvalt år** är i år, i januari förra året. Pass daterade i framtiden räknas inte. Ett pågående år jämförs med samma datum förra året.
+- **Så växte dina lyft:** bästa setet årets första gång mot årets bästa, Epley, minst tre träningsdagar. Utan uppvärmning, kroppsvikt, tid och distans, och utan övningar som mest körs på 0 kg (Excel har enstaka rader med kroppsvikten 70 där). Ett pass med `Session.level` är aldrig startpunkt.
+- **Elefanterna** är 6 000 kg styck (savannelefanttjur, Larramendi 2016 via Wikipedia, länkad på sidan).
+- Cartman i kedjans nivå visas bara inloggad.
+
 ## Höjningsförslaget
 
 En fast regel mot att stå still på samma vikt (sedan 2026-10-06), inte en programmotor: procent av träningsmax och cykler står under "Bygg inte" i BACKLOG. `src/lib/progression.ts` äger regeln och källhänvisningarna, och är det enda stället.
@@ -166,6 +176,7 @@ src/lib/exerciseMetrics.ts Epley-1RM, grafens mått per genomförande, rekord pe
 src/lib/warmup.ts         uppvärmningsset ur första arbetssetet
 src/lib/progression.ts    höjningsförslaget: platå, steg per utrustning, nästa vikt ur ett AMRAP-set
 src/lib/sessionSummary.ts passöversikten efter Slutför: förra gången, nya rekord, passets längd
+src/lib/yearRecap.ts      Ditt träningsår: årets summor, kedja, ökningar och raden på Hem
 src/lib/exerciseDb.ts     övningsdatabasen: laddning, svenska etiketter, sökning, namnkarta egna övningar → databas-id
 src/components/WorkoutBar.tsx  raden för pågående pass på andra sidor än Hem och loggvyn
 src/data/exerciseDb.json  GENERERAD ur free-exercise-db, se scripts/generate-exercise-db.py
@@ -178,10 +189,10 @@ server/src/index.ts         snapshot-API med revisionslås och månadskopior, /a
 server/src/email.ts         latmask-brevet via Resend
 server/src/reminders.ts     lazyDays (regeln) och stockholmToday
 server/migrations/          D1-schema: snapshots, reminders, write_quota, client_errors
-src/pages/                Home, LogSession, LogCardio (/cardio), Templates, History, SessionDetail, ExerciseDetail, ExerciseDatabase (/ovningar), Stats, Settings (export, import, kroppsvikt)
+src/pages/                Home, LogSession, LogCardio (/cardio), Templates, History, SessionDetail, ExerciseDetail, ExerciseDatabase (/ovningar), Stats, YearRecap (/aret), Settings (export, import, kroppsvikt)
 ```
 
-Rutter: `/` · `/log` (stödjer `?from=<sessionId>`, `?template=<id eller namn>` (`findProgram`: Program skickar id, Hem namn) och `?date=<YYYY-MM-DD>`) · `/cardio` (`?date=`, `?id=`) · `/templates` · `/history` · `/history/:id` · `/exercises/:id` (egen övning, statistik) · `/ovningar` (databasen, stödjer `?q=`) · `/ovningar/:id` · `/stats` · `/settings`. GitHub Pages saknar SPA-fallback, så `scripts/spa-routes.mjs` (sist i `npm run build`) kopierar `index.html` till en `.html` per fast rutt (svar 200): en ny fast rutt ska in i listan där. Samma skript skriver `404.html` som en kopia av appen (sedan 2026-11-24), så rutter med id öppnas vid första besöket (svar 404, rätt sida) och en okänd adress får appens "Sidan hittades inte".
+Rutter: `/` · `/log` (stödjer `?from=<sessionId>`, `?template=<id eller namn>` (`findProgram`: Program skickar id, Hem namn) och `?date=<YYYY-MM-DD>`) · `/cardio` (`?date=`, `?id=`) · `/templates` · `/history` · `/history/:id` · `/exercises/:id` (egen övning, statistik) · `/ovningar` (databasen, stödjer `?q=`) · `/ovningar/:id` · `/stats` · `/aret` (`?ar=`) · `/settings`. GitHub Pages saknar SPA-fallback, så `scripts/spa-routes.mjs` (sist i `npm run build`) kopierar `index.html` till en `.html` per fast rutt (svar 200): en ny fast rutt ska in i listan där. Samma skript skriver `404.html` som en kopia av appen (sedan 2026-11-24), så rutter med id öppnas vid första besöket (svar 404, rätt sida) och en okänd adress får appens "Sidan hittades inte".
 
 Loggvyn startar timern genom att skicka `beefcake-start-timer` på `window`; `RestTimer` lyssnar. På andra sidor är den monterad dold i `Shell` (sedan 2026-12-26), så signalen hörs även där; `stopRestTimer()` tystar den när passet är slut. Det håller avbockning och timer i olika komponenter utan delad state. Alarmtiden lagras lokalt per enhet i IndexedDB-inställningarna: standard är 19 sekunder, användaren kan välja 1 till 3 600 sekunder eller låta ljudet fortsätta tills det tystas manuellt.
 

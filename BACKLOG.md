@@ -55,8 +55,14 @@
 - [ ] `[P3]` Ett pass som öppnas igen flera timmar senare får hela tiden från starten som längd (upp till sex timmar, sedan ingen längd). Läst i koden 2026-12-29
 - [ ] `[P3]` Övningssidan (`/exercises/:id`) är 5 px bredare än skärmen på 320 px, mätt i Chromium 2026-12-29. 393 px och uppåt i ordning
 
+- [ ] `[P3]` `needs-triage` Kroppsfigur framifrån och bakifrån som färgas efter veckans set per muskelgrupp, på Hem och efter Slutför (jämförelsen 2026-12-29). Nyttig hela året, men kräver en egen ritad eller fritt licensierad figur, och samma tal står redan som chips
+- [ ] `[P3]` `needs-triage` Mål per övning, till exempel 80 kg i bänk, med hur långt det är kvar på Hem och övningssidan (jämförelsen 2026-12-29). Kräver ett nytt sparat fält och visar inget förrän ett mål är satt
+- [ ] `[P3]` `needs-triage` Tryck på övningens namn i loggvyn för en ruta med de fem senaste passen och rekorden, utan att lämna passet (jämförelsen 2026-12-29). Förra gången, Föregående-kolumnen och övningssidan täcker redan det mesta
+
 ## Byggt
 
+- Ditt träningsår (2026-12-29, gren `forska2/2026-12-29`): `/aret` med årets vikt som elefanter, pass, längsta kedjan, lyften som växte, månader, muskelgrupper och jämförelse med förra året; rad på Hem kring nyår, länk i Statistik. Reglerna i CONTEXT §Ditt träningsår. 22 nya tester. Headless Chromium med seeden: 2026 ger 57 pass, 250 465 kg och kedjan 9 dagar, 2025 ger 106 pass och 414 528 kg, 2024 ger 255 pass och 920 105 kg; raden finns 15 dec till 31 jan och försvinner efter öppning eller under ett pågående pass. 320, 393, 768 och 1280 px, ljust och mörkt: ingen sidledsscroll, axe 0 fel, tangentbordsfokus syns. Låtsad inloggning visar Cartman nivå 3 (2026) och 5 (2024), gästen ingen, och sidan laddar inte upp något. **Hittat på vägen:** Benlyft mage 2024 såg ut att gå från 16 till 70 kg, där 70 är kroppsvikten; övningar som mest körs på 0 kg räknas därför inte som ökning. **Inte sett:** telefon, riktigt konto
+- Railens ikoner (768 till 1199 px) saknade namn för skärmläsare (axe `link-name`), nu har de det (2026-12-29)
 - Prov av det pågående passet och övningsbilderna (2026-12-29, gren `prov/2026-12-29`), av en session som inte byggt dem. Fyra fel, test sedda röda före och gröna efter (467 tester), flödena körda i Chromium och WebKit på 393 och 1280 px mot låtsasinloggning och låtsas-API. **Inte sett:** telefon, riktigt konto mot D1
   - "Fortsätt passet" och sedan "Avbryt pass" (eller utloggning) raderade ett pass som redan var sparat, också på kontot. Nu kommer det sparade tillbaka och bara ändringarna försvinner
   - Slutfört, öppnat igen och slutfört på nytt medan en annan enhet sparat: passet låg två gånger efter nästa start
