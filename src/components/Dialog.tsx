@@ -15,6 +15,8 @@ export function Dialog({ labelledBy, onClose, class: className = '', initialFocu
   children: ComponentChildren
 }) {
   const dialogRef = useRef<HTMLDivElement>(null)
+  // Ett drag som börjar i rutan och släpps utanför räknas av webbläsaren som ett klick på bakgrunden
+  const pressedOutside = useRef(false)
 
   // Före målningen, så att första tangenttrycket redan hamnar i rutan
   useLayoutEffect(() => {
@@ -31,7 +33,7 @@ export function Dialog({ labelledBy, onClose, class: className = '', initialFocu
       return
     }
     if (event.key !== 'Tab') return
-    const focusable = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled)') ?? [])
+    const focusable = Array.from(dialogRef.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), [tabindex="0"]') ?? [])
     const first = focusable[0]
     const last = focusable[focusable.length - 1]
     if (event.shiftKey && (document.activeElement === first || document.activeElement === dialogRef.current)) {
@@ -44,7 +46,11 @@ export function Dialog({ labelledBy, onClose, class: className = '', initialFocu
   }
 
   return (
-    <div class="dialog-overlay" onClick={onClose}>
+    <div
+      class="dialog-overlay"
+      onPointerDown={e => { pressedOutside.current = e.target === e.currentTarget }}
+      onClick={() => { if (pressedOutside.current) onClose() }}
+    >
       <div
         ref={dialogRef}
         tabIndex={-1}

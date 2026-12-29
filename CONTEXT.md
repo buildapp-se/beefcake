@@ -115,7 +115,12 @@ Cartman speglar träningskedjan. I full storlek med statustexten bara på Hem (s
 
 `beefcakeStatusText()` returnerar två rader: nivåns namn och förklaringen. Radbrytningen är en del av formatet, texten renderas med `white-space: pre-line`. Påminnelsen om latmasken efter mer än tre dagar bor i nivå 1-textens andra rad; det finns ingen separat banner.
 
-Avatarerna i `src/assets/beefcake/` och ikonerna `favicon.ico`, `apple-touch-icon.png` och `pwa-*.png` i `public/` är **genererade**, aldrig handredigerade. Originalen ligger i `assets-source/` och byggs om med `uv run --with pillow python scripts/generate-beefcake-assets.py`. Per nivå finns tre bilder: `N.jpg` (nivån), `celebrate-N.jpg` (klarat testset i höjningsförslaget) och `plateau-N.jpg` (överst i "Vill du höja?"), alla hämtade genom `beefcakeImage()` i `BeefcakeBadge.tsx`. Nivå 5 till 7 och alla firande- och platåbilder är gjorda av Codex bildverktyg 2026-10-06 (1 254 px uppskalat till 2 048). Skriptet rör ikonerna i `public/` bara med `--icons`: de är appens egen symbol sedan 2026-10-04, och Cartman-huvudet ur `beefcake3.jpg` ska inte skriva över den av misstag.
+Avatarerna i `src/assets/beefcake/` och ikonerna `favicon.ico`, `apple-touch-icon.png` och `pwa-*.png` i `public/` är **genererade**, aldrig handredigerade. Originalen ligger i `assets-source/` och byggs om med `uv run --with pillow python scripts/generate-beefcake-assets.py`. Per nivå finns tre bilder: `N.jpg` (nivån), `celebrate-N.jpg` (klarat testset i höjningsförslaget) och `plateau-N.jpg` (överst i "Vill du höja?"), alla ritade av `BeefcakeImage` i `BeefcakeBadge.tsx`. Nivå 5 till 7 och alla firande- och platåbilder är gjorda av Codex bildverktyg 2026-10-06 (1 254 px uppskalat till 2 048). Skriptet rör ikonerna i `public/` bara med `--icons`: de är appens egen symbol sedan 2026-10-04, och Cartman-huvudet ur `beefcake3.jpg` ska inte skriva över den av misstag.
+
+**Eget ansikte** (sedan 2026-12-29): figuren på Hem är en knapp, och raden under Konto i Inställningar öppnar samma ruta (`FaceDialog`, egen chunk). Ett valt foto läggs i en cirkel lågt på huvudet och skärs av längs det gula mössbandet, så att mössan och de arga brynen ligger ovanpå. Därefter visar alla Cartman-bilder ansiktet: Hem, avataren (då beskuren till huvudet), "Vill du höja?", firandet och `/aret`. Samma villkor som Cartman: bara inloggad.
+
+- Var huvudet sitter på de 21 bilderna står i `src/lib/faceGeometry.ts`, uppmätt för hand. **Byts eller läggs en bild till ska dess rad mätas om.** Bilderna i `src/assets/beefcake/` ändras aldrig, `src/lib/faceImage.ts` ritar ihop dem i webbläsaren när de behövs.
+- Fotot sparas som 512 × 512 JPEG i `settings` under `own-face`, med kontots `owner-uid`: ett annat konto på samma enhet ser det aldrig, och utloggning raderar det. Det ligger inte i snapshoten, exporten eller felrapporterna och följer inte med till en annan enhet. Originalfotot sparas inte, så en ändring senare börjar med att välja bild igen.
 
 ## Ditt träningsår
 
@@ -161,7 +166,7 @@ Vite 8 · Preact 10 · TypeScript strict · wouter · `idb` · Chart.js (lazy) �
 src/main.tsx              entry, registerSW (prompt), syncSeed sedan render
 src/app.tsx               Router, navigering, rutter
 src/app.css               all styling, tokens överst
-src/components/           Button, Card, Stat, EmptyState, Field, LoginGate (inloggning, useAuthUser), RestTimer, PlateCalculator, CloudSyncStatus, UpdateBanner (ny version väntar), BeefcakeBadge (märke, avatar, useBeefcakeStreak), PlateauDialog ("Vill du höja?"), ExerciseAnimation (två bildrutor som växlar)
+src/components/           Button, Card, Stat, EmptyState, Field, LoginGate (inloggning, useAuthUser), RestTimer, PlateCalculator, CloudSyncStatus, UpdateBanner (ny version väntar), BeefcakeBadge (märke, avatar, useBeefcakeStreak), PlateauDialog ("Vill du höja?"), FaceDialog (eget ansikte), ExerciseAnimation (två bildrutor som växlar)
 src/db/schema.ts          IndexedDB-schema och typer
 src/db/seedData.ts        GENERERAD, all träningshistorik
 src/lib/date.ts           all datumhantering, tidszonssäker (även mondayISO, isoWeek). Använd den, aldrig new Date() rakt av
@@ -181,6 +186,9 @@ src/lib/sessionSummary.ts passöversikten efter Slutför: förra gången, nya re
 src/lib/restView.ts       den stora vilan: setet du nyss gjorde, vad som kommer härnäst
 src/lib/beatTarget.ts     raden om vad som slår ditt bästa på 12 veckor, och märket Bäst
 src/lib/yearRecap.ts      Ditt träningsår: årets summor, kedja, ökningar och raden på Hem
+src/lib/faceGeometry.ts   var huvudet sitter på varje Cartman-bild, och fotots läge under mössan
+src/lib/faceImage.ts      ritar ihop foto och figur på canvas
+src/services/faceService.ts eget ansikte: läs, spara, ta bort, per enhet och konto
 src/lib/exerciseDb.ts     övningsdatabasen: laddning, svenska etiketter, sökning, namnkarta egna övningar → databas-id
 src/components/WorkoutBar.tsx  raden för pågående pass på andra sidor än Hem och loggvyn
 src/data/exerciseDb.json  GENERERAD ur free-exercise-db, se scripts/generate-exercise-db.py

@@ -23,6 +23,7 @@ import { findDbExerciseByName, loadExerciseDb, metaFromDbExercise } from '../lib
 import { isISODate, localDateISO, parseLocalDate } from '../lib/date'
 import { epley1RM } from '../lib/exerciseMetrics'
 import { clearDraftBackup, newestDraft } from '../lib/draftBackup'
+import { OWN_FACE_KEY } from './faceService'
 import { programSet, type LastPerformance } from '../lib/dayPlan'
 
 // Active Workout Service (pågående pass sparat lokalt i realtid)
@@ -901,7 +902,7 @@ export async function hasUnsyncedChanges(): Promise<boolean> {
 }
 
 /**
- * Utloggning tömmer enheten: passen, det pågående passet, serverrevisionen och
+ * Utloggning tömmer enheten: passen, det pågående passet, det egna ansiktet, serverrevisionen och
  * kontomärket. Nästa konto på samma enhet startar från sin egen D1-snapshot, aldrig
  * från förra kontots (OWASP 2026-09-16, A01). Säkerhetskopians filhandtag är
  * enhetens och lämnas.
@@ -912,7 +913,7 @@ export async function signOutAndClear(): Promise<void> {
   const tx = db.transaction([...SNAPSHOT_STORES, 'settings', 'activeWorkout'], 'readwrite')
   await Promise.all([
     ...SNAPSHOT_STORES.map(store => tx.objectStore(store).clear()),
-    ...CLOUD_SETTING_KEYS.map(key => tx.objectStore('settings').delete(key)),
+    ...[...CLOUD_SETTING_KEYS, OWN_FACE_KEY].map(key => tx.objectStore('settings').delete(key)),
     tx.objectStore('activeWorkout').clear()
   ])
   await tx.done

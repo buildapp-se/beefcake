@@ -1,5 +1,7 @@
 import { useState } from 'preact/hooks'
 import { formatWeight } from '../lib/format'
+import type { BeefcakeLevel } from '../lib/streak'
+import { BeefcakeImage } from './BeefcakeBadge'
 import { Dialog } from './Dialog'
 
 export interface PlateauItem {
@@ -18,10 +20,10 @@ export type PlateauChoice = 'test' | 'step' | 'no'
  * "Vill du höja?": en gång per pass när minst en övning står på platå. Escape och klick utanför
  * stänger som "Nä".
  */
-export function PlateauDialog({ items, image, onChoose }: {
+export function PlateauDialog({ items, level, onChoose }: {
   items: PlateauItem[]
-  /** Cartman på platån i den inloggades nivå, null för gäster och utan moln */
-  image: string | null
+  /** Den inloggades nivå, för Cartman på platån. Null för gäster och utan moln */
+  level: BeefcakeLevel | null
   onChoose: (choice: PlateauChoice, heldIds: string[]) => void
 }) {
   const [held, setHeld] = useState<string[]>([])
@@ -32,7 +34,7 @@ export function PlateauDialog({ items, image, onChoose }: {
 
   return (
     <Dialog class="plateau-dialog" labelledBy="plateau-dialog-title" initialFocus=".plateau-choice" onClose={() => onChoose('no', held)}>
-      {image && <img class="plateau-dialog-image" src={image} alt="" width="140" height="140" />}
+      {level && <BeefcakeImage class="plateau-dialog-image" level={level} kind="plateau" alt="" width="140" height="140" />}
       <h2 id="plateau-dialog-title" class="m-0 mb-sm">Vill du höja?</h2>
       {/* Frågan kommer varje pass så länge något står still: säg vilka den gäller, annars ser den ut som en repris */}
       <p class="text-sm text-muted m-0 mb-sm">

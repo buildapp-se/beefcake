@@ -66,7 +66,18 @@
 - [ ] `[P3]` `needs-triage` Nästa set och vilan på låsskärmen (jämförelsen 2026-12-29). Andra appar gör det som riktiga telefonappar; webb-push är bortvalt 2026-12-28
 - [ ] `[P3]` Plattraden avrundar resten fel: 102,75 kg på skivstång säger "0,26 kg saknas" fast det är 0,25 (`calculatePlates` i `src/lib/plates.ts` rundar per sida). Sett i Chromium 2026-12-29
 
+- [ ] `[P3]` `needs-triage` Inställningar är en lång sida på telefon (ungefär 2 600 px, nio kort eller fler): samla korten i grupper med det dagliga först (jämförelsen 2026-12-29)
+- [ ] `[P3]` Hem på dator (1 280 px, mörkt): axe ger kontrast på programbrickan i Senaste pass (`.badge-primary` på en rad under musen) och att sidan saknar h1. Sett 2026-12-29 vid bygget av eget ansikte, som inte rör dem
+
 ## Byggt
+
+- Eget ansikte på figuren (2026-12-29, gren `forska8/2026-12-29`, Patriks önskan 2026-10-06): tryck på Cartman på Hem, välj ett foto, dra det under mössan. Sedan är det du på Hem, i menyn, i "Vill du höja?", i firandet och i Ditt träningsår. Reglerna i CONTEXT §Beefcake-nivån. 52 nya tester, 570 gröna, lint och `tsc -b`
+  - Alla 21 bilder granskade förstorade med ett ritat testansikte: mössan och bandet hela, inget av Cartmans ögon eller mun syns bredvid, "BEEFCAKE" på tröjan fritt. Firandebilderna mättes om, första måtten täckte en del av bandet
+  - Headless Chromium (393 ljust, 1 280 mörkt) och WebKit (393 mörkt), låtsasinloggning: välj, dra, storlek, luta, piltangenter, spara, omladdning, platå, firande, träningsåret, ta bort. Inget anrop bar bilden och kontots data var lika före och efter. axe 0 fel i rutan, Tab stannar i den, alla knappar minst 44 px
+  - Liggande EXIF-foto blir rätt vänt, 48 megapixel tog 0,4 s på datorn, 40 × 30 och 3 000 × 100 fyller cirkeln, genomskinlig PNG får hudfärg bakom. Oläsbar fil och full enhet sägs i rutan, som står kvar. 320 px med 200 % text utan sidledsscroll
+  - Utloggning raderar ansiktet, ett annat kontos ansikte visas inte, gästen har varken knapp eller figur
+  - Rättat på vägen: ett drag som börjar i en dialogruta och släpps utanför stängde rutan. Gäller nu alla rutor
+  - **Inte sett:** riktig iPhone (kamera, bibliotek, dra med tummen), riktigt foto, riktigt konto
 
 - Prov av den stora vilan (2026-12-29, gren `forska6-prov/2026-12-29`), av en session som inte byggt den. Fyra fel, sedda före och borta efter i Chromium och WebKit på 393 px. **Inte sett:** telefon, riktigt konto mot D1
   - Dubbeltryck på Klar bockade två set, och vilan dolde listan där det syntes: "Nyss" visade det andra setet och nästa övning kom ett set för tidigt. Nu räknas bara det första trycket (0,35 sekunder)
@@ -376,7 +387,8 @@ Fynd från den automatiska sviten (aifabriken `tools/audit-suite.ts`: headers, n
 
 ## Captured
 
-- [ ] `[P3]` [Wish] Eget ansikte på Cartman-kroppen, och andra figurer (Patrik 2026-10-06: "det blir kul", andra figurer tänkt som kända seriefigurer; också vägen ut om copyright blir aktuellt). Skiss: ett val "figur" mellan nivå och bild (`beefcakeImage()`), och för eget ansikte ett foto beskuret till en cirkel som läggs över huvudet, med huvudets läge och storlek uppmätt per bild (21 per figur). Fotot stannar på enheten (snapshoten har 2 MB-tak och ett ansikte är inte träningsdata). Inte AI-genererade bilder per användare: kräver server som kostar per bild. Varje ny figur behöver 21 bilder
+- [x] `[P3]` [Wish] Eget ansikte på Cartman-kroppen (Patrik 2026-10-06: "det blir kul"). Byggt 2026-12-29, se Byggt
+- [ ] `[P3]` [Wish] Andra figurer än Cartman (samma önskan 2026-10-06, tänkt som kända seriefigurer; också vägen ut om copyright blir aktuellt). Skiss: ett val "figur" mellan nivå och bild (`beefcakeImage()`). Varje figur behöver 21 bilder och 21 rader i `faceGeometry.ts`, och kända figurer har samma copyrightfråga som Cartman. Inte AI-genererade bilder per användare: kräver server som kostar per bild. Patriks val: vilka figurer
 - [x] [P3] [Wish] göra vanlig sån firebase-inlogg. Löst 2026-09-02 med Firebase Auth, se Byggt
 - [x] `[P3]` Övningsdatabasen på svenska: gjort 2026-09-15, se Byggt. Kvar som känd gräns: nya egna övningar utan rad i namnkartan får ingen bild förrän kartan i `src/lib/exerciseDb.ts` fylls på
 

@@ -409,13 +409,14 @@ describe('export, import och rensning', () => {
     expect(await getActiveWorkout()).toBeDefined()
   })
 
-  it('signOutAndClear loggar ut och tömmer passen, utkastet och molnmärkena men inte andra inställningar', async () => {
+  it('signOutAndClear loggar ut och tömmer passen, utkastet, ansiktet och molnmärkena men inte andra inställningar', async () => {
     const db = await getDB()
     await createCardioSession('2026-11-02', 'Löpning', { minutes: 20 })
     await saveBodyWeight('2026-11-01', 80)
     await saveActiveWorkout({ date: '2026-11-01', templateId: 't', templateName: 'T', startTime: 'x', exercises: [] })
     await db.put('settings', { key: 'server-revision', value: 3 })
     await db.put('settings', { key: 'owner-uid', value: 'uid' })
+    await db.put('settings', { key: 'own-face', value: { owner: 'uid', image: 'data:' } })
     await db.put('settings', { key: 'backup-target', value: 'kvar' })
     const drafts: Record<string, string> = { 'beefcake-cardio-draft': '{}', 'beefcake-program-draft': '{}', 'annan-app': 'kvar' }
     Object.defineProperty(drafts, 'removeItem', { value: (key: string) => { delete drafts[key] } })

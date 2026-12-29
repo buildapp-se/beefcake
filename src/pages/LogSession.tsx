@@ -57,7 +57,7 @@ import { Celebration } from '../components/Celebration'
 import { useDismiss } from '../components/useDismiss'
 import { useMedia } from '../components/useMedia'
 import { useNewDay } from '../components/useNewDay'
-import { beefcakeImage, useBeefcakeStreak } from '../components/BeefcakeBadge'
+import { useBeefcakeStreak } from '../components/BeefcakeBadge'
 import { isCloudSyncConfigured } from '../services/cloudSyncService'
 import { announceGuestSave, useIsGuest } from '../components/LoginGate'
 import type { ActiveWorkout, Template, Exercise, ExerciseHistory, ExerciseProgression, TemplateExercise, SetEntry, ActiveSetEntry, SetType } from '../models'
@@ -1923,9 +1923,9 @@ export function LogSession() {
           </Dialog>
         )}
 
-        {plateauItems && <PlateauDialog items={plateauItems} image={showCartman ? beefcakeImage(beefcakeLevel, 'plateau') : null} onChoose={handlePlateauChoice} />}
+        {plateauItems && <PlateauDialog items={plateauItems} level={showCartman ? beefcakeLevel : null} onChoose={handlePlateauChoice} />}
         {picker && <ExercisePicker title={picker.swap === null ? 'Lägg till övning' : `Byt ${exercises[picker.swap]?.exerciseName ?? 'övning'}`} exercises={pickerExercises} onPick={name => void pickExercise(name)} onClose={() => setPicker(null)} />}
-        {celebrating && <Celebration image={showCartman ? beefcakeImage(beefcakeLevel, 'celebrate') : null} onDone={() => setCelebrating(false)} />}
+        {celebrating && <Celebration level={showCartman ? beefcakeLevel : null} onDone={() => setCelebrating(false)} />}
 
         {/* Plattkalkylatorn monteras först när den öppnas: useState läser initialWeight bara vid första renderingen */}
         {plateCalcModal.isOpen && (

@@ -4,6 +4,7 @@ import { formatDateTime, formatDateWithWeekday, todayISO } from '../lib/date'
 import { formatWeight, parseDecimal } from '../lib/format'
 import { findLastBackupAt, saveBackupToFile } from '../services/backupService'
 import { icon } from '../icons'
+import { BeefcakeImage, faceLabel, useBeefcakeStreak, useFaceDialog, useOwnFace } from '../components/BeefcakeBadge'
 import { Card } from '../components/Card'
 import { Button } from '../components/Button'
 import { Dialog } from '../components/Dialog'
@@ -43,6 +44,20 @@ function parseAlarmSeconds(text: string): number | null {
   if (!/^\d+$/.test(text)) return null
   const seconds = Number.parseInt(text, 10)
   return seconds >= 1 && seconds <= 3600 ? seconds : null
+}
+
+/** Samma ruta som på figuren på Hem, så att ansiktet går att hitta igen och ta bort. */
+function FaceRow({ onMessage }: { onMessage: (message: string) => void }) {
+  const { level } = useBeefcakeStreak()
+  const face = useOwnFace()
+  const { open, dialog } = useFaceDialog(level, onMessage)
+  return (
+    <div class="face-row">
+      <BeefcakeImage class="beefcake-avatar" level={level} headOnly alt="" width="40" height="40" />
+      <Button variant="secondary" onClick={open}>{faceLabel(face)}</Button>
+      {dialog}
+    </div>
+  )
 }
 
 // Toast component
@@ -594,6 +609,7 @@ export function Settings() {
             />
             <span>Mejla mig varje dag jag inte har tränat, från dag fyra. "Nu har du inte tränat på 4 dagar, din latmask."</span>
           </label>
+          <FaceRow onMessage={setToastMessage} />
           <Button variant="secondary" onClick={() => void handleSignOut()}>{signingOut ? 'Loggar ut…' : 'Logga ut'}</Button>
         </Card>
       )}

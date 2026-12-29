@@ -1,4 +1,6 @@
 import { useEffect } from 'preact/hooks'
+import type { BeefcakeLevel } from '../lib/streak'
+import { BeefcakeImage } from './BeefcakeBadge'
 
 const PIECES = 28
 const COLORS = ['var(--accent)', 'var(--success)', 'var(--warning)', 'var(--primary)']
@@ -8,7 +10,7 @@ const COLORS = ['var(--accent)', 'var(--success)', 'var(--warning)', 'var(--prim
  * Ren CSS, stänger sig själv, tar inga tryck och är dold för skärmläsare: resultatraden vid
  * setet bär beskedet. Under prefers-reduced-motion visas ingenting som rör sig.
  */
-export function Celebration({ image, onDone }: { image: string | null; onDone: () => void }) {
+export function Celebration({ level, onDone }: { level: BeefcakeLevel | null; onDone: () => void }) {
   useEffect(() => {
     const timer = setTimeout(onDone, 2200)
     return () => clearTimeout(timer)
@@ -28,7 +30,7 @@ export function Celebration({ image, onDone }: { image: string | null; onDone: (
           }}
         />
       ))}
-      {image && <img class="celebration-cartman" src={image} alt="" />}
+      {level && <BeefcakeImage class="celebration-cartman" level={level} kind="celebrate" alt="" />}
     </div>
   )
 }

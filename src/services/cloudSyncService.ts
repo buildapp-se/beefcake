@@ -103,7 +103,7 @@ async function hasUnsynced(local: SnapshotData): Promise<boolean> {
   return (await db.get('settings', PENDING_SETTING_KEY))?.value === true
 }
 
-async function getKnownOwner(): Promise<string | null> {
+export async function getKnownOwner(): Promise<string | null> {
   const db = await getDB()
   const value = (await db.get('settings', OWNER_SETTING_KEY))?.value
   return typeof value === 'string' ? value : null

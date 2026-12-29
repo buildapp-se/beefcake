@@ -5,7 +5,7 @@ import { isCloudSyncConfigured } from '../services/cloudSyncService'
 import { chooseRecapYear, elephants, markRecapSeen, recapYearForHome, recapYears, seenRecapYear, yearRecap, type Growth, type LiftSet } from '../lib/yearRecap'
 import { monthNames, parseLocalDate, todayISO } from '../lib/date'
 import { formatSet, joinAnd } from '../lib/format'
-import { beefcakeImage } from '../components/BeefcakeBadge'
+import { BeefcakeImage } from '../components/BeefcakeBadge'
 import { Button } from '../components/Button'
 import { Card } from '../components/Card'
 import { Celebration } from '../components/Celebration'
@@ -93,7 +93,7 @@ export function YearRecap() {
 
   return (
     <div class="recap">
-      {celebrate && <Celebration image={null} onDone={() => setCelebrate(false)} />}
+      {celebrate && <Celebration level={null} onDone={() => setCelebrate(false)} />}
       <h1 class="page-title">Ditt träningsår {recap.year}</h1>
       {recap.ongoing && <p class="recap-ongoing">Så här långt, till och med {dayMonth(today)}</p>}
       {years.length > 1 && (
@@ -126,7 +126,7 @@ export function YearRecap() {
       <div class="recap-grid">
         {chain && (
           <Card title="Längsta kedjan" class="recap-chain">
-            {showCartman && <img src={beefcakeImage(chain.level)} alt={`Cartman på nivå ${chain.level}`} width="320" height="320" />}
+            {showCartman && <BeefcakeImage level={chain.level} alt={`Cartman på nivå ${chain.level}`} width="320" height="320" />}
             <p class="recap-big"><strong>{chain.streak}</strong> {cardio ? 'styrke' : 'tränings'}{chain.streak === 1 ? 'dag' : 'dagar'}</p>
             <p class="recap-note">{chain.startDate === chain.endDate ? dayMonth(chain.startDate) : `${dayMonth(chain.startDate)} till ${dayMonth(chain.endDate)}, aldrig mer än tre dagar mellan passen`}</p>
           </Card>

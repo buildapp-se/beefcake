@@ -634,6 +634,31 @@ th, td {
 .beefcake-banner.level-3 img { border-color: var(--accent); }
 .beefcake-banner:is(.level-4, .level-5, .level-6, .level-7) img { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-glow), var(--shadow-sm); }
 
+/* Figuren är knappen till rutan för eget ansikte, kameran i hörnet säger det */
+.beefcake-face-button { position: relative; flex-shrink: 0; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.beefcake-face-button img { display: block; }
+.beefcake-face-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.beefcake-face-badge { position: absolute; right: -2px; bottom: -2px; border: 2px solid var(--surface); border-radius: 50%; background: var(--primary); fill: none; stroke: var(--on-primary); stroke-width: 1.6; stroke-linejoin: round; }
+.beefcake-face-button:hover .beefcake-face-badge { background: var(--primary-hover); }
+
+/* Rutan för eget ansikte */
+.dialog.face-dialog { max-width: 420px; padding: var(--space-5); }
+.face-preview { display: block; width: min(100%, 260px); height: auto; aspect-ratio: 1; margin: 0 auto var(--space-3); border-radius: var(--radius); background: var(--on-accent); }
+canvas.face-preview { cursor: grab; touch-action: none; }
+canvas.face-preview:active { cursor: grabbing; }
+canvas.face-preview:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.face-slider { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); min-height: var(--touch-target); font-size: var(--text-sm); font-weight: 600; }
+.face-slider span { min-width: 4rem; }
+.face-slider input { flex: 1 1 160px; min-width: 0; height: var(--touch-target); margin: 0; accent-color: var(--accent); touch-action: pan-y; }
+.face-slider input:focus-visible { outline: 2px solid var(--accent); border-radius: var(--radius-sm); }
+.face-thumbs { display: grid; grid-template-columns: repeat(3, minmax(0, 72px)); justify-content: center; gap: var(--space-4); margin: var(--space-2) 0 var(--space-4); }
+.face-thumbs figure { margin: 0; text-align: center; }
+.face-thumbs canvas { display: block; width: 100%; aspect-ratio: 1; border-radius: var(--radius-sm); background: var(--on-accent); }
+.face-thumbs figcaption { margin-top: var(--space-1); color: var(--text-muted); font-size: var(--text-xs); line-height: 1.3; }
+.face-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.face-actions .btn { flex: 1 1 auto; }
+.face-row { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
+
 /* pre-line renderar radbrytningen från beefcakeStatusText. Byt inte till
    normal: då blir nivåns namn och förklaringen en enda klump. */
 .beefcake-banner-text {
@@ -1902,6 +1927,7 @@ body:has(.exercise-row-dragging) { -webkit-user-select: none; user-select: none;
    focus needs the transparent outline above, and selected states need a system-colour outline. */
 @media (forced-colors: active) {
   .btn { border: 1px solid ButtonText; }
+  .beefcake-face-badge { border-color: ButtonText; background: ButtonFace; stroke: ButtonText; }
   .nav-link.active, .history-calendar-view .btn-primary, .rest-timer-preset.selected { outline: 2px solid Highlight; outline-offset: -2px; }
 }
 
