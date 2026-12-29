@@ -17,7 +17,7 @@ Beständigt projektminne för AI-agenter som arbetar i det här repot. Du har in
 
 **Läs `CONTEXT.md` innan du rör kod.** Datamodellen, rutterna och konventionerna står där och står bara där. Upprepa dem inte här, det var precis så båda filerna hann bli fel samtidigt.
 
-Versalerna är ett krav: cockpiten (`cockpit.buildapp.se`) hämtar exakt `HANDOFF.md`, `CONTEXT.md` och `BACKLOG.md`, och GitHubs API är skiftlägeskänsligt. Döp dem inte till gemener.
+Versalerna är ett krav: cockpiten (`elwyndash.buildapp.se`) hämtar exakt `HANDOFF.md`, `CONTEXT.md` och `BACKLOG.md`, och GitHubs API är skiftlägeskänsligt. Döp dem inte till gemener.
 
 De allmänna reglerna (repodokumenten och `reviewedAt`, strikt TypeScript, svenska konventioner utan tankstreck, inga ögonblicksdokument som `AUDIT.md`) står i `C:\dev\CLAUDE.md` och upprepas inte här.
 
