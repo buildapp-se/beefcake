@@ -32,7 +32,7 @@ import { epley1RM } from '../lib/exerciseMetrics'
 import { correctable, justCompleted, nextUp, shapeKey, type JustDone } from '../lib/restView'
 import { warmupSets } from '../lib/warmup'
 import { calibrationTarget, isPlateau, nextStep, nudgeText, plateauCheckedKey, plateauLength, reachedTarget, shouldRunPlateauCheck, stepFor, topSet } from '../lib/progression'
-import { applyDayLoad, changeSets, comebackLoad, DAY_LOADS, expandedWorkSets, flattened, isOpenWorkSet, isWorkSet, loadPercent, loadRules, plannedSets, programGap, programSet, savedSet, stepLoad, type DayLoad, type LastPerformance } from '../lib/dayPlan'
+import { applyDayLoad, changeSets, comebackLoad, DAY_LOADS, expandedWorkSets, flattened, isOpenWorkSet, isWorkSet, loadPercent, loadRules, plannedSets, programGap, programSet, savedSet, type DayLoad, type LastPerformance } from '../lib/dayPlan'
 import { DEFAULT_LOG_SETTINGS, loadLogSettings, saveLogSettings, type LogSettings } from '../services/logSettings'
 import { exercisesVolume, perSideIds } from '../lib/volume'
 import { rebindDraft } from '../lib/snapshot'
@@ -51,6 +51,7 @@ import { PlateCalculatorModal } from '../components/PlateCalculator'
 import { RestTimer } from '../components/RestTimer'
 import { RestNext } from '../components/RestNext'
 import { QuickFinish } from '../components/QuickFinish'
+import { LoadStepper } from '../components/LoadStepper'
 import { SetDock } from '../components/SetDock'
 import { ExercisePicker } from '../components/ExercisePicker'
 import { PlateauDialog, type PlateauChoice, type PlateauItem } from '../components/PlateauDialog'
@@ -1307,11 +1308,6 @@ export function LogSession() {
       return near(b) - near(a) || (trainingCounts.get(b.id) ?? 0) - (trainingCounts.get(a.id) ?? 0) || a.name.localeCompare(b.name, 'sv')
     })
 
-  const passStep = (percent: number) => {
-    const next = stepLoad(dayLoad, percent)
-    return <button type="button" disabled={next === dayLoad} aria-label={`Hela passet ${Math.abs(percent)} procent ${percent < 0 ? 'lättare' : 'tyngre'}`} onClick={() => chooseDayLoad(next)}>{percent < 0 ? '−' : '+'}{Math.abs(percent)} %</button>
-  }
-
   const rpeOptions = Array.from({ length: 11 }, (_, i) => 5 + i * 0.5)
 
   return (
@@ -1437,13 +1433,7 @@ export function LogSession() {
               </Button>
             )}
             {/* Hela passet i steg om 5 och 10 %, som viktraden i panelen. En enskild övning väljs i sitt kort */}
-            {canLoad && (
-              <div class="pass-load mb-sm" role="group" aria-label="Vikter i dag, hela passet">
-                {passStep(-10)}{passStep(-5)}
-                <p class="m-0" role="status"><span>Hela passet</span> <strong>{dayLoad === 'step' ? '+ Lite' : dayLoad === 1 ? 'Vanligt' : `${dayLoad < 1 ? '−' : '+'}${Math.abs(loadPercent(dayLoad))} %`}</strong></p>
-                {passStep(5)}{passStep(10)}
-              </div>
-            )}
+            {canLoad && <LoadStepper label="Hela passet" name="hela passet" load={dayLoad} onChange={chooseDayLoad} />}
             {canLoad && comeback !== null && gapDays !== null && (
               <div class="progression-line mb-sm">
                 <span>{gapDays} dagar sedan sist. Börja {loadPercent(comeback)} % lättare?</span>
@@ -1584,14 +1574,9 @@ export function LogSession() {
                       </div>
                     )}
 
-                    {ex.setEntries.some(s => s.base && isOpenWorkSet(s)) && (
-                      <div class="day-load" role="group" aria-label={`Vikter i dag, ${ex.exerciseName}`}>
-                        {DAY_LOADS.map(load => (
-                          <button key={load} type="button" aria-pressed={loadOf(ex) === load} aria-label={load === 'step' ? '+ Lite, minsta steget' : load === 1 ? undefined : `${loadPercent(load)} procent lättare`} onClick={() => chooseExerciseLoad(exIdx, load)}>
-                            {load === 'step' ? '+ Lite' : load === 1 ? 'Vanligt' : `−${loadPercent(load)} %`}
-                          </button>
-                        ))}
-                      </div>
+                    {/* Procent på bara kroppen gör inget */}
+                    {ex.setEntries.some(s => s.base && s.base.weight > 0 && isOpenWorkSet(s)) && (
+                      <LoadStepper small label="Övningen" name={ex.exerciseName} load={loadOf(ex)} onChange={load => chooseExerciseLoad(exIdx, load)} />
                     )}
 
                     {ex.setEntries.length > 0 && <div class="set-rows-table-wrap">

@@ -10,7 +10,7 @@ import { barWeightFor } from './plates'
 
 /** Del av de vanliga vikterna, eller 'step': minsta steget upp på varje övning. */
 export type DayLoad = number | 'step'
-/** Valen i övningens kort. Hela passet går i steg, se stepLoad */
+/** Det som `?load=` tar emot, från förslaget på Hem. I loggvyn går vikterna i steg, se stepLoad */
 export const DAY_LOADS: readonly DayLoad[] = [0.7, 0.8, 0.9, 1, 'step']
 
 export interface LastPerformance {
@@ -123,7 +123,7 @@ export function applyDayLoad(set: ActiveSetEntry, load: DayLoad, rules: LoadRule
   return { ...set, weight: load === 1 ? base.weight : (load < 1 ? Math.min : Math.max)(base.weight, loadable(base.weight * load, rules)) }
 }
 
-/** Hela passet ett steg lättare eller tyngre, från halva vikten till 20 % över. Räknat i hela procent, annars driver decimalerna. */
+/** Ett steg lättare eller tyngre, från halva vikten till 20 % över. Räknat i hela procent, annars driver decimalerna. */
 export function stepLoad(load: DayLoad, percent: number): number {
   const now = load === 'step' ? 100 : Math.round(load * 100)
   return Math.min(120, Math.max(50, now + percent)) / 100
