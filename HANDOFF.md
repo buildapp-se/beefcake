@@ -8,6 +8,8 @@ blockers:
 reviewedAt: 2026-12-29
 ---
 
+**2026-12-29, prov av kroppsfiguren (gren `forska9-prov/2026-12-29`, worktree `C:\dev\_wt\beefcake-1229kr`, klar).** Tre fel i visningen rättade, detaljer i BACKLOG under Byggt, reglerna i CONTEXT. Bara klienten, Workern orörd. **Fråga till Patrik:** ska Leg curl och Benspark baksida räknas till Bakre kedjan, så att baksidan av låret färgas? Det ändrar också Statistik. Smakfrågorna i stycket under gäller fortfarande. **Inte prövat:** telefon, riktigt konto mot D1.
+
 **2026-12-29, kroppsfigur på Hem (gren `forska9/2026-12-29`, worktree `C:\dev\_wt\beefcake-1229k`, klar).** Kortet "Musklerna, senaste 7 dagarna" visar vad som tränats och vad som väntat längst. Reglerna i CONTEXT, verifieringen i BACKLOG under Byggt. Bara klienten, Workern orörd, inget nytt beroende. **Smakfrågor till Patrik:** Statistikens färger (under 10 set gult, 10 till 20 grönt, över 20 rött) eller en enda färg som blir starkare, och ska det gå att välja en kvinnofigur (samma källa har en)? **Prova på telefonen:** att träffa en smal muskel med tummen.
 
 **2026-12-29, snabbloggning (master, huvudcheckouten, klar).** Ny sida `/snabb`: ett pass i efterhand, en rad per övning. Reglerna i CONTEXT, verifieringen i BACKLOG under Byggt. Bara klienten, Workern orörd. Beslut åt Patrik: ett eget formulär och inte ett läge i loggvyn, ordningen set, reps, kg som i resten av appen. Fyra `syncSeed`-tester faller lokalt när `.env.local` läses, se AGENTS. Samma dag tillagt: "Snabblogga passet" i ett pågående pass, och Vikter i dag i steg om 5 och 10 %, i varje övningskort och överst för hela passet. + Lite togs bort. **Prova på telefonen:** logga de tre missade passen, och avsluta nästa pass med Snabblogga passet.

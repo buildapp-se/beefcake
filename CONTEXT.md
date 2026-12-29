@@ -160,6 +160,7 @@ Kortet "Musklerna, senaste 7 dagarna" (sedan 2026-12-29) färgar en kropp framif
 
 - **Fönstret** är i dag och sex dagar bakåt, inte från måndag som "Denna vecka": det nollas aldrig av kalendern. Set räknas exakt som i Statistik (test), alltså även uppvärmning. Färgerna är Statistikens band (`classifyWeeklySets`). Ingen återhämtning i procent: kortet säger bara set och dagar.
 - **Listan** har alla grupper som tränats någon gång och är vägen för tangentbord och skärmläsare, figuren är `aria-hidden`. Kondition och Övrigt finns inte på figuren och visas bara med set i fönstret. "Längst sedan" gäller grupper som väntat 7 till 56 dagar (eget val).
+- **Svaret** ligger direkt under figuren under 900 px (`order` i CSS) och rullas fram om bottenmenyn täcker det. Figurens plats är reserverad i både höjd och bredd, så inget flyttas när den laddats.
 - **Gräns:** en övning har en enda grupp, så Leg curl ("Ben") färgar framsidan av låret och inte baksidan. Att flytta den i `MUSCLE_GROUP_MAP` ändrar också Statistik.
 - **Figuren** (`src/data/bodyFigure.ts`, egen chunk, 19 kB gzip) kommer ur react-native-body-highlighter, MIT, låst commit i filhuvudet. Licenstexten i `public/licenses/body-figure.txt` måste följa med så länge figuren används. Går chunken inte att ladda visas listan ensam.
 

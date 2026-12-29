@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import { Link } from 'wouter'
 import { daysAgoText } from '../lib/date'
 import { classifyWeeklySets } from '../lib/hypertrophy'
@@ -16,6 +16,7 @@ export function MuscleMap({ groups }: { groups: MuscleStatus[] }) {
   // Figuren är en egen chunk (19 kB gzip). Går den inte att ladda räcker listan.
   const [figure, setFigure] = useState<Figure | 'missing' | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
+  const detail = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     import('../data/bodyFigure').then(m => setFigure(m.BODY_FIGURE), err => {
@@ -23,6 +24,11 @@ export function MuscleMap({ groups }: { groups: MuscleStatus[] }) {
       setFigure('missing')
     })
   }, [])
+
+  // På en låg skärm kan svaret hamna under bottenmenyn: rulla fram det, annars ser trycket ut att inte göra något
+  useEffect(() => {
+    if (selected !== null) detail.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }, [selected])
 
   const toggle = (group: string) => setSelected(s => s === group ? null : group)
   const setsFor = (group: string) => groups.find(g => g.muscleGroup === group)?.sets ?? 0
@@ -63,7 +69,7 @@ export function MuscleMap({ groups }: { groups: MuscleStatus[] }) {
             </button>
           ))}
         </div>
-        <div class="muscle-detail" aria-live="polite">
+        <div ref={detail} class="muscle-detail" aria-live="polite">
           <MuscleDetail groups={groups} selected={selected} />
         </div>
       </div>
@@ -76,7 +82,8 @@ function MuscleDetail({ groups, selected }: { groups: MuscleStatus[]; selected: 
     const waiting = longestWait(groups)
     return <>
       {groups.every(g => g.sets === 0) && <p>Inga set de senaste 7 dagarna.</p>}
-      <p>{waiting ? <>Längst sedan: <strong>{waiting.muscleGroup}</strong>, {daysAgoText(waiting.daysSince)}.</> : 'Tryck på en muskel för att se övningarna.'}</p>
+      {waiting && <p>Längst sedan: <strong>{waiting.muscleGroup}</strong>, {daysAgoText(waiting.daysSince)}.</p>}
+      <p>Tryck på en muskel för att se övningarna.</p>
     </>
   }
   const group = groups.find(g => g.muscleGroup === selected)

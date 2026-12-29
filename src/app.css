@@ -2200,10 +2200,18 @@ a.recap-exercise:hover { color: var(--accent); }
 .muscle-detail li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); border-top: 1px solid var(--border); }
 .muscle-exercise { display: inline-flex; align-items: center; min-width: 0; min-height: var(--touch-target); color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
 a.muscle-exercise { flex: 1; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 4px; }
-@media (min-width: 768px) {
+/* Svaret direkt under figuren, så att muskeln du tryckte på och övningarna ryms på skärmen samtidigt */
+@media (max-width: 899.98px) {
+  .muscle-info { display: flex; flex-direction: column; }
+  .muscle-detail { order: 1; margin: 0 0 var(--space-3); }
+  .muscle-list { order: 2; }
+}
+/* Först vid 900 px ryms listan bredvid figuren */
+@media (min-width: 900px) {
   .muscle-map { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-6); }
   .muscle-map .card-title { grid-column: 1 / -1; }
-  .muscle-figure { height: 340px; }
+  /* Fast bredd av samma skäl som höjden: två kroppar på 340 px och mellanrummet */
+  .muscle-figure { width: 361px; height: 340px; }
   .muscle-info { grid-column: -2; }
   .muscle-legend { margin-top: 0; }
 }

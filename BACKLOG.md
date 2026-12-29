@@ -70,7 +70,15 @@
 - [ ] `[P3]` `needs-triage` Inställningar är en lång sida på telefon (ungefär 2 600 px, nio kort eller fler): samla korten i grupper med det dagliga först (jämförelsen 2026-12-29)
 - [ ] `[P3]` Hem på dator (1 280 px, mörkt): axe ger kontrast på programbrickan i Senaste pass (`.badge-primary` på en rad under musen) och att sidan saknar h1. Sett 2026-12-29 vid bygget av eget ansikte, som inte rör dem
 
+- [ ] `[P3]` Knappar med klassen `.btn` som är riktiga `<button>` visas i systemets typsnitt i stället för Geist (Chromium Arial, sett på "Starta 20 % lättare" på Hem 2026-12-29). `.btn` saknar `font-family: inherit`. Gäller hela appen, så loggvyns knappar på 320 px måste mätas om vid rättningen
+
 ## Byggt
+
+- Prov av kroppsfiguren (2026-12-29, gren `forska9-prov/2026-12-29`), av en session som inte byggt den. Tre fel, sedda före och borta efter i Chromium och WebKit (webbläsarskript, inget enhetstest). **Inte sett:** telefon, riktigt konto
+  - På en telefon med 659 px synlig höjd låg svaret 63 px under bottenmenyns kant när hela figuren syntes: ett tryck på en muskel såg ut att inte göra något. Nu ligger svaret direkt under figuren och rullas fram vid behov, figuren syns samtidigt
+  - På dator hoppade listan 361 px åt höger när figuren laddats (och på 768 px flyttades Senaste pass 61 px ned). Nu 0 px på 768, 900 och 1 280. Under 900 px ligger figuren överst, för bredvid den fick listan bara 122 till 183 px
+  - Uppmaningen att trycka på en muskel syntes inte när raden "Längst sedan" fanns. Nu syns båda
+  - I ordning: antalet set omräknat ur databasen med ett fristående skript för åtta datum (sommartid, årsskifte, i dag, framtid) och dagar sedan, tangentbord, omladdning, länken till övningen och tillbaka, tolv övningar i en grupp, långt namn, HTML i namnet, okänd grupp, övning borta ur katalogen, 320 px med 200 % text. Inga nya beroenden, värdar eller ändringar i CI
 
 - Kroppsfigur på Hem (2026-12-29, gren `forska9/2026-12-29`, ersätter muskelchipsen under "Denna vecka"): framifrån och bakifrån, färgad efter set per muskelgrupp de senaste sju dagarna. Tryck på en muskel visar antal set, när den tränades senast och övningarna som länkar. Reglerna i CONTEXT §Kroppsfiguren på Hem. 10 nya tester, 590 gröna, lint och build
   - Headless Chromium och WebKit med seeden, klockan på 2026-07-30: Bröst 4 blev 11 och grönt efter ett snabbloggat pass med 7 set Snedbänk, "Senast i dag", länken öppnade övningen. Aldrig tränad grupp, 0 set, inget på sju dagar, bara cardio (inget kort) och figuren blockerad (listan fungerar) gick som de skulle. Kortet skrev inget till IndexedDB eller localStorage
