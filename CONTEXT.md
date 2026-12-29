@@ -80,6 +80,8 @@ Volym räknas alltid genom `src/lib/volume.ts`. Vikt 0 betyder kroppsvikt eller 
 
 **Snabbloggning** (sedan 2026-12-29): ett styrkepass i efterhand på `/snabb` (`QuickLog.tsx`, `?date=` förväljer datum), en rad per övning med set, reps och kg. Programmet på tur är förvalt och raderna fylls från förra gången (`quickSet` i `dayPlan.ts`: första setets vikt, lägsta antalet reps, så en orörd rad inte lovar mer än du gjorde). Urbockad övning sparas inte. Passet blir ett vanligt `Session` med ett set per rad, utan `durationMinutes`. `createSession` anropas med `keepDraft`, så ett pågående pass ligger kvar. Formuläret har inget utkast: lämnar du sidan börjar det om. Nås från "Snabblogga" på Hem och "Snabblogga i efterhand" i en tom loggvy, som tar med kalenderns datum.
 
+**Snabbloggning av ett pågående pass** (sedan 2026-12-29): "Snabblogga passet" i ⋯-menyn och under Slutför öppnar samma rader i en ruta (`QuickFinish.tsx`, delade rader i `QuickRows.tsx`) och slutför passet som vanligt, med starttid och anteckningar. Alla övningar med set är ibockade, urbockade sparas inte. `quickSets` skriver bara de tal som ändrats på raden, så ifyllda set behåller egna reps, RPE och uppvärmning; skiljer sig seten visas de under raden. Stängs rutan är passet orört. Med ett pågående pass visar `/snabb` en genväg hit (`/log?snabb=1`).
+
 ## Data och seed
 
 - **All träningsdata är verklig**, från 2024 till 2026-07-28. Radera eller skriv aldrig om historisk data, varken i seed, i IndexedDB eller i en migrering. Additivt eller inget.

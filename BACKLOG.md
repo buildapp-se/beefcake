@@ -71,6 +71,8 @@
 
 ## Byggt
 
+- Snabbloggning av det pågående passet (2026-12-29, Patrik: glömmer fylla i längs vägen och vill göra det på slutet). Beteendet i CONTEXT. Fyra nya tester (`quickSets`). Körd i Chromium på 393 och 1 280 px: ett set bockat, genvägen från `/snabb`, Escape, en övning urbockad, antal set ändrat, passet sparat och utkastet borta. **Inte sett:** riktig telefon, inloggat, raden "Nu:" för set som skiljer sig
+
 - Snabbloggning (2026-12-29, Patrik: orkade inte logga under tre pass): `/snabb`, en rad per övning ifylld från förra gången. Beteendet i CONTEXT. Fyra nya tester (`quickSet`, pågående pass orört). Körd i Chromium på 393 och 1 280 px: urbockad övning, trasigt tal, ny övning, annat datum, sparat pass i historiken. **Inte sett:** riktig telefon, inloggat
 
 - Prov av eget ansikte (2026-12-29, gren `forska8-prov/2026-12-29`), av en session som inte byggt det. Ett fel rättat. **Inte sett:** telefon, riktigt konto

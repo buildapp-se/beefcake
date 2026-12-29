@@ -71,10 +71,29 @@ export function plannedSets(last: LastPerformance | null | undefined, programDef
  * antalet reps när seten skilde sig, så att en orörd rad inte lovar mer än du gjorde.
  */
 export function quickSet(last: LastPerformance | null | undefined, programDefault?: SetEntry, bodyweight = false): SetEntry {
-  const sets = plannedSets(last, programDefault, bodyweight)
+  return quickSummary(plannedSets(last, programDefault, bodyweight))
+}
+
+export function quickSummary(sets: readonly SetEntry[]): SetEntry {
   return sets.length > 0
     ? { sets: sets.length, reps: Math.min(...sets.map(s => s.reps)), weight: sets[0].weight }
     : { sets: 3, reps: 10, weight: 0 }
+}
+
+/**
+ * Snabbloggningens rad tillbaka till övningens set. Bara det som ändrats på raden skrivs, så set som
+ * redan är ifyllda behåller sina egna tal, sin RPE och sin uppvärmning.
+ */
+export function quickSets(sets: readonly ActiveSetEntry[], row: SetEntry): ActiveSetEntry[] {
+  const work = sets.filter(isWorkSet)
+  const shown = quickSummary(work)
+  return [
+    ...sets.filter(s => !isWorkSet(s)),
+    ...Array.from({ length: row.sets }, (_, i) => {
+      const set = work[i] ?? { sets: 1, reps: work[work.length - 1]?.reps ?? row.reps, weight: work[work.length - 1]?.weight ?? row.weight }
+      return { ...set, ...(row.reps !== shown.reps ? { reps: row.reps } : {}), ...(row.weight !== shown.weight ? { weight: row.weight } : {}) }
+    })
+  ]
 }
 
 export interface LoadRules { step: number; barWeight: number | null; bodyweight: boolean }

@@ -50,6 +50,7 @@ import { Field } from '../components/Field'
 import { PlateCalculatorModal } from '../components/PlateCalculator'
 import { RestTimer } from '../components/RestTimer'
 import { RestNext } from '../components/RestNext'
+import { QuickFinish } from '../components/QuickFinish'
 import { SetDock } from '../components/SetDock'
 import { ExercisePicker } from '../components/ExercisePicker'
 import { PlateauDialog, type PlateauChoice, type PlateauItem } from '../components/PlateauDialog'
@@ -117,6 +118,7 @@ export function LogSession() {
   const [previousPerformances, setPreviousPerformances] = useState<Record<string, LastPerformance>>({})
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false)
   const [finishDialogOpen, setFinishDialogOpen] = useState(false)
+  const [quickOpen, setQuickOpen] = useState(() => new URLSearchParams(window.location.search).has('snabb'))
   // Valt i programlistan medan ett pass pågår: byts först på ett ja, annars försvann de klara seten
   const [switchTo, setSwitchTo] = useState<string | null>(null)
   // Nästa pass eller Kör igen medan ett annat pass pågår: utkastet visas, det nya startas först på tryck
@@ -369,7 +371,7 @@ export function LogSession() {
         void fetchPreviousPerformances(activeDraft.exercises.map(e => e.exerciseId), activeDraft.templateName)
       }
 
-      if (fromSessionId || templateParam || exerciseParam || requestedDate) {
+      if (fromSessionId || templateParam || exerciseParam || requestedDate || urlParams.has('snabb')) {
         window.history.replaceState({}, '', window.location.pathname)
       }
     } catch (err) {
@@ -1091,14 +1093,14 @@ export function LogSession() {
     else void finishSession(false)
   }
 
-  async function finishSession(onlyCompleted: boolean) {
+  async function finishSession(onlyCompleted: boolean, list = exercises) {
     setFinishDialogOpen(false)
     setSaving(true)
     try {
       if (await draftTakenElsewhere()) { showDraftTaken(); return }
       const template = templates.find(t => t.id === selectedTemplateId)
       const templateTitle = template?.name || 'Fritt pass'
-      const kept = exercises.map(e => onlyCompleted ? { ...e, setEntries: e.setEntries.filter(s => s.completed) } : e)
+      const kept = list.map(e => onlyCompleted ? { ...e, setEntries: e.setEntries.filter(s => s.completed) } : e)
 
       // Övningar utan set gjordes inte: de hör inte hemma i historiken
       const validExercises = await Promise.all(
@@ -1360,6 +1362,7 @@ export function LogSession() {
             {exercises.length > 0 && <details class="log-actions-menu" open={actionsOpen} onToggle={e => setActionsOpen(e.currentTarget.open)}>
               <summary aria-label="Fler passåtgärder">⋯</summary>
               <div class="log-actions-list">
+                <button type="button" disabled={unnamedWithSets || !dateValid} onClick={() => { setQuickOpen(true); setActionsOpen(false) }}>Snabblogga passet</button>
                 <button type="button" onClick={() => { setShowSaveTemplate(v => !v); setActionsOpen(false) }}>{showSaveTemplate ? 'Dölj programsparning' : 'Spara som nytt program'}</button>
                 <button type="button" class="text-danger" onClick={() => { setCancelDialogOpen(true); setActionsOpen(false) }}>Avbryt pass</button>
               </div>
@@ -1850,6 +1853,9 @@ export function LogSession() {
           {totalSetsCount > 0 && !unnamedWithSets && !dateValid && !saving && (
             <p class="text-xs text-muted mt-1 m-0 log-session-hint">Välj ett datum för att kunna spara passet.</p>
           )}
+          {exercises.length > 0 && (
+            <Button variant="secondary" class="btn-block mt" disabled={saving || unnamedWithSets || !dateValid} onClick={() => setQuickOpen(true)}>Snabblogga passet</Button>
+          )}
           {/* Synlig under Slutför: bara i ⋯-menyn hittade Patrik den inte (2026-12-11) */}
           {exercises.length > 0 && (
             <Button variant="secondary" class="btn-block mt text-danger" onClick={() => setCancelDialogOpen(true)}>Avbryt pass</Button>
@@ -1903,6 +1909,10 @@ export function LogSession() {
               <Button variant="danger" onClick={() => { setSwitchTo(null); void handleSelectTemplate(switchTo) }}>Byt program</Button>
             </div>
           </Dialog>
+        )}
+
+        {quickOpen && exercises.length > 0 && !unnamedWithSets && (
+          <QuickFinish exercises={exercises} saving={saving} failed={notStored} onSave={list => void finishSession(false, list)} onClose={() => setQuickOpen(false)} />
         )}
 
         {/* Obockade set vid Slutför: säg vilka, så valet går att göra utan att bläddra tillbaka */}

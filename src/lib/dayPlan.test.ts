@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ActiveSetEntry } from '../models'
-import { applyDayLoad, changeSets, comebackLoad, flattened, loadRules, plannedSets, programGap, programSet, quickSet, savedSet } from './dayPlan'
+import { applyDayLoad, changeSets, comebackLoad, flattened, loadRules, plannedSets, programGap, programSet, quickSet, quickSets, savedSet } from './dayPlan'
 
 const open = (weight: number, reps = 8): ActiveSetEntry => ({ sets: 1, reps, weight, completed: false, type: 'normal', base: { weight, reps } })
 const done = (weight: number): ActiveSetEntry => ({ ...open(weight), completed: true })
@@ -19,6 +19,24 @@ describe('quickSet', () => {
   it('utan historik gäller programmet, annars 3 × 10', () => {
     expect(quickSet(null, { sets: 4, reps: 6, weight: 40 })).toEqual({ sets: 4, reps: 6, weight: 40 })
     expect(quickSet(null)).toEqual({ sets: 3, reps: 10, weight: 0 })
+  })
+})
+
+describe('quickSets', () => {
+  const warm: ActiveSetEntry = { ...open(20), type: 'warmup' }
+  const sets = [warm, { ...open(60, 10), rpe: 8 }, open(60, 8), open(60, 8)]
+  it('en orörd rad lämnar seten som de är', () => {
+    expect(quickSets(sets, { sets: 3, reps: 8, weight: 60 })).toEqual(sets)
+  })
+  it('bara det ändrade talet skrivs, uppvärmningen rörs inte', () => {
+    expect(quickSets(sets, { sets: 3, reps: 8, weight: 65 }).map(s => [s.weight, s.reps])).toEqual([[20, 8], [65, 10], [65, 8], [65, 8]])
+  })
+  it('färre set tar bort sist, fler upprepar det sista utan dess RPE', () => {
+    expect(quickSets(sets, { sets: 1, reps: 8, weight: 60 })).toEqual([warm, sets[1]])
+    expect(quickSets([sets[1]], { sets: 2, reps: 10, weight: 60 })).toEqual([sets[1], { sets: 1, reps: 10, weight: 60 }])
+  })
+  it('en övning utan set får radens tal', () => {
+    expect(quickSets([], { sets: 2, reps: 5, weight: 40 })).toEqual([{ sets: 1, reps: 5, weight: 40 }, { sets: 1, reps: 5, weight: 40 }])
   })
 })
 
