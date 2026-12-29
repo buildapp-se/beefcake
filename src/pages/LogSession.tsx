@@ -533,9 +533,17 @@ export function LogSession() {
     return { rows: histories[exerciseId] ?? [], date, kind: allExercises.find(e => e.id === exerciseId)?.kind, dayLoad }
   }
 
-  function winAt(list: LogFormExercise[], exIdx: number, setIdx: number): Win | null {
+  // Övningens alla set i passet: samma övning kan ligga på två kort
+  function setsToday(list: LogFormExercise[], exerciseId: string): ActiveSetEntry[] {
+    return list.flatMap(e => e.exerciseId === exerciseId ? e.setEntries : [])
+  }
+
+  // Märket jämför med seten före i listan. Meddelandet (`justDone`) med alla klara, också ett som bockades i förväg längre ned
+  function winAt(list: LogFormExercise[], exIdx: number, setIdx: number, justDone = false): Win | null {
     const { exerciseId, setEntries } = list[exIdx]
-    return setEntries[setIdx].completed ? winOf(setEntries[setIdx], setEntries.slice(0, setIdx), beatContext(exerciseId)) : null
+    const set = setEntries[setIdx]
+    const all = setsToday(list, exerciseId)
+    return set.completed ? winOf(set, justDone ? all.filter(s => s !== set) : all.slice(0, all.indexOf(set)), beatContext(exerciseId)) : null
   }
 
   function setProgression(exerciseId: string, progression: ExerciseProgression) {
@@ -769,7 +777,7 @@ export function LogSession() {
       lastDoneRef.current = Date.now()
       // Alla set som bockades nu, supersetets också, den tryckta övningen först
       const wins = [exerciseIdx, ...newExercises.keys()].flatMap(i => newExercises[i].setEntries.flatMap((s, si) => {
-        const win = s.completed && !exercises[i].setEntries[si].completed ? winAt(newExercises, i, si) : null
+        const win = s.completed && !exercises[i].setEntries[si].completed ? winAt(newExercises, i, si, true) : null
         return win ? [{ after: newExercises, exIdx: i, win }] : []
       }))
       setWon(wins[0] ?? null)
@@ -1206,7 +1214,7 @@ export function LogSession() {
   const curSet = focusedSet?.exIdx === curEx && curSets[focusedSet.setIdx] ? focusedSet.setIdx : curOpen !== -1 ? curOpen : curSets.length - 1
   const current = curSets[curSet]
   const justWon = won?.after === exercises ? won : null
-  const target = current ? beatTarget(current, curSets, beatContext(exercises[curEx].exerciseId)) : { state: 'none' as const }
+  const target = current ? beatTarget(current, setsToday(exercises, exercises[curEx].exerciseId), beatContext(exercises[curEx].exerciseId)) : { state: 'none' as const }
   const allSetsDone = totalSetsCount > 0 && completedSetsCount === totalSetsCount
   const curMeta = allExercises.find(e => e.id === exercises[curEx]?.exerciseId)
   const comeback = completedSetsCount === 0 && dayLoad === 1 ? comebackLoad(gapDays) : null

@@ -56,6 +56,14 @@ describe('beatTarget', () => {
     for (const dayLoad of [0.7, 0.8, 0.9] as const) expect(text(set(60, 10), { ...june, dayLoad })).toBe('')
     for (const dayLoad of [1, 'step'] as const) expect(text(set(60, 10), { ...june, dayLoad })).not.toBe('')
   })
+  it('tiger för en vikt långt under allt du kört, men inte för en lätt dag du brukar köra', () => {
+    const light = ctx([row('2026-06-10', set(60, 12)), row('2026-06-12', set(40, 15))])
+    expect(text(set(20, 13), june)).toBe('')
+    expect(winOf(done(20, 13), [], june)).toBeNull()
+    expect(text(set(47.5, 12), ctx([row('2026-06-10', set(60, 10))]))).toBe('')
+    expect(text(set(48, 10), ctx([row('2026-06-10', set(60, 10))]))).toBe('11 reps slår ditt bästa på 12 veckor')
+    expect(text(set(40, 15), light)).toBe('16 reps slår ditt bästa på 12 veckor')
+  })
   it('utan historik, utan datum och med bara nollrader finns inget att slå', () => {
     expect(text(set(60, 10), ctx([]))).toBe('')
     expect(text(set(60, 10), { ...june, date: '' })).toBe('')
@@ -73,6 +81,10 @@ describe('winOf', () => {
     expect(winOf(done(60, 10), [], june)).toBeNull()
     expect(winOf(done(60, 11), [], june)).toEqual({ weight: 60, reps: 11, ever: true })
     expect(winOf(done(62.5, 3), [], june)).toEqual({ weight: 62.5, reps: 3, ever: true })
+  })
+  it('någonsin gäller också senare pass, när passet loggas i efterhand', () => {
+    const late = ctx([...june.rows, row('2026-08-15', set(60, 20))])
+    expect(winOf(done(60, 11), [], late)).toEqual({ weight: 60, reps: 11, ever: false })
   })
   it('bara första setet på samma reps vinner, ett bättre vinner igen', () => {
     expect(winOf(done(60, 11), [done(60, 11)], june)).toBeNull()

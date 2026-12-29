@@ -12,6 +12,8 @@ import { formatSet, formatWeight } from './format'
 export const WINDOW_DAYS = 84
 /** Ett mål längre bort än så är ingen hjälp i dag. Eget val. */
 const MAX_REPS_AWAY = 3
+/** Under 80 % av den lättaste vikten som räknas är setet en uppvärmning, inget att slå. Eget val. */
+const NEAR = 0.8
 
 interface BeatSet { weight: number; reps: number; completed?: boolean; type?: string; warmup?: boolean; calibration?: boolean }
 interface HistoryRow { date: string; setEntries: readonly BeatSet[] }
@@ -19,7 +21,7 @@ interface HistoryRow { date: string; setEntries: readonly BeatSet[] }
 export interface BeatContext {
   /** Övningens historik, utan passet som bedöms */
   rows: readonly HistoryRow[]
-  /** Passets datum: senare pass räknas inte */
+  /** Passets datum: senare pass räknas inte i fönstret, bara mot "någonsin" */
   date: string
   kind?: ExerciseKind
   /** Ett lättare pass ska inte pressas */
@@ -48,17 +50,22 @@ function windowBest(set: BeatSet, { rows, date, kind, dayLoad }: BeatContext): n
   if (isWarmup(set) || kind === 'time' || kind === 'distance' || (set.weight <= 0 && kind !== 'bodyweight')) return null
   if (typeof dayLoad === 'number' && dayLoad < 1) return null
   const from = daysBackISO(date, WINDOW_DAYS)
-  return bestReps(rows, 0, from, date) === 0 ? null : bestReps(rows, set.weight, from, date)
+  if (bestReps(rows, 0, from, date) === 0) return null
+  const best = bestReps(rows, set.weight, from, date)
+  // 20 kg × 13 är inte ditt bästa för att du bara gjort 12 på 60. Kroppsvikt undantas: Excel har 70 där det i dag står 0
+  const near = kind === 'bodyweight' || rows.some(r => r.date >= from && r.date <= date
+    && r.setEntries.some(s => !isWarmup(s) && s.reps > 0 && s.weight >= set.weight && s.weight * NEAR <= set.weight))
+  return best > 0 && !near ? null : best
 }
 
 // Excel-raderna för kroppsviktsövningar bär kroppsvikten som vikt, så "någonsin" går inte att lita på där
-const win = ({ weight, reps }: BeatSet, { rows, date, kind }: BeatContext): Win =>
-  ({ weight, reps, ever: kind !== 'bodyweight' && reps > bestReps(rows, weight, '', date) })
+const win = ({ weight, reps }: BeatSet, { rows, kind }: BeatContext): Win =>
+  ({ weight, reps, ever: kind !== 'bodyweight' && reps > bestReps(rows, weight, '', '9999-12-31') })
 
-/** Slår setet både fönstret och dagens tidigare bockade set? Annars null. */
-export function winOf(set: BeatSet, earlierToday: readonly BeatSet[], ctx: BeatContext): Win | null {
+/** Slår setet både fönstret och dagens andra bockade set i `today`? Annars null. */
+export function winOf(set: BeatSet, today: readonly BeatSet[], ctx: BeatContext): Win | null {
   const best = windowBest(set, ctx)
-  if (best === null || set.reps <= Math.max(best, mostReps(earlierToday.filter(s => s.completed), set.weight))) return null
+  if (best === null || set.reps <= Math.max(best, mostReps(today.filter(s => s.completed), set.weight))) return null
   return win(set, ctx)
 }
 

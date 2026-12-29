@@ -54,6 +54,7 @@
 - [x] (rättat 2026-12-26: raderna läses i datumordning) `[P2]` Hem och Statistik räknar en tangerad vikt som nytt PR: ett pass med ett enda set Chins på den vanliga vikten (70 kg) gav "1 nytt PR" på Hem, medan passöversikten rätt visade inget rekord (sett 2026-12-26). `getPRs` läser raderna i id-ordning, så ett nytt pass kan komma före de gamla och datumet blir i dag. Patriks val, för det ändrar hur sparade pass räknas: ska bara ett slaget rekord räknas, med datumet då det först sattes? (förslag: ja)
 - [ ] `[P3]` Ett pass som öppnas igen flera timmar senare får hela tiden från starten som längd (upp till sex timmar, sedan ingen längd). Läst i koden 2026-12-29
 - [ ] `[P3]` Övningssidan (`/exercises/:id`) är 5 px bredare än skärmen på 320 px, mätt i Chromium 2026-12-29. 393 px och uppåt i ordning
+- [ ] `[P3]` Loggvyn på liggande telefon (852 × 393 px): panelen är 240 px hög och täcker nästan alla set. 26 px av dem kom med raden Slå dig själv, resten fanns förut. Sett i Chromium 2026-12-29
 
 - [ ] `[P3]` `needs-triage` Kroppsfigur framifrån och bakifrån som färgas efter veckans set per muskelgrupp, på Hem och efter Slutför (jämförelsen 2026-12-29). Nyttig hela året, men kräver en egen ritad eller fritt licensierad figur, och samma tal står redan som chips
 - [ ] `[P3]` `needs-triage` Mål per övning, till exempel 80 kg i bänk, med hur långt det är kvar på Hem och övningssidan (jämförelsen 2026-12-29). Kräver ett nytt sparat fält och visar inget förrän ett mål är satt
@@ -63,6 +64,13 @@
 - [ ] `[P3]` `needs-triage` Skärmen tänd hela passet, inte bara under vilan (jämförelsen 2026-12-29). Få rader kod, men kostar batteri och märks knappt
 
 ## Byggt
+
+- Prov av Slå dig själv (2026-12-29, gren `forska4-prov/2026-12-29`), av en session som inte byggt det. Fyra fel rättade, 507 tester, lint och `tsc -b`. **Inte sett:** telefon, riktigt konto mot D1
+  - Ett lätt set med många reps, till exempel en uppvärmning utan märke, hyllades: 20 kg × 13 gav "Ditt bästa någonsin" efter 60 kg × 12 (test sett rött, Chromium). Nu tyst under 80 % av den lättaste vikten som räknas
+  - Bockades set 1 efter ett bättre set 3 stod "Ditt bästa någonsin: 60 kg × 13" fast 60 × 14 redan var klart. Sett i Chromium och WebKit på 393 och 1 280 px, borta efter
+  - Samma övning på två kort: samma resultat fick "Bäst" två gånger, och målet stod kvar fast det var slaget (Chromium)
+  - Ett pass loggat i efterhand kunde säga "någonsin" fast ett senare pass var bättre (test sett rött)
+  - I ordning: skräp i kg och reps, decimalkomma och punkt, tangentbord, omladdning mitt i passet, utkast från förra bygget, rättade reps på ett klart set, per sida på 320 px. Byggarens flöden och mått kördes om. Inga nya beroenden, värdar eller ändringar i CI
 
 - Slå dig själv (2026-12-29, gren `forska4/2026-12-29`): panelen i loggvyn säger vad som krävs för att slå ditt bästa på 12 veckor, raden följer vikten direkt, tänds när du slår det, setet får "Bäst" och översikten en rad. Reglerna i CONTEXT, Flödet i loggvyn. 15 nya tester, 505 gröna, lint och `tsc -b`
   - Headless Chromium med seeden, klockan på 2026-07-30: Snedbänk 60 kg gav målet 13 reps, 72,5 kg "tyngst på 12 veckor", 60 × 13 tände raden och märket, avbockat släckte båda. Ett lika bra set till fick inget märke. Skriven och suddad vikt, omladdning, flyttad och bytt övning, superset, två flikar, lättare pass, äldre datum, läsfel i historiken och återöppnat pass gick som de skulle. Ett nytt pass med tre set, alla gamla pass och historikrader lika före och efter
