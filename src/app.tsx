@@ -72,7 +72,7 @@ function NavLink({ href, label, icon: iconId, showLabel = true }: { href: string
   const [location] = useLocation()
   const isActive = location === href || (href !== '/' && location.startsWith(href))
   return (
-    <Link href={href} class={isActive ? 'nav-link active' : 'nav-link'}>
+    <Link href={href} class={isActive ? 'nav-link active' : 'nav-link'} aria-label={showLabel ? undefined : label}>
       <svg class="nav-icon" width="24" height="24" viewBox="0 0 24 24">
         <use href={icon(iconId)} />
       </svg>
