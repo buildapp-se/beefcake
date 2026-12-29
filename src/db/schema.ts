@@ -163,6 +163,8 @@ export interface ActiveExercise {
   notes?: string
   /** Kopplad i superset med övningen under, se src/lib/superset.ts */
   supersetWithNext?: boolean
+  /** Övningens eget val av vikter i dag, saknas när den följer passets `dayLoad` */
+  load?: DayLoad
 }
 
 export interface ActiveWorkout {

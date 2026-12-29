@@ -8,7 +8,7 @@ blockers:
 reviewedAt: 2026-12-29
 ---
 
-**2026-12-29, snabbloggning (master, huvudcheckouten, klar).** Ny sida `/snabb`: ett pass i efterhand, en rad per övning. Reglerna i CONTEXT, verifieringen i BACKLOG under Byggt. Bara klienten, Workern orörd. Beslut åt Patrik: ett eget formulär och inte ett läge i loggvyn, ordningen set, reps, kg som i resten av appen. Fyra `syncSeed`-tester faller lokalt på den här datorn, också utan ändringen; de läser `.env.local`. Samma dag tillagt: "Snabblogga passet" i ett pågående pass. **Prova på telefonen:** logga de tre missade passen, och avsluta nästa pass med Snabblogga passet.
+**2026-12-29, snabbloggning (master, huvudcheckouten, klar).** Ny sida `/snabb`: ett pass i efterhand, en rad per övning. Reglerna i CONTEXT, verifieringen i BACKLOG under Byggt. Bara klienten, Workern orörd. Beslut åt Patrik: ett eget formulär och inte ett läge i loggvyn, ordningen set, reps, kg som i resten av appen. Fyra `syncSeed`-tester faller lokalt på den här datorn, också utan ändringen; de läser `.env.local`. Samma dag tillagt: "Snabblogga passet" i ett pågående pass, och Vikter i dag (−30 % till + Lite) flyttad in i varje övningskort. **Prova på telefonen:** logga de tre missade passen, och avsluta nästa pass med Snabblogga passet.
 
 **2026-12-29, prov av eget ansikte (gren `forska8-prov/2026-12-29`, worktree `C:\dev\_wt\beefcake-1229xr`, klar).** Ett fel rättat i `Dialog`: tangentbordsfokus försvann ur rutan. Detaljer i BACKLOG under Byggt. Bara klienten, Workern orörd. **Fråga till Patrik:** ska Radera all data också ta bort ansiktet (BACKLOG P3)? Smakfrågorna i stycket under gäller fortfarande.
 

@@ -95,6 +95,8 @@ export interface LogFormExercise {
   setEntries: ActiveSetEntry[]
   notes?: string
   supersetWithNext?: boolean
+  /** Övningens eget val av vikter i dag, annars passets */
+  load?: DayLoad
 }
 
 export function LogSession() {
@@ -550,7 +552,7 @@ export function LogSession() {
   }, [knownExerciseIds])
 
   function beatContext(exerciseId: string): BeatContext {
-    return { rows: histories[exerciseId] ?? [], date, kind: allExercises.find(e => e.id === exerciseId)?.kind, dayLoad }
+    return { rows: histories[exerciseId] ?? [], date, kind: allExercises.find(e => e.id === exerciseId)?.kind, dayLoad: exercises.find(e => e.exerciseId === exerciseId)?.load ?? dayLoad }
   }
 
   // Övningens alla set i passet: samma övning kan ligga på två kort
@@ -663,9 +665,19 @@ export function LogSession() {
   }
 
   // "Vikter i dag" för hela passet: klara set och vikter satta för hand ligger kvar
+  const loadOf = (ex: LogFormExercise): DayLoad => ex.load ?? dayLoad
+
+  // En övnings vikter. Står alla övningar på samma val är det hela passets, så passet sparas som lättare
+  function chooseExerciseLoad(exIdx: number, load: DayLoad) {
+    if (exercises.every((ex, i) => i === exIdx || loadOf(ex) === load)) { chooseDayLoad(load); return }
+    setExercises(exercises.map((ex, i) => i === exIdx ? { ...ex, load, setEntries: ex.setEntries.map(s => applyDayLoad(s, load, rulesFor(ex.exerciseId))) } : ex))
+    setInputDrafts({})
+    triggerHaptic(20)
+  }
+
   function chooseDayLoad(load: DayLoad) {
     setDayLoad(load)
-    setExercises(exercises.map(ex => ({ ...ex, setEntries: ex.setEntries.map(s => applyDayLoad(s, load, rulesFor(ex.exerciseId))) })))
+    setExercises(exercises.map(ex => ({ ...ex, load: undefined, setEntries: ex.setEntries.map(s => applyDayLoad(s, load, rulesFor(ex.exerciseId))) })))
     setInputDrafts({})
     triggerHaptic(20)
   }
@@ -1215,7 +1227,7 @@ export function LogSession() {
   // Knuffen efter ett nej till "Vill du höja?"
   function nudgeFor(ex: LogFormExercise): PlateauItem | null {
     const stall = stalled.find(i => i.exerciseId === ex.exerciseId)
-    return stall && !plateauItems && dayLoad === 1 && !allExercises.find(e => e.id === ex.exerciseId)?.progression?.next && !ex.setEntries.some(s => s.calibration) && ex.setEntries.some(isOpenWorkSet)
+    return stall && !plateauItems && loadOf(ex) === 1 && !allExercises.find(e => e.id === ex.exerciseId)?.progression?.next && !ex.setEntries.some(s => s.calibration) && ex.setEntries.some(isOpenWorkSet)
       && ex.setEntries.every(s => !isOpenWorkSet(s) || (s.weight <= stall.weight && s.reps <= stall.reps)) ? stall : null
   }
 
@@ -1419,17 +1431,17 @@ export function LogSession() {
                 Hela passet som förra gången
               </Button>
             )}
-            {canLoad && (
-              <div class="day-load mb-sm">
-                <div class="day-load-choices" role="group" aria-label="Vikter i dag">
-                  {DAY_LOADS.map(load => (
-                    <button key={load} type="button" aria-pressed={dayLoad === load} class={comeback === load ? 'day-load-tip' : ''} aria-label={load === 'step' ? '+ Lite, minsta steget' : load === 1 ? undefined : `${loadPercent(load)} procent lättare`} onClick={() => chooseDayLoad(load)}>
-                      {load === 'step' ? '+ Lite' : load === 1 ? 'Vanligt' : `−${loadPercent(load)} %`}
-                    </button>
-                  ))}
-                </div>
-                {comeback !== null && gapDays !== null && <p class="m-0 text-sm">{gapDays} dagar sedan sist. Börja {loadPercent(comeback)} % lättare?</p>}
-                {dayLoad === 'step' && <p class="m-0 text-sm">Så ska det låta! Minsta steget på varje övning, på stång en liten 1,25:a per sida.</p>}
+            {/* Hela passet på en gång: förslaget efter ett uppehåll, och vägen tillbaka. Annars väljs vikterna per övning, i kortet */}
+            {canLoad && comeback !== null && gapDays !== null && (
+              <div class="progression-line mb-sm">
+                <span>{gapDays} dagar sedan sist. Börja {loadPercent(comeback)} % lättare?</span>
+                <Button size="sm" onClick={() => chooseDayLoad(comeback)}>Hela passet −{loadPercent(comeback)} %</Button>
+              </div>
+            )}
+            {canLoad && dayLoad !== 1 && (
+              <div class="progression-line mb-sm">
+                <span>Hela passet: {dayLoad === 'step' ? '+ Lite' : `−${loadPercent(dayLoad)} %`}</span>
+                <Button size="sm" variant="secondary" onClick={() => chooseDayLoad(1)}>Vanliga vikter</Button>
               </div>
             )}
             <div class="exercise-cards-list">
@@ -1563,6 +1575,16 @@ export function LogSession() {
                         {calibrated && (!ex.setEntries.some(s => !s.calibration && s.type !== 'warmup') || ex.setEntries.some(s => isOpenWorkSet(s) && (s.weight !== calibrated.weight || (calibrated.weight === 0 && s.reps !== calibrated.reps)))) && (
                           <Button size="sm" onClick={() => fillAfterTest(exIdx)}>Resten på {targetLabel(calibrated)}</Button>
                         )}
+                      </div>
+                    )}
+
+                    {ex.setEntries.some(s => s.base && isOpenWorkSet(s)) && (
+                      <div class="day-load" role="group" aria-label={`Vikter i dag, ${ex.exerciseName}`}>
+                        {DAY_LOADS.map(load => (
+                          <button key={load} type="button" aria-pressed={loadOf(ex) === load} aria-label={load === 'step' ? '+ Lite, minsta steget' : load === 1 ? undefined : `${loadPercent(load)} procent lättare`} onClick={() => chooseExerciseLoad(exIdx, load)}>
+                            {load === 'step' ? '+ Lite' : load === 1 ? 'Vanligt' : `−${loadPercent(load)} %`}
+                          </button>
+                        ))}
                       </div>
                     )}
 
