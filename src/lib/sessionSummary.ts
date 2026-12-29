@@ -2,13 +2,15 @@
  * Passöversikten direkt efter Slutför (sedan 2026-12-02): jämförelsen mot förra gången
  * samma program kördes, passets nya rekord och längden. Enda stället för de reglerna.
  */
+import type { ExerciseKind } from '../models'
+import { winOf } from './beatTarget'
 import { localDateISO } from './date'
 import { epley1RM } from './exerciseMetrics'
 import { exercisesVolume, type PerSideIds } from './volume'
 
-interface SummarySet { sets?: number; reps: number; weight: number }
+interface SummarySet { sets?: number; reps: number; weight: number; warmup?: boolean }
 interface SummaryExercise { exerciseId: string; exerciseName: string; setEntries: SummarySet[] }
-interface SummarySession { id: string; date: string; templateId: string; templateName: string; createdAt: string; exercises: SummaryExercise[]; cardio?: unknown }
+interface SummarySession { id: string; date: string; templateId: string; templateName: string; createdAt: string; exercises: SummaryExercise[]; cardio?: unknown; level?: number }
 
 /** Senaste passet med samma program före det här. Fritt pass har inget program att jämföra med. */
 export function previousSameProgram<T extends SummarySession>(session: SummarySession, sessions: readonly T[]): T | null {
@@ -46,6 +48,24 @@ export function sessionRecords(session: SummarySession, earlier: readonly { exer
     if (best) records.push({ exerciseId: ex.exerciseId, exerciseName: ex.exerciseName, weight: best.weight, reps: best.reps })
   }
   return records
+}
+
+/**
+ * Övningar där passet slår de senaste tolv veckorna, samma regel som "Bäst" i loggvyn. `earlier` är
+ * historiken från andra pass. Det som redan är rekord räknas inte upp en gång till.
+ */
+export function windowRecords(
+  session: SummarySession,
+  earlier: readonly { exerciseId: string; date: string; setEntries: SummarySet[] }[],
+  records: readonly SessionRecord[],
+  kindOf: (exerciseId: string) => ExerciseKind | undefined
+): SessionRecord[] {
+  return session.exercises.flatMap(ex => {
+    if (records.some(r => r.exerciseId === ex.exerciseId)) return []
+    const ctx = { rows: earlier.filter(h => h.exerciseId === ex.exerciseId), date: session.date, kind: kindOf(ex.exerciseId), dayLoad: session.level }
+    const best = ex.setEntries.filter(s => winOf(s, [], ctx)).sort((a, b) => b.weight - a.weight || b.reps - a.reps)[0]
+    return best ? [{ exerciseId: ex.exerciseId, exerciseName: ex.exerciseName, weight: best.weight, reps: best.reps }] : []
+  })
 }
 
 const MAX_DURATION_MINUTES = 360

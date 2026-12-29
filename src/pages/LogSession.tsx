@@ -27,6 +27,7 @@ import { startRestTimer, stopRestTimer, triggerHaptic } from '../services/timerS
 import { formatDateCompact, formatDateShort, isISODate, mondayISO } from '../lib/date'
 import { bySets, formatSet, joinSetTexts, formatSetCompact, formatWeight, parseDecimal } from '../lib/format'
 import { barWeightFor, formatPlatesPerSide } from '../lib/plates'
+import { beatTarget, beatTargetText, winOf, winText, type BeatContext, type Win } from '../lib/beatTarget'
 import { epley1RM } from '../lib/exerciseMetrics'
 import { warmupSets } from '../lib/warmup'
 import { calibrationTarget, isPlateau, nextStep, nudgeText, plateauCheckedKey, plateauLength, reachedTarget, shouldRunPlateauCheck, stepFor, topSet } from '../lib/progression'
@@ -56,7 +57,7 @@ import { useNewDay } from '../components/useNewDay'
 import { beefcakeImage, useBeefcakeStreak } from '../components/BeefcakeBadge'
 import { isCloudSyncConfigured } from '../services/cloudSyncService'
 import { announceGuestSave, useIsGuest } from '../components/LoginGate'
-import type { ActiveWorkout, Template, Exercise, ExerciseProgression, TemplateExercise, SetEntry, ActiveSetEntry, SetType } from '../models'
+import type { ActiveWorkout, Template, Exercise, ExerciseHistory, ExerciseProgression, TemplateExercise, SetEntry, ActiveSetEntry, SetType } from '../models'
 
 // Knapptext för ett förslag: vikten, eller repsen när det är bara kroppen
 function targetLabel(target: { weight: number; reps: number }): string {
@@ -146,6 +147,15 @@ export function LogSession() {
   useDismiss(actionsOpen, '.log-actions-menu', () => setActionsOpen(false))
   // Rekord per övning vid passets start: ett bockat set som slår dem får PR-märket på raden
   const [records, setRecords] = useState<Record<string, { maxWeight: number; maxE1RM: number } | null>>({})
+  // Övningarnas historik, för raden om vad som slår dig själv
+  const [histories, setHistories] = useState<Record<string, ExerciseHistory[]>>({})
+  // Setet som nyss slog ditt bästa. Visas i åtta sekunder, eller tills något i passet ändras
+  const [won, setWon] = useState<{ after: LogFormExercise[]; exIdx: number; win: Win } | null>(null)
+  useEffect(() => {
+    if (!won) return
+    const timer = setTimeout(() => setWon(null), 8000)
+    return () => clearTimeout(timer)
+  }, [won])
   const [plateCalcModal, setPlateCalcModal] = useState<{ isOpen: boolean; weight: number; barWeight: number; exIdx: number; setIdx: number }>({
     isOpen: false,
     weight: 60,
@@ -509,6 +519,25 @@ export function LogSession() {
     return () => { cancelled = true }
   }, [loading, knownExerciseIds, plateauKey])
 
+  // Alla vägar in i passet går genom listan med övningar, så historiken läses härifrån. Går det inte visas ingen rad
+  useEffect(() => {
+    if (!knownExerciseIds) return
+    let cancelled = false
+    void Promise.all(knownExerciseIds.split(',').map(async id => [id, await getExerciseHistory(id)] as const))
+      .then(rows => { if (!cancelled) setHistories(Object.fromEntries(rows)) })
+      .catch(err => console.error('Kunde inte läsa historiken:', err))
+    return () => { cancelled = true }
+  }, [knownExerciseIds])
+
+  function beatContext(exerciseId: string): BeatContext {
+    return { rows: histories[exerciseId] ?? [], date, kind: allExercises.find(e => e.id === exerciseId)?.kind, dayLoad }
+  }
+
+  function winAt(list: LogFormExercise[], exIdx: number, setIdx: number): Win | null {
+    const { exerciseId, setEntries } = list[exIdx]
+    return setEntries[setIdx].completed ? winOf(setEntries[setIdx], setEntries.slice(0, setIdx), beatContext(exerciseId)) : null
+  }
+
   function setProgression(exerciseId: string, progression: ExerciseProgression) {
     setAllExercises(prev => prev.map(e => {
       if (e.id !== exerciseId) return e
@@ -738,8 +767,14 @@ export function LogSession() {
 
     if (nextCompleted) {
       lastDoneRef.current = Date.now()
-      // Rekordet får den långa vibrationen, samma som när passet sparas
-      triggerHaptic(isRecordSet(ex.exerciseId, newSetEntries[setIdx]) ? [60, 40, 100] : 50)
+      // Alla set som bockades nu, supersetets också, den tryckta övningen först
+      const wins = [exerciseIdx, ...newExercises.keys()].flatMap(i => newExercises[i].setEntries.flatMap((s, si) => {
+        const win = s.completed && !exercises[i].setEntries[si].completed ? winAt(newExercises, i, si) : null
+        return win ? [{ after: newExercises, exIdx: i, win }] : []
+      }))
+      setWon(wins[0] ?? null)
+      // Rekordet och ditt bästa får den långa vibrationen, samma som när passet sparas
+      triggerHaptic(wins.length > 0 || isRecordSet(ex.exerciseId, newSetEntries[setIdx]) ? [60, 40, 100] : 50)
       // Övningens egen vilotid om den har en, annars timerns valda snabbval
       // Efter passets sista set väntar Slutför, inte en vila
       if (!newExercises.every(e => e.setEntries.length > 0 && e.setEntries.every(s => s.completed))) startRestTimer(meta?.restSeconds)
@@ -1170,6 +1205,8 @@ export function LogSession() {
   const curOpen = curSets.findIndex(s => !s.completed)
   const curSet = focusedSet?.exIdx === curEx && curSets[focusedSet.setIdx] ? focusedSet.setIdx : curOpen !== -1 ? curOpen : curSets.length - 1
   const current = curSets[curSet]
+  const justWon = won?.after === exercises ? won : null
+  const target = current ? beatTarget(current, curSets, beatContext(exercises[curEx].exerciseId)) : { state: 'none' as const }
   const allSetsDone = totalSetsCount > 0 && completedSetsCount === totalSetsCount
   const curMeta = allExercises.find(e => e.id === exercises[curEx]?.exerciseId)
   const comeback = completedSetsCount === 0 && dayLoad === 1 ? comebackLoad(gapDays) : null
@@ -1192,6 +1229,10 @@ export function LogSession() {
           {exercises.length > 0 && <SetDock
             name={exercises[curEx].exerciseName}
             setLabel={current ? `${current.type === 'warmup' ? 'uppvärmning' : current.calibration ? 'test' : 'set'} ${curSet + 1} av ${curSets.length}` : 'inga set'}
+            target={!justWon ? { text: beatTargetText(target, curMeta?.perSide), won: target.state === 'beaten' }
+              : justWon.exIdx === curEx ? { text: winText(justWon.win), won: true }
+              : { text: `bäst ${justWon.win.ever ? 'någonsin' : 'på 12 veckor'}`, won: true, exercise: exercises[justWon.exIdx].exerciseName }}
+            announce={justWon ? `${exercises[justWon.exIdx].exerciseName}. ${winText(justWon.win)}` : ''}
             set={current}
             perSide={curMeta?.perSide}
             kgSteps={barWeightFor(curMeta?.equipment, curMeta?.barWeight) !== null ? [2.5, 10] : [1, 2.5]}
@@ -1432,9 +1473,9 @@ export function LogSession() {
                             <th class="col-kg">Kg</th>
                             <th class="col-reps">Reps{exerciseMeta?.perSide && <span class="col-per-side"> per sida</span>}</th>
                             {logSettings.rpe && <th class="col-rpe">RPE</th>}
-                            <th class="col-plate"></th>
+                            <th class="col-plate"><span class="visually-hidden">Plattor</span></th>
                             <th class="col-check">Klar</th>
-                            <th class="col-del"></th>
+                            <th class="col-del"><span class="visually-hidden">Ta bort</span></th>
                           </tr>
                         </thead>
                         <tbody>
@@ -1446,6 +1487,7 @@ export function LogSession() {
                             const pickerOpen = rpePicker?.exIdx === exIdx && rpePicker.setIdx === setIdx
                             const typePickerOpen = typePicker?.exIdx === exIdx && typePicker.setIdx === setIdx
                             const isRecord = isRecordSet(ex.exerciseId, set)
+                            const isBest = !isRecord && winAt(exercises, exIdx, setIdx) !== null
 
                             const badgeLabel = setType === 'normal' ? `${setIdx + 1}` : SET_TYPE_LABELS[setType][0]
                             const weightKey = `kg:${exIdx}:${setIdx}`
@@ -1555,10 +1597,11 @@ export function LogSession() {
                                     class={`btn-check-set ${isCompleted ? 'checked' : ''}`}
                                     onClick={() => toggleSetCompleted(exIdx, setIdx)}
                                     aria-label={isCompleted ? 'Markera som ej klar' : 'Markera som klar'}
-                                    title={isRecord ? 'Nytt rekord för övningen' : undefined}
+                                    title={isRecord ? 'Nytt rekord för övningen' : isBest ? 'Bäst på 12 veckor' : undefined}
                                   >
                                     {isCompleted ? '✓' : ''}
                                     {isRecord && <span class="pr-badge" aria-label="Nytt rekord">PR</span>}
+                                    {isBest && <span class="pr-badge best-badge" aria-hidden="true">Bäst</span>}
                                   </button>
                                 </td>
                                 <td class="col-del">

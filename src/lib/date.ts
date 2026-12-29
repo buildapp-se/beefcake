@@ -106,6 +106,13 @@ export function monthsBackISO(iso: string, months: number): string {
   return localDateISO(d)
 }
 
+/** Dagen `days` dagar före `iso`, som YYYY-MM-DD. */
+export function daysBackISO(iso: string, days: number): string {
+  const d = parseLocalDate(iso)
+  d.setDate(d.getDate() - days)
+  return localDateISO(d)
+}
+
 /** Måndagen `weeksAgo` veckor bakåt från `fromISO` (i dag som förval), som YYYY-MM-DD. Veckan börjar på måndag i hela appen. */
 export function mondayISO(weeksAgo = 0, fromISO = todayISO()): string {
   const now = parseLocalDate(fromISO)

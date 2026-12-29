@@ -57,9 +57,18 @@
 
 - [ ] `[P3]` `needs-triage` Kroppsfigur framifrån och bakifrån som färgas efter veckans set per muskelgrupp, på Hem och efter Slutför (jämförelsen 2026-12-29). Nyttig hela året, men kräver en egen ritad eller fritt licensierad figur, och samma tal står redan som chips
 - [ ] `[P3]` `needs-triage` Mål per övning, till exempel 80 kg i bänk, med hur långt det är kvar på Hem och övningssidan (jämförelsen 2026-12-29). Kräver ett nytt sparat fält och visar inget förrän ett mål är satt
-- [ ] `[P3]` `needs-triage` Tryck på övningens namn i loggvyn för en ruta med de fem senaste passen och rekorden, utan att lämna passet (jämförelsen 2026-12-29). Förra gången, Föregående-kolumnen och övningssidan täcker redan det mesta
+- [ ] `[P3]` `needs-triage` Tryck på övningens namn i loggvyn för en ruta med de fem senaste passen och rekorden, utan att lämna passet (två jämförelser 2026-12-29). Förra gången, Föregående-kolumnen och övningssidan täcker redan det mesta
+- [ ] `[P3]` `needs-triage` Tävla mot förra passet medan du tränar: efter varje bockat set, hur många kg före eller efter samma läge förra gången (jämförelsen 2026-12-29). Översikten jämför redan volymen efteråt, och måttet belönar extra set mer än styrka
+- [ ] `[P3]` `needs-triage` Ungefärlig sluttid under passet, ur kvarvarande set och vilotider (jämförelsen 2026-12-29). Trevligt, men säger inget om du blir starkare
+- [ ] `[P3]` `needs-triage` Skärmen tänd hela passet, inte bara under vilan (jämförelsen 2026-12-29). Få rader kod, men kostar batteri och märks knappt
 
 ## Byggt
+
+- Slå dig själv (2026-12-29, gren `forska4/2026-12-29`): panelen i loggvyn säger vad som krävs för att slå ditt bästa på 12 veckor, raden följer vikten direkt, tänds när du slår det, setet får "Bäst" och översikten en rad. Reglerna i CONTEXT, Flödet i loggvyn. 15 nya tester, 505 gröna, lint och `tsc -b`
+  - Headless Chromium med seeden, klockan på 2026-07-30: Snedbänk 60 kg gav målet 13 reps, 72,5 kg "tyngst på 12 veckor", 60 × 13 tände raden och märket, avbockat släckte båda. Ett lika bra set till fick inget märke. Skriven och suddad vikt, omladdning, flyttad och bytt övning, superset, två flikar, lättare pass, äldre datum, läsfel i historiken och återöppnat pass gick som de skulle. Ett nytt pass med tre set, alla gamla pass och historikrader lika före och efter
+  - Knapparna låg på exakt samma plats i alla lägen, också under vila: 320, 393, 768, 1 024 och 1 280 px, ljust och mörkt, även med långt övningsnamn. Ingen sidledsscroll, axe 0 fel. Gäst med tom databas i Chromium och WebKit
+  - Rättat på vägen: vid 200 % text låg vilan över panelens viktknappar, för höjden var ett fast tal. Nu mäts den. Två tomma kolumnrubriker i settabellen på dator har namn för skärmläsare
+  - **Inte sett:** telefon, riktigt konto mot D1
 
 - Prov av Ditt träningsår (2026-12-29, gren `forska2-prov/2026-12-29`), av en session som inte byggt det. Tre fel, sedda före och borta efter i Chromium och WebKit (låtsasinloggning, låtsas-API). **Inte sett:** telefon, riktigt konto mot D1
   - Vid 200 % text på 393 px var `/aret` 121 px bredare än skärmen (siffrorna, den stora vikten, lyften och jämförelsetabellen). Nu 0

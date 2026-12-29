@@ -16,11 +16,11 @@ import {
 } from '../services/dataService'
 import { icon } from '../icons'
 import { formatDateCompact, formatDateShort } from '../lib/date'
-import { formatSets, formatWeight, parseDecimal, restoreIfEmpty } from '../lib/format'
+import { formatSet, formatSets, formatWeight, parseDecimal, restoreIfEmpty } from '../lib/format'
 import { setsVolume, exercisesVolume, perSideIds } from '../lib/volume'
 import { programSet } from '../lib/dayPlan'
 import { cardioSummary } from '../lib/cardio'
-import { formatDuration, previousSameProgram, sessionRecords, volumeChange, type SessionRecord } from '../lib/sessionSummary'
+import { formatDuration, previousSameProgram, sessionRecords, volumeChange, windowRecords, type SessionRecord } from '../lib/sessionSummary'
 import { beefcakeStatusText, streakFromSessions } from '../lib/streak'
 import { isISODate, todayISO } from '../lib/date'
 import { Card } from '../components/Card'
@@ -94,7 +94,7 @@ export function SessionDetail() {
   const [notFound, setNotFound] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // Översikten direkt efter Slutför (?klart=1): förra gången med samma program, nya rekord och kedjan
-  const [summary, setSummary] = useState<{ previous: Session | null; records: SessionRecord[]; chain: string } | null>(null)
+  const [summary, setSummary] = useState<{ previous: Session | null; records: SessionRecord[]; windowBest: SessionRecord[]; chain: string } | null>(null)
   const [reopenable, setReopenable] = useState(false)
   const [editing, setEditing] = useState(false)
   const [allExercises, setAllExercises] = useState<Exercise[]>([])
@@ -157,10 +157,13 @@ export function SessionDetail() {
               getAllSessions(),
               Promise.all(sess.exercises.map(e => getExerciseHistory(e.exerciseId)))
             ])
+            const earlier = histories.flat().filter(h => h.sessionId !== sess.id)
+            const records = sessionRecords(sess, earlier)
             const streak = streakFromSessions(sessions, todayISO())
             setSummary({
               previous: previousSameProgram(sess, sessions),
-              records: sessionRecords(sess, histories.flat().filter(h => h.sessionId !== sess.id)),
+              records,
+              windowBest: windowRecords(sess, earlier, records, id => es.find(e => e.id === id)?.kind),
               // Kedjans rader utan nivånamnet; en bruten kedja (pass loggat långt bak) säger inget här
               chain: streak.level > 1 ? beefcakeStatusText(streak, todayISO()).split('\n').slice(1).join('\n') : ''
             })
@@ -567,6 +570,16 @@ export function SessionDetail() {
                   <ul class="session-summary-records m-0">
                     {summary.records.map(r => (
                       <li key={r.exerciseId}><Link href={`/exercises/${r.exerciseId}`} class="exercise-link">{r.exerciseName}</Link>: <strong class="tabular-nums">{formatWeight(r.weight)} kg × {r.reps}</strong></li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {summary.windowBest.length > 0 && (
+                <>
+                  <h3 class="mt mb-1">Bäst på 12 veckor</h3>
+                  <ul class="session-summary-records m-0">
+                    {summary.windowBest.map(r => (
+                      <li key={r.exerciseId}><Link href={`/exercises/${r.exerciseId}`} class="exercise-link">{r.exerciseName}</Link>: <strong class="tabular-nums">{formatSet(r)}</strong></li>
                     ))}
                   </ul>
                 </>

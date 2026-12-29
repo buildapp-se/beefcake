@@ -8,6 +8,8 @@ blockers:
 reviewedAt: 2026-12-29
 ---
 
+**2026-12-29, Slå dig själv (gren `forska4/2026-12-29`, worktree `C:\dev\_wt\beefcake-1229g`, klar).** Rad i loggvyns panel om vad som slår ditt bästa på 12 veckor, märket "Bäst" och en rad i översikten. Reglerna i CONTEXT, verifieringen i BACKLOG under Byggt. Bara klienten, Workern orörd. **Smakfrågor till Patrik:** är 12 veckor rätt period, och ska texten vara neutral eller låta mer som knuffen "Jo, kom igen!"? **Inte prövat:** telefon, riktigt konto mot D1.
+
 **2026-12-29, prov av Ditt träningsår (gren `forska2-prov/2026-12-29`, worktree `C:\dev\_wt\beefcake-1229er`, klar).** Tre fel i visningen rättade, detaljer i BACKLOG under Byggt. Bara klienten, Workern orörd. **Fråga till Patrik:** öppnas genomgången i december försvinner raden på Hem också för januari, när året är färdigt. Ska den komma tillbaka då?
 
 **2026-12-29, Ditt träningsår (gren `forska2/2026-12-29`, worktree `C:\dev\_wt\beefcake-1229e`, klar).** Ny sida `/aret`, rad på Hem till 31 januari och länk i Statistik. Beteendet i CONTEXT, verifieringen i BACKLOG under Byggt. Bara klienten, Workern orörd. **Smakfrågor till Patrik:** elefanter eller något närmare Cartman, och om raden ska ligga kvar på Hem även efter att den öppnats. **Inte prövat:** telefon, riktigt konto mot D1.

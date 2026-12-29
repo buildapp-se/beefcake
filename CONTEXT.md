@@ -64,6 +64,7 @@ BodyWeight       { date (YYYY-MM-DD, nyckel), kg }
 - **Uppvärmning** sparas med `warmup: true` (`savedSet` i `dayPlan.ts`, sedan 2026-12-23). `expandedWorkSets` tar bort den, så nästa pass, Förra-kolumnen och programmets förval börjar på arbetsseten. Volym och hårda set räknar den fortfarande. Äldre pass saknar märket.
 - **Byta program i listan** med ett pågående pass (samma regel som utkastet: en orörd förifylld lista räknas inte) frågar först.
 - **PR-märket** visas inte första gången en övning körs (`getExerciseRecords` ger null utan historik), samma regel som passöversikten.
+- **Slå dig själv** (sedan 2026-12-29, `src/lib/beatTarget.ts`): panelens rad under setets nummer säger vad som krävs, till exempel "11 reps slår ditt bästa på 12 veckor". Bästa är flest reps på vikten eller tyngre under 84 dagar före passets datum (eget val), och att slå är alltid fler reps, aldrig lika många. Målet visas från tre reps bort, en vikt som är tyngst i fönstret får egen text, och slaget i dag står kvar utan att målet höjs. Setet får märket "Bäst" (PR går före), raden tänds i åtta sekunder och översikten har raden "Bäst på 12 veckor". Tyst för uppvärmning, testset, tid, distans, 0 kg på en viktövning, inget pass i fönstret och ett lättare pass. Kroppsviktsövningar säger aldrig "någonsin" (Excel har kroppsvikten som vikt). Bara läsning: inget sparas, inte ens i utkastet. Raden har fast höjd också när den är tom. Panelens höjd mäts i `SetDock` till `--dock-h`, som vilan och skrollmarginalen räknar från.
 - **Övningar** läggs till och byts i `ExercisePicker`: mest tränade senaste kvartalet först, sök, eller skapa ny.
 
 Loggvyn öppnas tom när användaren går direkt till `/log`. Ett program laddas bara genom ett uttryckligt `?template=`, ett tidigare pass genom `?from=`, eller ett faktiskt utkast med minst ett set. Hem-kortet "Nästa pass" använder `src/lib/nextPrograms.ts`: de tre senast körda programmen visas med det som väntat längst först, men förvalet förs aldrig över till loggvyn utan ett klick.
@@ -175,7 +176,8 @@ src/lib/plates.ts         skivor per sida och stångvikt per utrustning
 src/lib/exerciseMetrics.ts Epley-1RM, grafens mått per genomförande, rekord per repsantal
 src/lib/warmup.ts         uppvärmningsset ur första arbetssetet
 src/lib/progression.ts    höjningsförslaget: platå, steg per utrustning, nästa vikt ur ett AMRAP-set
-src/lib/sessionSummary.ts passöversikten efter Slutför: förra gången, nya rekord, passets längd
+src/lib/sessionSummary.ts passöversikten efter Slutför: förra gången, nya rekord, bäst på 12 veckor, passets längd
+src/lib/beatTarget.ts     raden om vad som slår ditt bästa på 12 veckor, och märket Bäst
 src/lib/yearRecap.ts      Ditt träningsår: årets summor, kedja, ökningar och raden på Hem
 src/lib/exerciseDb.ts     övningsdatabasen: laddning, svenska etiketter, sökning, namnkarta egna övningar → databas-id
 src/components/WorkoutBar.tsx  raden för pågående pass på andra sidor än Hem och loggvyn

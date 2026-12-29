@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { durationMinutes, formatDuration, previousSameProgram, sessionRecords, volumeChange } from './sessionSummary'
+import { durationMinutes, formatDuration, previousSameProgram, sessionRecords, volumeChange, windowRecords } from './sessionSummary'
 
 function session(id: string, date: string, templateName: string, sets: [number, number][], extra: Record<string, unknown> = {}) {
   return {
@@ -46,6 +46,24 @@ describe('sessionRecords', () => {
   it('samma som förut, kroppsvikt (0 kg) och en övning utan historik är inga rekord', () => {
     expect(sessionRecords(session('c', '2026-12-02', 'Ben', [[100, 5], [0, 20]]), earlier)).toEqual([])
     expect(sessionRecords(session('c', '2026-12-02', 'Ben', [[200, 5]]), [])).toEqual([])
+  })
+})
+
+describe('windowRecords', () => {
+  const none = () => undefined
+  const earlier = [
+    { exerciseId: 'squat', date: '2026-11-20', setEntries: [{ weight: 100, reps: 10 }] },
+    { exerciseId: 'squat', date: '2025-01-01', setEntries: [{ weight: 110, reps: 12 }] }
+  ]
+  it('bästa på tolv veckor, med det tyngsta setet som vann', () => {
+    expect(windowRecords(session('c', '2026-12-02', 'Ben', [[100, 11], [102.5, 6], [90, 10]]), earlier, [], none))
+      .toEqual([{ exerciseId: 'squat', exerciseName: 'Benböj', weight: 102.5, reps: 6 }])
+  })
+  it('lika bra, redan rekord och ett lättare pass ger ingen rad', () => {
+    expect(windowRecords(session('c', '2026-12-02', 'Ben', [[100, 10]]), earlier, [], none)).toEqual([])
+    const won = session('c', '2026-12-02', 'Ben', [[100, 11]])
+    expect(windowRecords(won, earlier, [{ exerciseId: 'squat', exerciseName: 'Benböj', weight: 100, reps: 11 }], none)).toEqual([])
+    expect(windowRecords({ ...won, level: 0.8 }, earlier, [], none)).toEqual([])
   })
 })
 
