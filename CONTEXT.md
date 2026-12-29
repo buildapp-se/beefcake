@@ -154,6 +154,15 @@ En fast regel mot att stå still på samma vikt (sedan 2026-10-06), inte en prog
 
 `MUSCLE_GROUP_MAP` och `EQUIPMENT_MAP` i `dataService.ts` mappar övningsnamn till muskelgrupp respektive stång (`skivstång` 20 kg, `ez-stång` 10 kg, stångvikterna i `src/lib/plates.ts`). `backfillExerciseMeta()` körs i `syncSeed` och fyller på det som saknas, aldrig över ett satt värde. Övningar utan mappning visas som "Övrigt" i statistiken och får ingen plattrad i loggvyn. Både grupp och utrustning härleds ur namnet, de väljs aldrig av användaren vid loggning. Ett nytt namn som saknas i kartorna men är exakt en databasposts svenska eller engelska namn (en övning tillagd från `/ovningar`) får sedan 2026-12-02 grupp, stång och typ ur posten när övningen skapas (`metaFromDbExercise` i `src/lib/exerciseDb.ts`: primär muskel till appens grupper, skivstång och ez-stång, styrka med bara kroppen blir `bodyweight`, stretch får inget). Databasen laddas då i `getOrCreateExercise`; går den inte att ladda skapas övningen utan grupp som förut. Övningar som redan finns fylls inte på i efterhand.
 
+## Kroppsfiguren på Hem
+
+Kortet "Musklerna, senaste 7 dagarna" (sedan 2026-12-29) färgar en kropp framifrån och bakifrån efter set per muskelgrupp. Reglerna och kartan från grupp till muskel bor i `src/lib/muscleMap.ts`, kortet i `src/components/MuscleMap.tsx`. Bara läsning.
+
+- **Fönstret** är i dag och sex dagar bakåt, inte från måndag som "Denna vecka": det nollas aldrig av kalendern. Set räknas exakt som i Statistik (test), alltså även uppvärmning. Färgerna är Statistikens band (`classifyWeeklySets`). Ingen återhämtning i procent: kortet säger bara set och dagar.
+- **Listan** har alla grupper som tränats någon gång och är vägen för tangentbord och skärmläsare, figuren är `aria-hidden`. Kondition och Övrigt finns inte på figuren och visas bara med set i fönstret. "Längst sedan" gäller grupper som väntat 7 till 56 dagar (eget val).
+- **Gräns:** en övning har en enda grupp, så Leg curl ("Ben") färgar framsidan av låret och inte baksidan. Att flytta den i `MUSCLE_GROUP_MAP` ändrar också Statistik.
+- **Figuren** (`src/data/bodyFigure.ts`, egen chunk, 19 kB gzip) kommer ur react-native-body-highlighter, MIT, låst commit i filhuvudet. Licenstexten i `public/licenses/body-figure.txt` måste följa med så länge figuren används. Går chunken inte att ladda visas listan ensam.
+
 ## Övningsdatabasen
 
 873 övningar ur free-exercise-db (public domain, Unlicense), låsta till en commit i både `scripts/generate-exercise-db.py` och `EXERCISE_DB_COMMIT` i `src/lib/exerciseDb.ts` så text och bild aldrig glider isär. `src/data/exerciseDb.json` är **genererad**, aldrig handredigerad (202 kB, egen chunk som bara laddas på `/ovningar` och via `loadExerciseDb()`; stegen ligger i `exerciseDbSteps.json` och laddas på övningens sida). Bilderna (två rutor per övning, 850 × 567) hämtas i körtid från jsDelivr och cachas av service workern (`exercise-images`, 400 senaste, 180 dagar), så sedda övningar finns offline. Animationen är ren CSS: slutrutan ligger över startrutan och växlar opacitet var 0,8 sekund, stilla under `prefers-reduced-motion`. Animationen visas bara där en övning är vald (databasens detaljsida, Teknik-kortet); översiktens kort och programredigerarens miniatyrer har `still` och laddar bara startrutan, sedan 2026-12-28 som egen webp i 320 px ur `public/exdb` (`scripts/generate-exercise-thumbs.py`, körs om när commit byts, inte i precachen) (Patrik 2026-09-15: 24 blinkande kort stör sökningen och laddar dubbelt).
@@ -170,7 +179,7 @@ Vite 8 · Preact 10 · TypeScript strict · wouter · `idb` · Chart.js (lazy) �
 src/main.tsx              entry, registerSW (prompt), syncSeed sedan render
 src/app.tsx               Router, navigering, rutter
 src/app.css               all styling, tokens överst
-src/components/           Button, Card, Stat, EmptyState, Field, LoginGate (inloggning, useAuthUser), RestTimer, PlateCalculator, CloudSyncStatus, UpdateBanner (ny version väntar), BeefcakeBadge (märke, avatar, useBeefcakeStreak), PlateauDialog ("Vill du höja?"), FaceDialog (eget ansikte), ExerciseAnimation (två bildrutor som växlar)
+src/components/           Button, Card, Stat, EmptyState, Field, LoginGate (inloggning, useAuthUser), RestTimer, PlateCalculator, CloudSyncStatus, UpdateBanner (ny version väntar), BeefcakeBadge (märke, avatar, useBeefcakeStreak), PlateauDialog ("Vill du höja?"), FaceDialog (eget ansikte), MuscleMap (kroppsfiguren på Hem), ExerciseAnimation (två bildrutor som växlar)
 src/db/schema.ts          IndexedDB-schema och typer
 src/db/seedData.ts        GENERERAD, all träningshistorik
 src/lib/date.ts           all datumhantering, tidszonssäker (även mondayISO, isoWeek). Använd den, aldrig new Date() rakt av
@@ -190,11 +199,13 @@ src/lib/sessionSummary.ts passöversikten efter Slutför: förra gången, nya re
 src/lib/restView.ts       den stora vilan: setet du nyss gjorde, vad som kommer härnäst
 src/lib/beatTarget.ts     raden om vad som slår ditt bästa på 12 veckor, och märket Bäst
 src/lib/yearRecap.ts      Ditt träningsår: årets summor, kedja, ökningar och raden på Hem
+src/lib/muscleMap.ts      kroppsfiguren på Hem: set per muskelgrupp på sju dagar, dagar sedan, grupp till muskel
 src/lib/faceGeometry.ts   var huvudet sitter på varje Cartman-bild, och fotots läge under mössan
 src/lib/faceImage.ts      ritar ihop foto och figur på canvas
 src/services/faceService.ts eget ansikte: läs, spara, ta bort, per enhet och konto
 src/lib/exerciseDb.ts     övningsdatabasen: laddning, svenska etiketter, sökning, namnkarta egna övningar → databas-id
 src/components/WorkoutBar.tsx  raden för pågående pass på andra sidor än Hem och loggvyn
+src/data/bodyFigure.ts    kroppsfigurens SVG-banor (MIT), redigeras inte för hand
 src/data/exerciseDb.json  GENERERAD ur free-exercise-db, se scripts/generate-exercise-db.py
 src/assets/beefcake/      GENERERADE avatarer, se assets-source/ och scripts/
 src/services/authService.ts   Firebase Auth från gstatic-CDN, ingen npm-beroende, svenska felmeddelanden
@@ -270,7 +281,7 @@ graph LR
 - Loggvyn på telefon: inga stegknappar, inget tangentbordsbyte (`inputMode` decimal på kg, numeric på reps), RPE som bricka, plattor som text under tabellen. Tablet (768 till 1199 px) är finger, inte mus, och får samma kompakta Föregående och samma frånvaro av stegknappar; settabellen måste rymmas i kortet utan inre sidled-scroll på 768 px (574 px). Vilotimern är det enda som får `--font-mono`.
 - Alla vyer byggs med komponenterna i `src/components/`, aldrig ad-hoc `class="card"`. Dialogrutor byggs med `Dialog` (roll, namn, fokus, Tab, Escape), öppna menyer stängs med `useDismiss`.
 - Fokus får inte hamna under det som ligger fast på skärmen (WCAG 2.4.11): `scroll-padding` på `html`, sist i `app.css`, följer headern, bottenmenyn och loggvyns panel. Ändras deras höjd ska den följa med. Röd text på `--surface-hover` är `--danger-on-tint`.
-- Listor som inte är `<ul>` (stapellistan, muskelgruppschipsen) får `role="list"` med aria-label och `role="listitem"` per rad, så skärmläsare läser antalet. Kompakt text som "27,5×10" får aria-label med den fulla texten på cellen.
+- Listor som inte är `<ul>` (stapellistan, Statistikens muskelgruppschips) får `role="list"` med aria-label och `role="listitem"` per rad, så skärmläsare läser antalet. Kompakt text som "27,5×10" får aria-label med den fulla texten på cellen.
 - Färger kommer alltid från tokens i `app.css`, också utanför `:root`: settypsbrickor, timern och plattkalkylatorn har egna tokens med mörk variant, `--on-accent` för text på fyllda ytor. Hårdkodad hex i `.tsx` är förbjudet (undantag: skivornas IPF-färger i PlateCalculator, en fysisk egenskap), Chart.js läser via `getCSSVar()`. Ljust läge är AA-räknat 2026-09-01: text, muted, accent, success, warning och danger håller minst 4,5:1 mot surface och surface-raised. Nya tokens dokumenteras med kommentar i `app.css`.
 - Typografi: Geist, self-hostad. Rubriker 800 med `-0.02em`, brödtext `line-height: 1.7`, `tabular-nums` på allt numeriskt. Geist Mono bara i vilotimerns siffror.
 - `.card` är stilla; lyft vid hover hör bara till klickbara kort (`.history-card`).

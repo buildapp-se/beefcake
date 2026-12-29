@@ -72,6 +72,9 @@
   --drop-bg: #ede9fe;    --drop-text: #5b21b6;    --drop-border: #ddd6fe;
   --failure-bg: #fee2e2; --failure-text: #991b1b; --failure-border: #fecaca;
 
+  /* Kroppsfiguren: muskler utan set och kroppsdelar som inte är någon muskelgrupp */
+  --body-rest: #c9cfda;
+
   /* Vilotimern: mörk panel i båda lägena, texterna är ljusa på den */
   --timer-gradient-end: #26384b;
   --timer-text: #ffffff;
@@ -178,6 +181,7 @@
     --warmup-bg: #3b2a08;  --warmup-text: #fcd34d;  --warmup-border: #78500f;
     --drop-bg: #2a1f4d;    --drop-text: #c4b5fd;    --drop-border: #4c3a8a;
     --failure-bg: #3f1414; --failure-text: #fca5a5; --failure-border: #7f1d1d;
+    --body-rest: #3d4a5c;
     --timer-gradient-end: #1a2532;
     --plate-visual-bg: #0b1017;
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
@@ -1276,7 +1280,7 @@ body:has(.exercise-row-dragging) { -webkit-user-select: none; user-select: none;
 .home-week-summary { max-width: 960px; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); margin: var(--space-4) 0; color: var(--text-muted); font-size: var(--text-sm); }
 .home-week-summary > span { text-transform: uppercase; letter-spacing: .05em; font-weight: 700; }
 .home-week-summary > strong { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
-.home-week-summary > p, .home-week-summary > .week-sets-chips { flex-basis: 100%; margin: 0; }
+.home-week-summary > p { flex-basis: 100%; margin: 0; }
 .pr-list-toolbar { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-bottom: var(--space-3); }
 .pr-list-toolbar input { min-height: 44px; min-width: 180px; flex: 1; padding: 0 var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--text); font: inherit; }
 .visually-hidden { position: fixed; top: 0; left: 0; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
@@ -2165,4 +2169,44 @@ a.recap-exercise:hover { color: var(--accent); }
 @media (forced-colors: active) {
   .recap-years button[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
   .recap-month-bar { background: CanvasText; }
+}
+
+/* ===================================================================
+   HEM: kroppen färgad efter set per muskelgrupp de senaste sju dagarna
+   =================================================================== */
+.muscle-map { max-width: 960px; margin-bottom: var(--space-4); }
+.muscle-map :is(.load-none, .muscle-rest) { --load: var(--body-rest); }
+.muscle-map .load-low { --load: var(--warning); }
+.muscle-map .load-optimal { --load: var(--success); }
+.muscle-map .load-high { --load: var(--accent); }
+/* Fast höjd: figuren laddas efter kortet och får inte flytta listan */
+.muscle-figure { display: flex; justify-content: center; gap: var(--space-4); height: 300px; }
+.muscle-figure svg { height: 100%; min-width: 0; }
+.muscle, .muscle-rest { fill: var(--load); }
+.muscle-rest { pointer-events: none; }
+.muscle, .muscle-hit { cursor: pointer; }
+.muscle-hit { fill: transparent; stroke: transparent; stroke-width: 44; }
+.muscle-selected { fill: none; stroke: var(--text); stroke-width: 9; stroke-linejoin: round; pointer-events: none; }
+.muscle-legend { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); margin: var(--space-3) 0 var(--space-2); color: var(--text-muted); font-size: var(--text-xs); }
+.muscle-legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.muscle-legend i { width: 10px; height: 10px; border-radius: 3px; background: var(--load); forced-color-adjust: none; }
+.muscle-list { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.muscle-list button { min-height: var(--touch-target); padding: 0 var(--space-3); border-radius: var(--radius-sm); font: inherit; font-size: var(--text-sm); cursor: pointer; }
+.muscle-list button[aria-pressed="true"] { outline: 2px solid var(--text); outline-offset: 1px; }
+.muscle-list button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.muscle-detail { min-height: 5.5rem; margin-top: var(--space-3); font-size: var(--text-sm); }
+.muscle-detail p { margin: 0; }
+.muscle-detail ul { margin: var(--space-1) 0 0; padding: 0; list-style: none; }
+.muscle-detail li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); border-top: 1px solid var(--border); }
+.muscle-exercise { display: inline-flex; align-items: center; min-width: 0; min-height: var(--touch-target); color: var(--text); font-weight: 600; overflow-wrap: anywhere; }
+a.muscle-exercise { flex: 1; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 4px; }
+@media (min-width: 768px) {
+  .muscle-map { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-6); }
+  .muscle-map .card-title { grid-column: 1 / -1; }
+  .muscle-figure { height: 340px; }
+  .muscle-info { grid-column: -2; }
+  .muscle-legend { margin-top: 0; }
+}
+@media (forced-colors: active) {
+  .muscle-list button[aria-pressed="true"] { outline-color: Highlight; }
 }

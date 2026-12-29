@@ -56,9 +56,10 @@
 - [ ] `[P3]` Övningssidan (`/exercises/:id`) är 5 px bredare än skärmen på 320 px, mätt i Chromium 2026-12-29. 393 px och uppåt i ordning
 - [ ] `[P3]` Loggvyn på liggande telefon (852 × 393 px): panelen är 240 px hög och täcker nästan alla set. 26 px av dem kom med raden Slå dig själv, resten fanns förut. Sett i Chromium 2026-12-29
 
-- [ ] `[P3]` `needs-triage` Kroppsfigur framifrån och bakifrån som färgas efter veckans set per muskelgrupp, på Hem och efter Slutför (två jämförelser 2026-12-29). Nyttig hela året, men kräver en egen ritad eller fritt licensierad figur, och samma tal står redan som chips
-- [ ] `[P3]` `needs-triage` Mål per övning, till exempel 80 kg i bänk, med hur långt det är kvar på Hem och övningssidan (två jämförelser 2026-12-29). Kräver ett nytt sparat fält och visar inget förrän ett mål är satt
-- [ ] `[P3]` `needs-triage` Tryck på övningens namn i loggvyn för en ruta med de fem senaste passen och rekorden, utan att lämna passet (tre jämförelser 2026-12-29). Förra gången, Föregående-kolumnen och övningssidan täcker redan det mesta
+- [ ] `[P3]` `needs-triage` Kroppsfiguren också på kortet "Passet är sparat", med bara dagens muskler (jämförelsen 2026-12-29). Figuren finns nu på Hem, så det är mest en fråga om plats på kortet
+- [ ] `[P3]` `needs-triage` Kroppsfiguren i programredigeraren: vilka muskler tränar programmet, och vilka saknas (jämförelsen 2026-12-29). Till nytta när man bygger ett eget program, vilket sker sällan
+- [ ] `[P3]` `needs-triage` Mål per övning, till exempel 80 kg i bänk, med hur långt det är kvar på Hem och övningssidan (tre jämförelser 2026-12-29). Kräver ett nytt sparat fält och visar inget förrän ett mål är satt
+- [ ] `[P3]` `needs-triage` Tryck på övningens namn i loggvyn för en ruta med de fem senaste passen och rekorden, utan att lämna passet (fyra jämförelser 2026-12-29). Förra gången, Föregående-kolumnen och övningssidan täcker redan det mesta
 - [ ] `[P3]` `needs-triage` Tävla mot förra passet medan du tränar: efter varje bockat set, hur många kg före eller efter samma läge förra gången (jämförelsen 2026-12-29). Översikten jämför redan volymen efteråt, och måttet belönar extra set mer än styrka
 - [ ] `[P3]` `needs-triage` Ungefärlig sluttid under passet, ur kvarvarande set och vilotider (jämförelsen 2026-12-29). Trevligt, men säger inget om du blir starkare
 - [ ] `[P3]` `needs-triage` Skärmen tänd hela passet, inte bara under vilan (jämförelsen 2026-12-29). Få rader kod, men kostar batteri och märks knappt
@@ -70,6 +71,12 @@
 - [ ] `[P3]` Hem på dator (1 280 px, mörkt): axe ger kontrast på programbrickan i Senaste pass (`.badge-primary` på en rad under musen) och att sidan saknar h1. Sett 2026-12-29 vid bygget av eget ansikte, som inte rör dem
 
 ## Byggt
+
+- Kroppsfigur på Hem (2026-12-29, gren `forska9/2026-12-29`, ersätter muskelchipsen under "Denna vecka"): framifrån och bakifrån, färgad efter set per muskelgrupp de senaste sju dagarna. Tryck på en muskel visar antal set, när den tränades senast och övningarna som länkar. Reglerna i CONTEXT §Kroppsfiguren på Hem. 10 nya tester, 590 gröna, lint och build
+  - Headless Chromium och WebKit med seeden, klockan på 2026-07-30: Bröst 4 blev 11 och grönt efter ett snabbloggat pass med 7 set Snedbänk, "Senast i dag", länken öppnade övningen. Aldrig tränad grupp, 0 set, inget på sju dagar, bara cardio (inget kort) och figuren blockerad (listan fungerar) gick som de skulle. Kortet skrev inget till IndexedDB eller localStorage
+  - 320, 393, 768, 1 200, 1 280 och 1 600 px, ljust och mörkt: ingen sidledsscroll, ren konsol. 200 % text ryms på 320, 393 och 1 280 px. axe 0 fel på hela Hem, CLS under 0,001 (Chromium), Tab, Enter och Mellanslag fungerar med synlig fokus, forced colors granskat på bild
+  - Musklerna är smala på telefon (överarmen några få pixlar bred): ett tryck strax bredvid räknas, och figuren är 300 px hög i stället för förslagets 220
+  - **Inte sett:** riktig telefon, inloggat konto mot D1
 
 - Stegen ±5 och ±10 % också i övningskorten (2026-12-29, Patrik: tryckte −30 och sedan −20 och trodde att det lades ihop). Ersätter −30, −20, −10, Vanligt och + Lite. Körd i Chromium på 393 och 1 280 px
 

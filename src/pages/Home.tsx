@@ -1,9 +1,9 @@
 import { Fragment } from 'preact'
 import { useState, useEffect } from 'preact/hooks'
 import { Link, useLocation } from 'wouter'
-import { getAllSessions, getAllTemplates, getActiveWorkout, clearActiveWorkout, getPRs, getPerSideIds, getWeeklyHardSetsPerMuscleGroup } from '../services/dataService'
+import { getAllExercises, getAllSessions, getAllTemplates, getActiveWorkout, clearActiveWorkout, getPRs, getPerSideIds } from '../services/dataService'
 import { formatDateWithWeekday, formatDateCompact, daysBetween, daysAgoText, todayISO, mondayISO } from '../lib/date'
-import { classifyWeeklySets, SET_LOAD_LABELS } from '../lib/hypertrophy'
+import { muscleMap, type MuscleStatus } from '../lib/muscleMap'
 import { exercisesVolume, type PerSideIds } from '../lib/volume'
 import { inCurrentPrograms, nextPrograms, type NextProgram } from '../lib/nextPrograms'
 import { comebackLoad, loadPercent } from '../lib/dayPlan'
@@ -13,6 +13,7 @@ import { Card } from '../components/Card'
 import { Button } from '../components/Button'
 import { Dialog } from '../components/Dialog'
 import { EmptyState } from '../components/EmptyState'
+import { MuscleMap } from '../components/MuscleMap'
 import { useIsGuest } from '../components/LoginGate'
 import { isCloudSyncConfigured } from '../services/cloudSyncService'
 import { beefcakeStatusText, streakFromSessions } from '../lib/streak'
@@ -30,8 +31,9 @@ export function Home() {
   const [totalSessions, setTotalSessions] = useState(0)
   const [activeWorkout, setActiveWorkout] = useState<ActiveWorkout | null>(null)
   const [cancelOpen, setCancelOpen] = useState(false)
-  // Veckan från måndag: pass, volym, nya PR (maxvikt eller maxvolym daterade i veckan) och set per muskelgrupp
-  const [week, setWeek] = useState<{ sessions: number; volume: number; newPRs: number; groups: { muscleGroup: string; sets: number }[] }>({ sessions: 0, volume: 0, newPRs: 0, groups: [] })
+  // Veckan från måndag: pass, volym och nya PR (maxvikt eller maxvolym daterade i veckan)
+  const [week, setWeek] = useState<{ sessions: number; volume: number; newPRs: number }>({ sessions: 0, volume: 0, newPRs: 0 })
+  const [muscles, setMuscles] = useState<MuscleStatus[]>([])
   // Raden till Ditt träningsår kring nyår, tills genomgången öppnats på enheten
   const [recap, setRecap] = useState<(Totals & { year: number }) | null>(null)
   const [loading, setLoading] = useState(true)
@@ -46,11 +48,11 @@ export function Home() {
       setLoading(true)
       setError(null)
       const monday = mondayISO()
-      const [sessions, active, prs, groups, perSideNow, programs] = await Promise.all([
+      const [sessions, active, prs, exercises, perSideNow, programs] = await Promise.all([
         getAllSessions(),
         getActiveWorkout(),
         getPRs(),
-        getWeeklyHardSetsPerMuscleGroup(monday),
+        getAllExercises(),
         getPerSideIds(),
         getAllTemplates()
       ])
@@ -58,9 +60,9 @@ export function Home() {
       setWeek({
         sessions: weekSessions.length,
         volume: weekSessions.reduce((sum, s) => sum + exercisesVolume(s.exercises, perSideNow), 0),
-        newPRs: prs.reduce((n, pr) => n + (pr.maxWeightDate >= monday ? 1 : 0) + (pr.maxVolumeDate >= monday ? 1 : 0), 0),
-        groups
+        newPRs: prs.reduce((n, pr) => n + (pr.maxWeightDate >= monday ? 1 : 0) + (pr.maxVolumeDate >= monday ? 1 : 0), 0)
       })
+      setMuscles(muscleMap(sessions, exercises, todayISO()))
       setPerSide(perSideNow)
       setRecentSessions(sessions.slice(0, 5))
       setGreeting(sessions.length === 0
@@ -195,15 +197,9 @@ export function Home() {
         <span>Denna vecka</span>
         <strong>{week.sessions} pass · {totalSessions} totalt</strong>
         {week.sessions > 0 && <p>{week.volume.toLocaleString('sv-SE')} kg · {week.newPRs === 1 ? '1 nytt PR' : `${week.newPRs} nya PR`}</p>}
-        {week.groups.length > 0 && <div class="week-sets-chips" role="list" aria-label="Set per muskelgrupp denna vecka">
-          {week.groups.map(mg => {
-            const load = classifyWeeklySets(mg.sets)
-            return <span class={`week-sets-chip load-${load}`} role="listitem" key={mg.muscleGroup} title={`${mg.muscleGroup}: ${mg.sets} set, ${SET_LOAD_LABELS[load]}`}>
-              {mg.muscleGroup} <strong class="tabular-nums">{mg.sets}</strong>
-            </span>
-          })}
-        </div>}
       </section>
+
+      {muscles.length > 0 && <MuscleMap groups={muscles} />}
 
       <Card padding="none">
         <div class="flex flex-wrap justify-between items-center gap-sm mb-sm home-recent-header">
