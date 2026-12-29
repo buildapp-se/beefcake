@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact'
-import { useLayoutEffect, useRef } from 'preact/hooks'
+import { useEffect, useLayoutEffect, useRef } from 'preact/hooks'
 
 /**
  * Appens enda dialogruta: roll och namn för skärmläsare, fokus in vid öppning och tillbaka vid
@@ -25,6 +25,11 @@ export function Dialog({ labelledBy, onClose, class: className = '', initialFocu
     ;(target ?? dialogRef.current)?.focus()
     return () => opener?.focus()
   }, [])
+
+  // En knapp som stängs av eller försvinner släpper fokus till sidan bakom, och då når varken Tab eller Escape rutan
+  useEffect(() => {
+    if (document.activeElement === document.body) dialogRef.current?.focus()
+  })
 
   function onKeyDown(event: KeyboardEvent) {
     if (event.key === 'Escape') {
