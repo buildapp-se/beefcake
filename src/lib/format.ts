@@ -48,6 +48,11 @@ export function formatSets(sets: { weight: number; reps: number; rpe?: number; s
   return joinSetTexts(bySets(sets).map(formatSet))
 }
 
+/** "mars", "mars och maj", "januari, mars och maj". */
+export function joinAnd(items: string[]): string {
+  return new Intl.ListFormat('sv').format(items)
+}
+
 /** Lika texter i följd slås ihop till "x (N set)". */
 export function joinSetTexts(texts: string[]): string {
   const runs: { text: string; n: number }[] = []

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { formatWeight, parseDecimal, restoreIfEmpty, formatSet, formatSets, formatSetCompact } from './format'
+import { formatWeight, parseDecimal, restoreIfEmpty, formatSet, formatSets, formatSetCompact, joinAnd } from './format'
 
 // Non-breaking space: svensk tusentalsavgränsare i Intl är U+00A0, inte mellanslag.
 const NBSP = ' '
@@ -110,4 +110,8 @@ describe('formatSetCompact', () => {
   it('skriver kroppsvikt som reps', () => {
     expect(formatSetCompact({ weight: 0, reps: 12 })).toBe('12 reps')
   })
+})
+
+it('räknar upp med komma och ett enda "och"', () => {
+  expect(['mars', 'mars maj', 'januari mars maj'].map(s => joinAnd(s.split(' ')))).toEqual(['mars', 'mars och maj', 'januari, mars och maj'])
 })

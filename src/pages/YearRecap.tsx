@@ -4,7 +4,7 @@ import { getAllExercises, getAllSessions } from '../services/dataService'
 import { isCloudSyncConfigured } from '../services/cloudSyncService'
 import { chooseRecapYear, elephants, markRecapSeen, recapYearForHome, recapYears, seenRecapYear, yearRecap, type Growth, type LiftSet } from '../lib/yearRecap'
 import { monthNames, parseLocalDate, todayISO } from '../lib/date'
-import { formatSet } from '../lib/format'
+import { formatSet, joinAnd } from '../lib/format'
 import { beefcakeImage } from '../components/BeefcakeBadge'
 import { Button } from '../components/Button'
 import { Card } from '../components/Card'
@@ -127,7 +127,7 @@ export function YearRecap() {
         {chain && (
           <Card title="Längsta kedjan" class="recap-chain">
             {showCartman && <img src={beefcakeImage(chain.level)} alt={`Cartman på nivå ${chain.level}`} width="320" height="320" />}
-            <p class="recap-big"><strong>{chain.streak}</strong> {chain.streak === 1 ? 'träningsdag' : 'träningsdagar'}</p>
+            <p class="recap-big"><strong>{chain.streak}</strong> {cardio ? 'styrke' : 'tränings'}{chain.streak === 1 ? 'dag' : 'dagar'}</p>
             <p class="recap-note">{chain.startDate === chain.endDate ? dayMonth(chain.startDate) : `${dayMonth(chain.startDate)} till ${dayMonth(chain.endDate)}, aldrig mer än tre dagar mellan passen`}</p>
           </Card>
         )}
@@ -142,7 +142,7 @@ export function YearRecap() {
               </div>
             ))}
           </div>
-          <p class="recap-note">{bestMonths.length === 1 ? 'Bästa månaden var' : 'Bästa månaderna var'} {bestMonths.join(' och ').toLowerCase()} med {busiest} pass.</p>
+          <p class="recap-note">{bestMonths.length === 1 ? 'Bästa månaden var' : 'Bästa månaderna var'} {joinAnd(bestMonths).toLowerCase()} med {busiest} pass.</p>
         </Card>
 
         {recap.growth.length > 0 && (
