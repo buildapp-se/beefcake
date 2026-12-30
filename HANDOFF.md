@@ -8,6 +8,8 @@ blockers:
 reviewedAt: 2026-12-30
 ---
 
+**2026-12-30, prov av Dina mål (gren `forska15-prov/2026-12-30`, worktree `C:\dev\_wt\beefcake-1230fr`, klar).** Ett fel rättat ("Bäst nu" visade ibland ett lätt set), detaljer i BACKLOG under Byggt. Bara klienten, Workern orörd. **Fråga till Patrik:** ska ett mål som nås via Snabblogga också firas (BACKLOG P3)? Smakfrågorna i stycket under gäller fortfarande. **Inte prövat:** telefon, riktigt konto mot D1.
+
 **2026-12-30, Dina mål (gren `forska15/2026-12-30`, worktree `C:\dev\_wt\beefcake-1230f`, klar).** Mål per övning på Hem, övningens sida, i loggvyn och i översikten. Reglerna i CONTEXT §Dina mål, bevisen i BACKLOG under Byggt. Bara klienten, Workern orörd (den släpper igenom okända fält). **Smakfrågor till Patrik:** ska förslaget behålla dina vanliga reps (80 kg × 10, så är det nu) eller ha färre så att målet kommer fortare (80 kg × 5), och ska kortet ligga på Hem eller bara på övningens sida och i Statistik? **Prova på telefonen:** sätt ett mål, klara det i ett riktigt pass, och se att det finns kvar på en annan enhet.
 
 **2026-12-30, prov av Träna två (gren `forska12-prov/2026-12-30`, worktree `C:\dev\_wt\beefcake-1230cr`, klar).** Tre fel rättade, detaljer i BACKLOG under Byggt. Bara klienten, Workern orörd. **Fråga till Patrik:** trycker du Slutför medan partnern är på tur räknas partnerns sista set inte. Ska appen fråga först? **Inte prövat:** telefon, riktigt konto mot D1.

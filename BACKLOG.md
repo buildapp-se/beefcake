@@ -72,10 +72,14 @@
 - [ ] `[P3]` `needs-triage` Inställningar är en lång sida på telefon (ungefär 2 600 px, nio kort eller fler): samla korten i grupper med det dagliga först (jämförelsen 2026-12-29)
 - [ ] `[P3]` Hem på dator (1 280 px, mörkt): axe ger kontrast på programbrickan i Senaste pass (`.badge-primary` på en rad under musen) och att sidan saknar h1. Sett 2026-12-29 vid bygget av eget ansikte, som inte rör dem
 
+- [ ] `[P3]` `needs-triage` Ett mål som nås i ett snabbloggat pass (`/snabb`) firas inte: passet öppnas utan kortet "Passet är sparat", och målet syns som klart först på Hem. Sett i Chromium 2026-12-30
 - [ ] `[P3]` Knappar med klassen `.btn` som är riktiga `<button>` visas i systemets typsnitt i stället för Geist (Chromium Arial, sett på "Starta 20 % lättare" på Hem 2026-12-29). `.btn` saknar `font-family: inherit`. Gäller hela appen, så loggvyns knappar på 320 px måste mätas om vid rättningen
 
 ## Byggt
 
+- Prov av Dina mål (2026-12-30, gren `forska15-prov/2026-12-30`), av en session som inte byggt det. Ett fel rättat. **Inte sett:** telefon, riktigt konto mot D1
+  - "Bäst nu" kunde visa ett lätt set med många reps: med 95 kg × 8 och 72,5 × 12 stod det 72,5 kg och "27,5 kg kvar" mot målet 100 × 10, medan stapeln räknade på 95. Nu gäller texten och stapeln samma set (test sett rött, Chromium före och efter, WebKit efter)
+  - I ordning i Chromium och WebKit på 393 px: tolv felaktiga värden, decimalpunkt och "82.5 kg", Enter, Escape, dubbeltryck på Spara, omladdning, två flikar, ta bort, dölj, skriven vikt som når målet, översikten, Nästa mål. Superset med två mål och `/snabb` bara i Chromium. 320 till 1 280 px, ljust och mörkt, med fem mål och långt namn: axe 0 fel i kortet, ingen sidledsscroll. Inga nya beroenden, värdar eller ändringar i CI
 - Dina mål (2026-12-30, gren `forska15/2026-12-30`): Hem föreslår nästa jämna vikt i det du kör mest, ett tryck och Spara gör den till mål med en stapel, och när du klarar den firar loggvyn och översikten säger "Målet nått". Reglerna i CONTEXT §Dina mål. Jämfört med sju appar: StrengthLog och FitNotes har mål, ingen beskriver egna förslag. Nya enhetstester för reglerna, valideringen och export med import
   - Kört i Chromium och WebKit (ljudet utbytt mot tyst attrapp) på 393 px med seeden, klockan på 2026-07-30: förslagen Snedbänk 80 × 10, Triceps pushdown 27,5 × 10 och Snedbänk hantlar 20 × 12. Mål satt, omladdning, 9 reps bockade och rättade till 10 med +1 gav konfetti och meddelande en gång, tyst vid avbockning och ny bock och efter omladdning. Översikten och Hem sa att målet var nått, raderat pass öppnade det igen, borttaget mål gav förslagen tillbaka
   - Nio felaktiga värden nekades med förklaring. Fokus går tillbaka till knappen, eller till kortet när knappen försvunnit

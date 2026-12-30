@@ -55,6 +55,11 @@ describe('goalProgress', () => {
     expect(at(set(80, 9)).left).toBe('1 rep kvar på 80 kg')
     expect(at(set(75, 5)).left).toBe('5 kg och 5 reps kvar')
   })
+  it('ett lätt set med många reps är inte ditt bästa', () => {
+    expect(at(set(20, 12), set(75, 9))).toMatchObject({ best: { weight: 75, reps: 9 }, left: '5 kg och 1 rep kvar' })
+    expect(at(set(77.5, 10), set(80, 1))).toMatchObject({ best: { weight: 77.5, reps: 10 }, left: '2,5 kg kvar' })
+    expect(goalProgress([row('2026-07-10', set(18, 10), set(18, 12))], { weight: 20, reps: 12, since: '2026-07-01' }, TODAY).left).toBe('2 kg kvar')
+  })
   it('stapeln följer styrkan, 12 reps räknas som tio, och når aldrig 100 i förtid', () => {
     expect(at(set(70, 10)).percent).toBeCloseTo(87.5)
     expect(goalProgress([row('2026-07-10', set(18, 12))], { weight: 20, reps: 12, since: '2026-07-01' }, TODAY).percent).toBeCloseTo(90)

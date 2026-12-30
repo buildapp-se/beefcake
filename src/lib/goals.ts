@@ -58,16 +58,21 @@ export function goalProgress(rows: readonly GoalRow[], goal: ExerciseGoal, today
   const reached = reachedOn(rows, goal, today)
   if (reached) return { reached, best: topSet(sets.filter(s => meets(s, goal))), percent: 100, left: '' }
 
-  const percent = Math.min(99, Math.max(0, ...sets.map(strength)) / strength(goal) * 100)
-  const repsLeft = (best: Lift) => `${goal.reps - best.reps} ${goal.reps - best.reps === 1 ? 'rep' : 'reps'} kvar`
-  const kgLeft = (best: Lift) => `${formatWeight(goal.weight - best.weight)} kg`
-
-  const heavy = sets.filter(s => s.weight >= goal.weight).sort((a, b) => b.reps - a.reps || b.weight - a.weight)[0]
-  if (heavy) return { reached, best: heavy, percent, left: `${repsLeft(heavy)} på ${formatWeight(goal.weight)} kg` }
-  const enough = topSet(sets.filter(s => s.reps >= goal.reps))
-  if (enough) return { reached, best: enough, percent, left: `${kgLeft(enough)} kvar` }
-  const top = topSet(sets)
-  return { reached, best: top, percent, left: top ? `${kgLeft(top)} och ${repsLeft(top)}` : '' }
+  // Samma set i texten som i stapeln: ett lätt set med många reps är inte ditt bästa
+  const best = sets.reduce<GoalSet | null>((top, s) => {
+    const diff = top ? strength(s) - strength(top) : 1
+    return diff > 0 || (diff === 0 && top && s.reps > top.reps) ? s : top
+  }, null)
+  if (!best) return { reached, best, percent: 0, left: '' }
+  const kg = goal.weight - best.weight
+  const reps = goal.reps - best.reps
+  const missing = [kg > 0 && `${formatWeight(kg)} kg`, reps > 0 && `${reps} ${reps === 1 ? 'rep' : 'reps'}`].filter(Boolean).join(' och ')
+  return {
+    reached,
+    best: { weight: best.weight, reps: best.reps },
+    percent: Math.min(99, strength(best) / strength(goal) * 100),
+    left: `${missing} kvar${kg > 0 ? '' : ` på ${formatWeight(goal.weight)} kg`}`
+  }
 }
 
 /** Mål som passet är först med att nå. `earlier` är historiken från andra pass. */

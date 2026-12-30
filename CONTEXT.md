@@ -165,9 +165,9 @@ En fast regel mot att stå still på samma vikt (sedan 2026-10-06), inte en prog
 En vikt och ett antal reps per övning (sedan 2026-12-30), i `Exercise.goal`, sparat med `saveExerciseSettings` som stångvikten. Reglerna bor i `src/lib/goals.ts`, kortet på Hem och övningens sida i `src/components/GoalCard.tsx`, rutan i `GoalDialog.tsx`.
 
 - **Nått sparas aldrig**, det räknas ur historiken: ändras eller raderas passet rättar det sig självt. Ett set räknas från 84 dagar före `since` (dagen målet sattes): rutan vägrar ett mål som redan är klarat i det fönstret, så ett sådant set är loggat eller rättat efteråt. Ett äldre bästa får bli mål igen. Uppvärmning, partnerns set och framtida datum räknas inte, lättare pass gör det.
-- **Stapeln** är bästa Epley mot målets, med högst tio reps på båda sidor, högst 99 % tills målet är nått. Procenten skrivs aldrig ut. Startpunkten ligger fast, så den krymper inte med tiden.
+- **Stapeln** är bästa Epley mot målets, med högst tio reps på båda sidor, högst 99 % tills målet är nått. Procenten skrivs aldrig ut. "Bäst nu" och vad som är kvar gäller samma set som stapeln, vid lika det med flest reps. Startpunkten ligger fast, så den krymper inte med tiden.
 - **Förslagen** kräver tre träningsdagar på 56 dagar. Vikten är nästa jämna 10, annars 5, annars 2,5 kg över det tyngsta på 12 veckor, högst 15 % upp, annars `stepFor`. Repsen är de vanliga på den vikten, testsetet undantaget. 56 dagar, tre dagar och 15 % är egna val utan källa. "Dölj" gäller enheten (`beefcake-goal-hints-hidden`).
-- **Loggvyn** firar en gång per mål och öppnat pass, när ett set bockas eller ett bockat rättas med stegknapparna. Skrivs värdet om i fältet efter bocken syns det först i översikten.
+- **Loggvyn** firar en gång per mål och öppnat pass, när ett set bockas eller ett bockat rättas med stegknapparna. Skrivs värdet om i fältet efter bocken syns det först i översikten. Når ett superset två mål samtidigt nämner panelen det första, översikten båda. `/snabb` firar inte, där syns det nådda målet på Hem.
 - **Inget mål** på kroppsvikt, tid och distans, eller på det som mest körs på 0 kg: Excel har kroppsvikten som vikt där.
 - Ingen programmotor: målet ändrar aldrig en vikt, har inget slutdatum och gissar inget. Vid gästsammanslagning vinner kontots övning, så gästens mål på samma övning följer inte med (som `progression`).
 
