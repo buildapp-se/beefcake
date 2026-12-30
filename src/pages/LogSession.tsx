@@ -31,6 +31,7 @@ import { barPartnerWeight, changePartnerSet, currentSet, finishTurn, possessive,
 import { loadRememberedPartner, rememberPartner, type RememberedPartner } from '../services/partnerService'
 import { beatTarget, beatTargetText, winOf, winText, type BeatContext, type Win } from '../lib/beatTarget'
 import { epley1RM } from '../lib/exerciseMetrics'
+import { goalText, reachedOn } from '../lib/goals'
 import { correctable, justCompleted, nextUp, shapeKey, type JustDone } from '../lib/restView'
 import { warmupSets } from '../lib/warmup'
 import { calibrationTarget, isPlateau, nextStep, nudgeText, plateauCheckedKey, plateauLength, reachedTarget, shouldRunPlateauCheck, stepFor, topSet } from '../lib/progression'
@@ -185,6 +186,14 @@ export function LogSession() {
     const timer = setTimeout(() => setWon(null), 8000)
     return () => clearTimeout(timer)
   }, [won])
+  // Målet som nyss nåddes. En gång per mål och öppnat pass, också när setet bockas av och på igen
+  const [goalHit, setGoalHit] = useState<{ after: LogFormExercise[]; name: string; text: string } | null>(null)
+  const goalsHitRef = useRef(new Set<string>())
+  useEffect(() => {
+    if (!goalHit) return
+    const timer = setTimeout(() => setGoalHit(null), 8000)
+    return () => clearTimeout(timer)
+  }, [goalHit])
   // Den stora vilan: öppen tills vilan stängs eller du trycker på Visa listan
   const [restOpen, setRestOpen] = useState(false)
   const phone = useMedia(BIG_REST_QUERY)
@@ -594,6 +603,21 @@ export function LogSession() {
     return set.completed ? winOf(set, justDone ? all.filter(s => s !== set) : all.slice(0, all.indexOf(set)), beatContext(exerciseId)) : null
   }
 
+  // Bockat, eller rättat efter bocken: har ett klart set nu nått övningens mål? Är målet redan nått i historiken är det tyst
+  function celebrateGoal(before: LogFormExercise[], after: LogFormExercise[]) {
+    const today = todayISO()
+    const hits = allExercises.flatMap(({ id, name, goal, perSide }) => {
+      const rows = histories[id]
+      if (!goal || !rows || goalsHitRef.current.has(id)) return []
+      const met = (list: LogFormExercise[]) => reachedOn([{ date, setEntries: setsToday(list, id).filter(s => s.completed) }], goal, today) !== null
+      return met(after) && !met(before) && !reachedOn(rows, goal, today) ? [{ id, name, text: goalText(goal, perSide) }] : []
+    })
+    if (hits.length === 0) return
+    for (const h of hits) goalsHitRef.current.add(h.id)
+    setGoalHit({ after, name: hits[0].name, text: hits[0].text })
+    setCelebrating(true)
+  }
+
   function setProgression(exerciseId: string, progression: ExerciseProgression) {
     setAllExercises(prev => prev.map(e => {
       if (e.id !== exerciseId) return e
@@ -822,6 +846,7 @@ export function LogSession() {
     const newExercises = setCompletedInSuperset(exercises, exerciseIdx, setIdx, nextCompleted)
     const newSetEntries = newExercises[exerciseIdx].setEntries
     setExercises(newExercises)
+    if (nextCompleted) celebrateGoal(exercises, newExercises)
 
     // Testsetet bockat: nästa pass vikt sparas som förslag. Avbockat igen: förslaget tas bort.
     const meta = allExercises.find(e => e.id === ex.exerciseId)
@@ -956,6 +981,7 @@ export function LogSession() {
     lastChangeRef.current = after
     const old = before[exerciseIdx]?.setEntries ?? []
     setUndo(flattened(old, after[exerciseIdx].setEntries, patch.weight !== undefined ? 'weight' : 'reps') ? { before, after } : null)
+    return after
   }
 
   // Skrivet i ett fält. null: det skrivna suddades eller går inte att läsa, då gäller värdet före (ett suddat "85" sparades som 8).
@@ -988,9 +1014,10 @@ export function LogSession() {
     const ex = exercises[exerciseIdx]
     const set = ex.setEntries[setIdx]
     // Två decimaler: hantlar på 8,75 och 18,75 ska inte avrundas till 9,8 och 19,8 av ett steg
-    changeSet(exerciseIdx, setIdx, deltaWeight !== 0
+    const after = changeSet(exerciseIdx, setIdx, deltaWeight !== 0
       ? { weight: Math.max(0, Math.round((set.weight + deltaWeight) * 100) / 100) }
       : { reps: Math.max(1, set.reps + deltaReps) })
+    celebrateGoal(exercises, after)
     // Stegknappen sätter värdet direkt: en kvarvarande draft (mitt i skrivandet) ska inte överskugga den
     if (deltaWeight !== 0) dropDraft(`kg:${exerciseIdx}:${setIdx}`)
     if (deltaReps !== 0) dropDraft(`reps:${exerciseIdx}:${setIdx}`)
@@ -1420,6 +1447,7 @@ export function LogSession() {
 
   const current = curSets[curSet]
   const justWon = won?.after === exercises ? won : null
+  const justHit = goalHit?.after === exercises ? goalHit : null
   const target = current ? beatTarget(current, setsToday(exercises, exercises[curEx].exerciseId), beatContext(exercises[curEx].exerciseId)) : { state: 'none' as const }
   const allSetsDone = totalSetsCount > 0 && completedSetsCount === totalSetsCount
   const curMeta = allExercises.find(e => e.id === exercises[curEx]?.exerciseId)
@@ -1493,10 +1521,11 @@ export function LogSession() {
           {exercises.length > 0 && <SetDock
             name={exercises[curEx].exerciseName}
             setLabel={current ? setLabel(exercises[curEx], curSet) : 'inga set'}
-            target={!justWon ? { text: beatTargetText(target, curMeta?.perSide), won: target.state === 'beaten' }
+            target={justHit ? { text: `målet nått, ${justHit.text}`, won: true, exercise: justHit.name }
+              : !justWon ? { text: beatTargetText(target, curMeta?.perSide), won: target.state === 'beaten' }
               : justWon.exIdx === curEx ? { text: winText(justWon.win), won: true }
               : { text: `bäst ${justWon.win.ever ? 'någonsin' : 'på 12 veckor'}`, won: true, exercise: exercises[justWon.exIdx].exerciseName }}
-            announce={justWon ? `${exercises[justWon.exIdx].exerciseName}. ${winText(justWon.win)}` : ''}
+            announce={justHit ? `Målet nått: ${justHit.name} ${justHit.text}` : justWon ? `${exercises[justWon.exIdx].exerciseName}. ${winText(justWon.win)}` : ''}
             set={current}
             perSide={curMeta?.perSide}
             kgSteps={barWeightFor(curMeta?.equipment, curMeta?.barWeight) !== null ? [2.5, 10] : [1, 2.5]}

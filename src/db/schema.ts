@@ -17,7 +17,16 @@ export interface Exercise {
   restSeconds?: number
   /** Ensidig övning (utfall, enarmsrodd): reps gäller en sida och volymen dubblas, se src/lib/volume.ts. Sedan 2026-12-23. */
   perSide?: boolean
+  /** Målet i övningen, se src/lib/goals.ts. Om det är nått räknas ur historiken och sparas aldrig. Sedan 2026-12-30. */
+  goal?: ExerciseGoal
   createdAt: string
+}
+
+export interface ExerciseGoal {
+  weight: number
+  reps: number
+  /** Dagen målet sattes, YYYY-MM-DD i lokal tid */
+  since: string
 }
 
 export interface ExerciseProgression {

@@ -35,7 +35,7 @@ export type BeatTarget =
   | { state: 'heaviest'; weight: number }
   | ({ state: 'beaten' } & Win)
 
-const isWarmup = (s: BeatSet) => s.warmup === true || s.type === 'warmup'
+export const isWarmup = (s: BeatSet) => s.warmup === true || s.type === 'warmup'
 
 const mostReps = (sets: readonly BeatSet[], weight: number): number =>
   sets.reduce((max, s) => s.weight >= weight && !isWarmup(s) ? Math.max(max, s.reps) : max, 0)

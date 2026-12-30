@@ -14,6 +14,7 @@ import { Card } from '../components/Card'
 import { Button } from '../components/Button'
 import { Stat } from '../components/Stat'
 import { EmptyState } from '../components/EmptyState'
+import { ExerciseGoalCard } from '../components/GoalCard'
 import { ExerciseAnimation, useDbId } from '../components/ExerciseAnimation'
 import type { Exercise, ExerciseHistory, Session } from '../models'
 import type { Chart } from 'chart.js'
@@ -256,6 +257,8 @@ export function ExerciseDetail() {
           />
         </Card>
       </div>
+
+      <ExerciseGoalCard exercise={exercise} rows={history} onSaved={setExercise} />
 
       {/* Progressionsdiagram med valbart mått */}
       <Card title="Progression över tid" class="mb">

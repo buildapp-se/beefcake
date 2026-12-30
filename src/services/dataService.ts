@@ -267,7 +267,7 @@ export async function saveExerciseProgression(id: string, progression: ExerciseP
 }
 
 /** Egna val per övning. Ett fält som är undefined tas bort. Synkas, samma väg som progression. */
-export type ExerciseSettings = Partial<Pick<Exercise, 'barWeight' | 'restSeconds' | 'perSide'>>
+export type ExerciseSettings = Partial<Pick<Exercise, 'barWeight' | 'restSeconds' | 'perSide' | 'goal'>>
 
 export async function saveExerciseSettings(id: string, settings: ExerciseSettings): Promise<void> {
   const db = await getDB()
@@ -501,6 +501,11 @@ export async function getExerciseHistory(exerciseId: string): Promise<ExerciseHi
   const [rows, perSide] = await Promise.all([db.getAllFromIndex('exerciseHistory', 'by-exercise', exerciseId), getPerSideIds()])
   const history = rows.map(h => ({ ...h, volume: historyVolume(h, perSide) }))
   return history.sort((a: ExerciseHistory, b: ExerciseHistory) => a.date.localeCompare(b.date))
+}
+
+/** Alla övningars rader i en läsning, för målen på Hem. `volume` är den sparade, utan dubbling för ensidiga övningar. */
+export async function getAllExerciseHistory(): Promise<ExerciseHistory[]> {
+  return (await getDB()).getAll('exerciseHistory')
 }
 
 export async function getVolumeOverTime(exerciseId: string): Promise<{ date: string; volume: number }[]> {

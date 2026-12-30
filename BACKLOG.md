@@ -57,13 +57,13 @@
 - [ ] `[P3]` Loggvyn på liggande telefon (852 × 393 px): panelen är 240 px hög och täcker nästan alla set. 26 px av dem kom med raden Slå dig själv, resten fanns förut. Sett i Chromium 2026-12-29
 
 - [ ] `[P3]` `needs-triage` Kroppsfiguren också på kortet "Passet är sparat", med bara dagens muskler (jämförelsen 2026-12-29). Figuren finns nu på Hem, så det är mest en fråga om plats på kortet
-- [ ] `[P3]` `needs-triage` Kroppsfiguren i programredigeraren: vilka muskler tränar programmet, och vilka saknas (jämförelsen 2026-12-29). Till nytta när man bygger ett eget program, vilket sker sällan
-- [ ] `[P3]` `needs-triage` Mål per övning, till exempel 80 kg i bänk, med hur långt det är kvar på Hem och övningssidan (tre jämförelser 2026-12-29). Kräver ett nytt sparat fält och visar inget förrän ett mål är satt
-- [ ] `[P3]` `needs-triage` Tryck på övningens namn i loggvyn för en ruta med de fem senaste passen och rekorden, utan att lämna passet (fyra jämförelser 2026-12-29). Förra gången, Föregående-kolumnen och övningssidan täcker redan det mesta
+- [ ] `[P3]` `needs-triage` Kroppsfiguren i programredigeraren: vilka muskler tränar programmet, och vilka saknas (jämförelsen 2026-12-29). Till nytta när man bygger ett eget program, vilket sker sällan. Övervägt igen 2026-12-30, samma slutsats
+- [x] (byggt 2026-12-30, appen föreslår mål så att kortet har innehåll från start, se Byggt) `[P3]` Mål per övning, till exempel 80 kg i bänk, med hur långt det är kvar på Hem och övningssidan (tre jämförelser 2026-12-29). Kräver ett nytt sparat fält och visar inget förrän ett mål är satt
+- [ ] `[P3]` `needs-triage` Tryck på övningens namn i loggvyn för en ruta med de fem senaste passen och rekorden, utan att lämna passet (fyra jämförelser 2026-12-29). Förra gången, Föregående-kolumnen och övningssidan täcker redan det mesta. Övervägt igen 2026-12-30, samma slutsats
 - [ ] `[P3]` `needs-triage` Tävla mot förra passet medan du tränar: efter varje bockat set, hur många kg före eller efter samma läge förra gången (jämförelsen 2026-12-29). Översikten jämför redan volymen efteråt, och måttet belönar extra set mer än styrka
 - [ ] `[P3]` `needs-triage` Ungefärlig sluttid under passet, ur kvarvarande set och vilotider (jämförelsen 2026-12-29). Trevligt, men säger inget om du blir starkare
 - [ ] `[P3]` `needs-triage` Skärmen tänd hela passet, inte bara under vilan (jämförelsen 2026-12-29). Få rader kod, men kostar batteri och märks knappt
-- [ ] `[P3]` `needs-triage` Vilans slut som tal i hörlurarna, till exempel "Vilan är slut. Snedbänk 60 kilo, 10 reps" (jämförelsen 2026-12-29). Webbläsarens egen röst kostar inget, men den svenska rösten skiljer mellan telefoner och måste provas på en riktig iPhone
+- [ ] `[P3]` `needs-triage` Vilans slut som tal i hörlurarna, till exempel "Vilan är slut. Snedbänk 60 kilo, 10 reps" (jämförelsen 2026-12-29). Webbläsarens egen röst kostar inget, men den svenska rösten skiljer mellan telefoner och måste provas på en riktig iPhone. Övervägt igen 2026-12-30: går inte att prova utan ljud
 - [ ] `[P3]` `needs-triage` Nästa set och vilan på låsskärmen (jämförelsen 2026-12-29). Andra appar gör det som riktiga telefonappar; webb-push är bortvalt 2026-12-28
 - [ ] `[P3]` `needs-triage` Egna skivor hemma: ange vilka du har, så att appen aldrig föreslår en laddning som inte går. Nästa steg efter Träna två, som för 40 och 60 kg behöver två par tior
 - [ ] `[P3]` `needs-triage` Två telefoner som följer samma pass live. Avrått 2026-12-30: ny serverkod och löpande anrop på den delade Cloudflare-kvoten
@@ -75,6 +75,13 @@
 - [ ] `[P3]` Knappar med klassen `.btn` som är riktiga `<button>` visas i systemets typsnitt i stället för Geist (Chromium Arial, sett på "Starta 20 % lättare" på Hem 2026-12-29). `.btn` saknar `font-family: inherit`. Gäller hela appen, så loggvyns knappar på 320 px måste mätas om vid rättningen
 
 ## Byggt
+
+- Dina mål (2026-12-30, gren `forska15/2026-12-30`): Hem föreslår nästa jämna vikt i det du kör mest, ett tryck och Spara gör den till mål med en stapel, och när du klarar den firar loggvyn och översikten säger "Målet nått". Reglerna i CONTEXT §Dina mål. Jämfört med sju appar: StrengthLog och FitNotes har mål, ingen beskriver egna förslag. Nya enhetstester för reglerna, valideringen och export med import
+  - Kört i Chromium och WebKit (ljudet utbytt mot tyst attrapp) på 393 px med seeden, klockan på 2026-07-30: förslagen Snedbänk 80 × 10, Triceps pushdown 27,5 × 10 och Snedbänk hantlar 20 × 12. Mål satt, omladdning, 9 reps bockade och rättade till 10 med +1 gav konfetti och meddelande en gång, tyst vid avbockning och ny bock och efter omladdning. Översikten och Hem sa att målet var nått, raderat pass öppnade det igen, borttaget mål gav förslagen tillbaka
+  - Nio felaktiga värden nekades med förklaring. Fokus går tillbaka till knappen, eller till kortet när knappen försvunnit
+  - 320, 393, 768 och 1 280 px, ljust och mörkt, även 200 % text: axe 0 fel i kortet, tryckytor minst 44 px, CLS under 0,02, ingen sidledsscroll på Hem. Övningssidan är 5 px för bred på 320 px, som förut
+  - Avvikelser från förslaget: ett set loggat i efterhand med datum före målet räknas, och saknas både vikt och reps står båda ("5 kg och 5 reps kvar")
+  - **Inte sett:** riktig telefon, riktigt konto mot D1, superset som når två mål samtidigt
 
 - Prov av Träna två (2026-12-30, gren `forska12-prov/2026-12-30`), av en session som inte byggt det. Tre fel, sedda före i Chromium och borta efter i Chromium och WebKit (webbläsarskript, inget enhetstest). **Inte sett:** telefon, riktigt konto
   - Partnerns namn och vikter försvann om sidan laddades om eller lämnades före första bockade setet, och ett programbyte tog bort dem utan fråga
@@ -429,7 +436,7 @@ Fynd från den automatiska sviten (aifabriken `tools/audit-suite.ts`: headers, n
 ## Captured
 
 - [x] `[P3]` [Wish] Eget ansikte på Cartman-kroppen (Patrik 2026-10-06: "det blir kul"). Byggt 2026-12-29, se Byggt
-- [ ] `[P3]` [Wish] Andra figurer än Cartman (samma önskan 2026-10-06, tänkt som kända seriefigurer; också vägen ut om copyright blir aktuellt). Skiss: ett val "figur" mellan nivå och bild (`beefcakeImage()`). Varje figur behöver 21 bilder och 21 rader i `faceGeometry.ts`, och kända figurer har samma copyrightfråga som Cartman. Inte AI-genererade bilder per användare: kräver server som kostar per bild. Patriks val: vilka figurer
+- [ ] `[P3]` `needs-triage` [Wish] Andra figurer än Cartman (samma önskan 2026-10-06, tänkt som kända seriefigurer; också vägen ut om copyright blir aktuellt). Skiss: ett val "figur" mellan nivå och bild (`beefcakeImage()`). Varje figur behöver 21 bilder och 21 rader i `faceGeometry.ts`, och kända figurer har samma copyrightfråga som Cartman. Inte AI-genererade bilder per användare: kräver server som kostar per bild. Patriks val: vilka figurer. Förslag 2026-12-30: Karl-Alfred, vars version från 1929 är fri i USA sedan 2025, men namnet är varumärke och svensk upphovsrätt är inte kontrollerad. En ankarbild godkänns före de andra 20
 - [x] [P3] [Wish] göra vanlig sån firebase-inlogg. Löst 2026-09-02 med Firebase Auth, se Byggt
 - [x] `[P3]` Övningsdatabasen på svenska: gjort 2026-09-15, se Byggt. Kvar som känd gräns: nya egna övningar utan rad i namnkartan får ingen bild förrän kartan i `src/lib/exerciseDb.ts` fylls på
 

@@ -260,6 +260,15 @@ describe('parseImportData', () => {
     expect(() => parseImportData(JSON.stringify(okRpe))).not.toThrow()
   })
 
+  it('släpper igenom ett mål på övningen och avvisar ett trasigt', () => {
+    const withGoal = (goal: unknown) => { const data = valid(); (data.exercises[0] as any).goal = goal; return data }
+    const goal = { weight: 82.5, reps: 8, since: '2026-12-30' }
+    expect(parseImportData(JSON.stringify(withGoal(goal))).exercises[0].goal).toEqual(goal)
+    for (const bad of [null, 'tungt', { ...goal, weight: 0 }, { ...goal, weight: '80' }, { ...goal, reps: 0 }, { ...goal, reps: 7.5 }, { ...goal, since: '2026-02-30' }, { weight: 80, reps: 8 }]) {
+      expect(() => validateSnapshot(withGoal(bad)), JSON.stringify(bad)).toThrow('exercises')
+    }
+  })
+
   it('avvisar oändliga tal, som bara kan komma utan JSON (Worker-API:t får redan tolkade objekt)', () => {
     const data = valid(); data.sessions[0].exercises[0].setEntries[0].weight = Infinity
     expect(() => validateSnapshot(data)).toThrow('sessions')

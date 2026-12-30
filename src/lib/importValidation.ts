@@ -1,4 +1,5 @@
-import type { BodyWeight, Exercise, ExerciseHistory, ExerciseKind, SetEntry, Session, Template } from '../models'
+import type { BodyWeight, Exercise, ExerciseGoal, ExerciseHistory, ExerciseKind, SetEntry, Session, Template } from '../models'
+import { isISODate } from './date'
 import type { SnapshotData } from './snapshot'
 
 export type ImportData = SnapshotData
@@ -77,6 +78,14 @@ function validateExercise(e: Record<string, unknown>): e is Record<string, unkno
     && (e.barWeight === undefined || isNumber(e.barWeight))
     && (e.restSeconds === undefined || isNumber(e.restSeconds))
     && (e.perSide === undefined || typeof e.perSide === 'boolean')
+    && (e.goal === undefined || isGoal(e.goal))
+}
+
+function isGoal(value: unknown): value is ExerciseGoal {
+  return isRecord(value)
+    && isNumber(value.weight) && value.weight > 0
+    && Number.isInteger(value.reps) && Number(value.reps) >= 1
+    && typeof value.since === 'string' && isISODate(value.since)
 }
 
 function validateTemplate(t: Record<string, unknown>): t is Record<string, unknown> & Template {

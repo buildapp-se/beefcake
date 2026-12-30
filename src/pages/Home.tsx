@@ -1,7 +1,7 @@
 import { Fragment } from 'preact'
 import { useState, useEffect } from 'preact/hooks'
 import { Link, useLocation } from 'wouter'
-import { getAllExercises, getAllSessions, getAllTemplates, getActiveWorkout, clearActiveWorkout, getPRs, getPerSideIds } from '../services/dataService'
+import { getAllExercises, getAllSessions, getAllTemplates, getActiveWorkout, clearActiveWorkout, getAllExerciseHistory, getPRs, getPerSideIds } from '../services/dataService'
 import { formatDateWithWeekday, formatDateCompact, daysBetween, daysAgoText, todayISO, mondayISO } from '../lib/date'
 import { muscleMap, type MuscleStatus } from '../lib/muscleMap'
 import { exercisesVolume, type PerSideIds } from '../lib/volume'
@@ -14,11 +14,13 @@ import { Button } from '../components/Button'
 import { Dialog } from '../components/Dialog'
 import { EmptyState } from '../components/EmptyState'
 import { MuscleMap } from '../components/MuscleMap'
+import { GoalCard } from '../components/GoalCard'
+import { groupByExercise } from '../lib/goals'
 import { useIsGuest } from '../components/LoginGate'
 import { isCloudSyncConfigured } from '../services/cloudSyncService'
 import { beefcakeStatusText, streakFromSessions } from '../lib/streak'
 import { HOME_MIN_SESSIONS, recapYearForHome, seenRecapYear, sessionsInYear, yearTotals, type Totals } from '../lib/yearRecap'
-import type { Session, ActiveWorkout } from '../models'
+import type { Session, ActiveWorkout, Exercise, ExerciseHistory } from '../models'
 
 export function Home() {
   const guest = useIsGuest()
@@ -34,6 +36,9 @@ export function Home() {
   // Veckan från måndag: pass, volym och nya PR (maxvikt eller maxvolym daterade i veckan)
   const [week, setWeek] = useState<{ sessions: number; volume: number; newPRs: number }>({ sessions: 0, volume: 0, newPRs: 0 })
   const [muscles, setMuscles] = useState<MuscleStatus[]>([])
+  // Målen: övningarna bär dem, historiken säger hur långt det är kvar
+  const [exercises, setExercises] = useState<Exercise[]>([])
+  const [history, setHistory] = useState<ReadonlyMap<string, ExerciseHistory[]>>(new Map())
   // Raden till Ditt träningsår kring nyår, tills genomgången öppnats på enheten
   const [recap, setRecap] = useState<(Totals & { year: number }) | null>(null)
   const [loading, setLoading] = useState(true)
@@ -48,13 +53,14 @@ export function Home() {
       setLoading(true)
       setError(null)
       const monday = mondayISO()
-      const [sessions, active, prs, exercises, perSideNow, programs] = await Promise.all([
+      const [sessions, active, prs, exercises, perSideNow, programs, allHistory] = await Promise.all([
         getAllSessions(),
         getActiveWorkout(),
         getPRs(),
         getAllExercises(),
         getPerSideIds(),
-        getAllTemplates()
+        getAllTemplates(),
+        getAllExerciseHistory()
       ])
       const weekSessions = sessions.filter(s => s.date >= monday)
       setWeek({
@@ -62,6 +68,8 @@ export function Home() {
         volume: weekSessions.reduce((sum, s) => sum + exercisesVolume(s.exercises, perSideNow), 0),
         newPRs: prs.reduce((n, pr) => n + (pr.maxWeightDate >= monday ? 1 : 0) + (pr.maxVolumeDate >= monday ? 1 : 0), 0)
       })
+      setExercises(exercises)
+      setHistory(groupByExercise(allHistory))
       setMuscles(muscleMap(sessions, exercises, todayISO()))
       setPerSide(perSideNow)
       setRecentSessions(sessions.slice(0, 5))
@@ -192,6 +200,8 @@ export function Home() {
           <Button href="/templates" variant="secondary" size="sm">Välj ett program</Button>
         </Card>
       )}
+
+      <GoalCard exercises={exercises} history={history} onSaved={saved => setExercises(list => list.map(e => e.id === saved.id ? saved : e))} />
 
       <section class="home-week-summary" aria-label="Denna vecka">
         <span>Denna vecka</span>

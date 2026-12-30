@@ -8,6 +8,8 @@ blockers:
 reviewedAt: 2026-12-30
 ---
 
+**2026-12-30, Dina mål (gren `forska15/2026-12-30`, worktree `C:\dev\_wt\beefcake-1230f`, klar).** Mål per övning på Hem, övningens sida, i loggvyn och i översikten. Reglerna i CONTEXT §Dina mål, bevisen i BACKLOG under Byggt. Bara klienten, Workern orörd (den släpper igenom okända fält). **Smakfrågor till Patrik:** ska förslaget behålla dina vanliga reps (80 kg × 10, så är det nu) eller ha färre så att målet kommer fortare (80 kg × 5), och ska kortet ligga på Hem eller bara på övningens sida och i Statistik? **Prova på telefonen:** sätt ett mål, klara det i ett riktigt pass, och se att det finns kvar på en annan enhet.
+
 **2026-12-30, prov av Träna två (gren `forska12-prov/2026-12-30`, worktree `C:\dev\_wt\beefcake-1230cr`, klar).** Tre fel rättade, detaljer i BACKLOG under Byggt. Bara klienten, Workern orörd. **Fråga till Patrik:** trycker du Slutför medan partnern är på tur räknas partnerns sista set inte. Ska appen fråga först? **Inte prövat:** telefon, riktigt konto mot D1.
 
 **2026-12-30, Träna två (gren `forska12/2026-12-30`, worktree `C:\dev\_wt\beefcake-1230c`, klar).** Träningspartnern i loggvyn, i passet efteråt och i `/snabb`. Bara klienten. Reglerna i CONTEXT, bevisen i BACKLOG. Kvar för Patrik: ett riktigt pass ihop, och länken på partnerns iPhone.

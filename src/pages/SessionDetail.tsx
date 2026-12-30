@@ -20,6 +20,7 @@ import { formatDateCompact, formatDateShort } from '../lib/date'
 import { formatSet, formatSets, formatWeight, parseDecimal, restoreIfEmpty } from '../lib/format'
 import { setsVolume, exercisesVolume, perSideIds } from '../lib/volume'
 import { programSet } from '../lib/dayPlan'
+import { goalsReachedIn, goalText } from '../lib/goals'
 import { cardioSummary } from '../lib/cardio'
 import { formatDuration, previousSameProgram, sessionRecords, volumeChange, windowRecords, type SessionRecord } from '../lib/sessionSummary'
 import { beefcakeStatusText, streakFromSessions } from '../lib/streak'
@@ -30,7 +31,7 @@ import { Dialog } from '../components/Dialog'
 import { EmptyState } from '../components/EmptyState'
 import { Field } from '../components/Field'
 import { PartnerHandover } from '../components/PartnerHandover'
-import type { Session, Exercise, SetEntry, Template, TrainingPartner } from '../models'
+import type { Session, Exercise, ExerciseGoal, SetEntry, Template, TrainingPartner } from '../models'
 
 interface FormExercise {
   exerciseId: string
@@ -96,7 +97,7 @@ export function SessionDetail() {
   const [notFound, setNotFound] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // Översikten direkt efter Slutför (?klart=1): förra gången med samma program, nya rekord och kedjan
-  const [summary, setSummary] = useState<{ previous: Session | null; records: SessionRecord[]; windowBest: SessionRecord[]; chain: string } | null>(null)
+  const [summary, setSummary] = useState<{ previous: Session | null; goals: { exercise: Exercise; goal: ExerciseGoal }[]; records: SessionRecord[]; windowBest: SessionRecord[]; chain: string } | null>(null)
   const [reopenable, setReopenable] = useState(false)
   const [partner, setPartner] = useState<TrainingPartner | null>(null)
   const [editing, setEditing] = useState(false)
@@ -166,6 +167,7 @@ export function SessionDetail() {
             const streak = streakFromSessions(sessions, todayISO())
             setSummary({
               previous: previousSameProgram(sess, sessions),
+              goals: goalsReachedIn(sess, es, earlier, todayISO()),
               records,
               windowBest: windowRecords(sess, earlier, records, id => es.find(e => e.id === id)?.kind),
               // Kedjans rader utan nivånamnet; en bruten kedja (pass loggat långt bak) säger inget här
@@ -568,6 +570,16 @@ export function SessionDetail() {
               </p>
               {session.level !== undefined && <p class="m-0">Ett lättare pass, precis som planerat.</p>}
               {session.durationMinutes !== undefined && <p class="m-0 text-muted">Passet tog ungefär {formatDuration(session.durationMinutes)}.</p>}
+              {summary.goals.length > 0 && (
+                <>
+                  <h3 class="mt mb-1 goal-reached">Målet nått</h3>
+                  <ul class="session-summary-records m-0">
+                    {summary.goals.map(({ exercise, goal }) => (
+                      <li key={exercise.id}><Link href={`/exercises/${exercise.id}`} class="exercise-link">{exercise.name}</Link>: <strong class="tabular-nums">{goalText(goal, exercise.perSide)}</strong></li>
+                    ))}
+                  </ul>
+                </>
+              )}
               {summary.records.length > 0 && (
                 <>
                   <h3 class="mt mb-1">{summary.records.length === 1 ? 'Nytt rekord' : `${summary.records.length} nya rekord`}</h3>

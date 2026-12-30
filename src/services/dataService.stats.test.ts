@@ -134,6 +134,19 @@ describe('ensidig övning (perSide)', () => {
   })
 })
 
+describe('mål på övningen', () => {
+  it('följer med export och import, och försvinner ur posten när det tas bort', async () => {
+    const goal = { weight: 80, reps: 10, since: '2026-07-30' }
+    const ex = await getOrCreateExercise('Målbänk')
+    await saveExerciseSettings(ex.id, { goal })
+    const json = await exportAllData()
+    await saveExerciseSettings(ex.id, { goal: undefined })
+    expect(await getExercise(ex.id)).not.toHaveProperty('goal')
+    await importAllData(json)
+    expect((await getExercise(ex.id))?.goal).toEqual(goal)
+  })
+})
+
 describe('saveExerciseProgression', () => {
   it('sparar valet, tar bort fältet när valet är tomt och synkar', async () => {
     const ex = await getOrCreateExercise('Bänk')

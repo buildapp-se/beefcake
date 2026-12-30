@@ -2252,3 +2252,37 @@ a.muscle-exercise { flex: 1; text-decoration: underline; text-decoration-color: 
 @media (forced-colors: active) {
   .muscle-list button[aria-pressed="true"] { outline-color: Highlight; }
 }
+
+/* ===================================================================
+   DINA MÅL: kortet på Hem och på övningens sida
+   =================================================================== */
+.goal-card { max-width: 960px; margin-top: var(--space-4); margin-bottom: var(--space-4); }
+.exercise-kpi + .goal-card { max-width: none; margin-top: 0; }
+.goal-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: var(--touch-target); outline: none; }
+.goal-title:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-sm); }
+.goal-list { margin: 0; padding: 0; list-style: none; }
+.goal-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--border); }
+.goal-title + .goal-list { margin-top: var(--space-2); }
+.goal-status { flex: 1 1 120px; display: flex; flex-direction: column; justify-content: center; gap: var(--space-1); min-width: 0; min-height: var(--touch-target); line-height: 1.4; font-variant-numeric: var(--font-numeric); }
+.goal-status small { color: var(--text-muted); font-size: var(--text-sm); }
+.goal-link { color: var(--text); text-decoration: none; }
+.goal-link:hover .goal-name { color: var(--accent); }
+.goal-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-sm); }
+.goal-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--space-3); }
+.goal-name { min-width: 0; overflow-wrap: anywhere; }
+/* Knappen bredvid tar plats: på telefon står målet alltid under namnet, inte ibland */
+@media (max-width: 767px) { .goal-suggestion .goal-head { flex-direction: column; } }
+/* Bryts som en enhet: aldrig "25 kg ×" på en rad och "10" på nästa */
+.goal-lift { display: inline-block; }
+.goal-reached, .card h3.goal-reached { color: var(--success); }
+.goal-bar { height: 6px; overflow: hidden; border-radius: 999px; background: var(--border); }
+.goal-bar span { display: block; height: 100%; border-radius: inherit; background: var(--success); }
+.goal-hint { margin: var(--space-2) 0; color: var(--text-muted); font-size: var(--text-sm); }
+.goal-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr)); gap: var(--space-3); }
+/* Fast plats för felet, så att knapparna inte flyttas under fingret */
+.dialog .goal-error { min-height: 2.8rem; margin: var(--space-2) 0; color: var(--danger); line-height: 1.4; }
+.goal-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+@media (forced-colors: active) {
+  .goal-bar { border: 1px solid CanvasText; }
+  .goal-bar span { background: CanvasText; }
+}

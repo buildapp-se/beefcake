@@ -26,7 +26,7 @@ Sju object stores i IndexedDB `beefcake-db` (version 4 sedan 2026-09-01). Typern
 ```ts
 SetEntry         { sets, reps, weight, rpe? }
 ExerciseKind     'weight' | 'bodyweight' | 'time' | 'distance'
-Exercise         { id, name, kind?, muscleGroup?, equipment?, progression?: { holdAt?, next?: { weight, reps } }, barWeight?, restSeconds?, perSide?, createdAt }
+Exercise         { id, name, kind?, muscleGroup?, equipment?, progression?: { holdAt?, next?: { weight, reps } }, barWeight?, restSeconds?, perSide?, goal?: { weight, reps, since }, createdAt }
 TemplateExercise { exerciseId, defaultSetEntry: SetEntry, order, supersetWith? (exerciseId) }
 Template         { id, name, exercises: TemplateExercise[], updatedAt }
 SessionExercise  { exerciseId, exerciseName, setEntries: SetEntry[], order, notes? }
@@ -160,6 +160,17 @@ En fast regel mot att stå still på samma vikt (sedan 2026-10-06), inte en prog
 - **Efter svaret** (sedan 2026-12-22): "Höj bara ett steg" ändrar dagens set direkt. Ett nej lämnar knuffen "Jo, kom igen!" vid övningen (`nudgeText`), "Håll vikten med flit" gör det inte.
 - **Gränssnitt:** `PlateauDialog` visas en gång per pass i Logga pass (markeringen `plateau-asked`, datum och program, per enhet i `settings`). En övning med väntande förslag frågas inte om igen. Förslaget visas som en rad vid övningen och ändrar aldrig en vikt utan tryck; det göms när förra passets toppvikt redan nått förslaget.
 
+## Dina mål
+
+En vikt och ett antal reps per övning (sedan 2026-12-30), i `Exercise.goal`, sparat med `saveExerciseSettings` som stångvikten. Reglerna bor i `src/lib/goals.ts`, kortet på Hem och övningens sida i `src/components/GoalCard.tsx`, rutan i `GoalDialog.tsx`.
+
+- **Nått sparas aldrig**, det räknas ur historiken: ändras eller raderas passet rättar det sig självt. Ett set räknas från 84 dagar före `since` (dagen målet sattes): rutan vägrar ett mål som redan är klarat i det fönstret, så ett sådant set är loggat eller rättat efteråt. Ett äldre bästa får bli mål igen. Uppvärmning, partnerns set och framtida datum räknas inte, lättare pass gör det.
+- **Stapeln** är bästa Epley mot målets, med högst tio reps på båda sidor, högst 99 % tills målet är nått. Procenten skrivs aldrig ut. Startpunkten ligger fast, så den krymper inte med tiden.
+- **Förslagen** kräver tre träningsdagar på 56 dagar. Vikten är nästa jämna 10, annars 5, annars 2,5 kg över det tyngsta på 12 veckor, högst 15 % upp, annars `stepFor`. Repsen är de vanliga på den vikten, testsetet undantaget. 56 dagar, tre dagar och 15 % är egna val utan källa. "Dölj" gäller enheten (`beefcake-goal-hints-hidden`).
+- **Loggvyn** firar en gång per mål och öppnat pass, när ett set bockas eller ett bockat rättas med stegknapparna. Skrivs värdet om i fältet efter bocken syns det först i översikten.
+- **Inget mål** på kroppsvikt, tid och distans, eller på det som mest körs på 0 kg: Excel har kroppsvikten som vikt där.
+- Ingen programmotor: målet ändrar aldrig en vikt, har inget slutdatum och gissar inget. Vid gästsammanslagning vinner kontots övning, så gästens mål på samma övning följer inte med (som `progression`).
+
 ## Muskelgrupper
 
 `MUSCLE_GROUP_MAP` och `EQUIPMENT_MAP` i `dataService.ts` mappar övningsnamn till muskelgrupp respektive stång (`skivstång` 20 kg, `ez-stång` 10 kg, stångvikterna i `src/lib/plates.ts`). `backfillExerciseMeta()` körs i `syncSeed` och fyller på det som saknas, aldrig över ett satt värde. Övningar utan mappning visas som "Övrigt" i statistiken och får ingen plattrad i loggvyn. Både grupp och utrustning härleds ur namnet, de väljs aldrig av användaren vid loggning. Ett nytt namn som saknas i kartorna men är exakt en databasposts svenska eller engelska namn (en övning tillagd från `/ovningar`) får sedan 2026-12-02 grupp, stång och typ ur posten när övningen skapas (`metaFromDbExercise` i `src/lib/exerciseDb.ts`: primär muskel till appens grupper, skivstång och ez-stång, styrka med bara kroppen blir `bodyweight`, stretch får inget). Databasen laddas då i `getOrCreateExercise`; går den inte att ladda skapas övningen utan grupp som förut. Övningar som redan finns fylls inte på i efterhand.
@@ -190,7 +201,7 @@ Vite 8 · Preact 10 · TypeScript strict · wouter · `idb` · Chart.js (lazy) �
 src/main.tsx              entry, registerSW (prompt), syncSeed sedan render
 src/app.tsx               Router, navigering, rutter
 src/app.css               all styling, tokens överst
-src/components/           Button, Card, Stat, EmptyState, Field, LoginGate (inloggning, useAuthUser), RestTimer, PlateCalculator, CloudSyncStatus, UpdateBanner (ny version väntar), BeefcakeBadge (märke, avatar, useBeefcakeStreak), PlateauDialog ("Vill du höja?"), FaceDialog (eget ansikte), MuscleMap (kroppsfiguren på Hem), ExerciseAnimation (två bildrutor som växlar)
+src/components/           Button, Card, Stat, EmptyState, Field, LoginGate (inloggning, useAuthUser), RestTimer, PlateCalculator, CloudSyncStatus, UpdateBanner (ny version väntar), BeefcakeBadge (märke, avatar, useBeefcakeStreak), PlateauDialog ("Vill du höja?"), FaceDialog (eget ansikte), MuscleMap (kroppsfiguren på Hem), GoalCard och GoalDialog (Dina mål), ExerciseAnimation (två bildrutor som växlar)
 src/db/schema.ts          IndexedDB-schema och typer
 src/db/seedData.ts        GENERERAD, all träningshistorik
 src/lib/date.ts           all datumhantering, tidszonssäker (även mondayISO, isoWeek). Använd den, aldrig new Date() rakt av
@@ -211,6 +222,7 @@ src/lib/partner.ts        Träna två: vems tur, räkna och ångra partnerns set
 src/lib/handover.ts       Träna två: passlänken, kodning och validering
 src/lib/restView.ts       den stora vilan: setet du nyss gjorde, vad som kommer härnäst
 src/lib/beatTarget.ts     raden om vad som slår ditt bästa på 12 veckor, och märket Bäst
+src/lib/goals.ts          Dina mål: nått, hur långt kvar, förslag
 src/lib/yearRecap.ts      Ditt träningsår: årets summor, kedja, ökningar och raden på Hem
 src/lib/muscleMap.ts      kroppsfiguren på Hem: set per muskelgrupp på sju dagar, dagar sedan, grupp till muskel
 src/lib/faceGeometry.ts   var huvudet sitter på varje Cartman-bild, och fotots läge under mössan

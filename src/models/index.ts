@@ -2,6 +2,7 @@ export type {
   ExerciseKind,
   Exercise,
   ExerciseProgression,
+  ExerciseGoal,
   SetEntry,
   SetType,
   ActiveSetEntry,
