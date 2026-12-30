@@ -91,11 +91,13 @@ export function rebindDraft(draft: ActiveWorkout, templates: Template[], exercis
   const key = (name: string) => name.trim().toLowerCase()
   const template = templates.find(t => t.id === draft.templateId)
     ?? (draft.templateId ? templates.find(t => key(t.name) === key(draft.templateName)) : undefined)
+  const rebind = <T extends { exerciseId: string; exerciseName: string }>(e: T): T => e.exerciseId.startsWith('new-') || exercises.some(x => x.id === e.exerciseId) ? e : {
+    ...e, exerciseId: exercises.find(x => key(x.name) === key(e.exerciseName))?.id ?? `new-${e.exerciseId}`
+  }
   return {
     ...draft,
     templateId: template?.id ?? draft.templateId,
-    exercises: draft.exercises.map(e => e.exerciseId.startsWith('new-') || exercises.some(x => x.id === e.exerciseId) ? e : {
-      ...e, exerciseId: exercises.find(x => key(x.name) === key(e.exerciseName))?.id ?? `new-${e.exerciseId}`
-    })
+    exercises: draft.exercises.map(rebind),
+    ...(draft.partner ? { partner: { ...draft.partner, exercises: draft.partner.exercises.map(rebind) } } : {})
   }
 }

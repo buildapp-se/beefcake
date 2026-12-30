@@ -82,10 +82,12 @@ function playTimerSound(duration: RestTimerAlarmDuration): void {
  * En timer, två storlekar. `big` visar den stora vilan över loggvyn med `children` under klockan.
  * `onBig` finns bara där den går att öppna, och anropas också när en vila börjar eller tar slut.
  */
-export function RestTimer({ big = false, canBig = false, onBig, children }: {
+export function RestTimer({ big = false, canBig = false, onBig, waiting = false, children }: {
   big?: boolean
   canBig?: boolean
   onBig?: (open: boolean) => void
+  /** Någon annan är på tur vid stången: vilan kan vara slut utan att det är dags att köra */
+  waiting?: boolean
   children?: ComponentChildren
 }) {
   const [presets, setPresets] = useState([3, 5, 8])
@@ -374,13 +376,13 @@ export function RestTimer({ big = false, canBig = false, onBig, children }: {
       {status === 'finished' && alarmed && <button type="button" class="rest-timer-stop-sound" onClick={stopTimerSound}>Tysta ljudet</button>}
     </section>
     {big && status !== 'idle' && (
-      <section ref={viewRef} tabIndex={-1} class={`rest-view${status === 'finished' ? ' rest-view-over' : ''}`} aria-label="Vila">
+      <section ref={viewRef} tabIndex={-1} class={`rest-view${status === 'finished' && !waiting ? ' rest-view-over' : ''}`} aria-label="Vila">
         <div class="rest-view-top">
           <h1>{status === 'finished' ? 'Vilan är slut' : status === 'paused' ? 'Pausad' : 'Vila'}</h1>
           <button type="button" onClick={() => switchSize(false)}>Visa listan</button>
         </div>
         {/* role="timer" läses inte upp varje sekund, statusraden under säger till en gång */}
-        <p class="rest-view-clock" role="timer">{status === 'finished' ? 'Kör!' : formatTime(remaining)}</p>
+        <p class="rest-view-clock" role="timer">{status === 'finished' && !waiting ? 'Kör!' : formatTime(remaining)}</p>
         <span class="visually-hidden" role="status">{status === 'finished' ? 'Vilan är slut' : ''}</span>
         {children}
       </section>

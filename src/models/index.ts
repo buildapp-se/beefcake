@@ -7,6 +7,8 @@ export type {
   ActiveSetEntry,
   ActiveExercise,
   ActiveWorkout,
+  TrainingPartner,
+  PartnerExercise,
   TemplateExercise,
   Template,
   SessionExercise,

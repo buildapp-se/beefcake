@@ -12,6 +12,7 @@ import {
   createTemplate,
   updateTemplate,
   canReopenSession,
+  findPartnerOf,
   reopenSession
 } from '../services/dataService'
 import { icon } from '../icons'
@@ -28,7 +29,8 @@ import { Button } from '../components/Button'
 import { Dialog } from '../components/Dialog'
 import { EmptyState } from '../components/EmptyState'
 import { Field } from '../components/Field'
-import type { Session, Exercise, SetEntry, Template } from '../models'
+import { PartnerHandover } from '../components/PartnerHandover'
+import type { Session, Exercise, SetEntry, Template, TrainingPartner } from '../models'
 
 interface FormExercise {
   exerciseId: string
@@ -96,6 +98,7 @@ export function SessionDetail() {
   // Översikten direkt efter Slutför (?klart=1): förra gången med samma program, nya rekord och kedjan
   const [summary, setSummary] = useState<{ previous: Session | null; records: SessionRecord[]; windowBest: SessionRecord[]; chain: string } | null>(null)
   const [reopenable, setReopenable] = useState(false)
+  const [partner, setPartner] = useState<TrainingPartner | null>(null)
   const [editing, setEditing] = useState(false)
   const [allExercises, setAllExercises] = useState<Exercise[]>([])
   const perSide = perSideIds(allExercises)
@@ -152,6 +155,7 @@ export function SessionDetail() {
             notes: e.notes
           }))
           setFormExercises(formEx)
+          setPartner(await findPartnerOf(sess.id))
           if (!sess.cardio && new URLSearchParams(window.location.search).has('klart')) {
             const [sessions, histories] = await Promise.all([
               getAllSessions(),
@@ -588,6 +592,8 @@ export function SessionDetail() {
             </Card>
           )
         })()}
+
+        {partner && <PartnerHandover partner={partner} date={session.date} program={session.templateName} />}
 
         {reopenable && (
           <div class="session-reopen">

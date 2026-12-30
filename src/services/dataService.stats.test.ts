@@ -417,6 +417,7 @@ describe('export, import och rensning', () => {
     await db.put('settings', { key: 'server-revision', value: 3 })
     await db.put('settings', { key: 'owner-uid', value: 'uid' })
     await db.put('settings', { key: 'own-face', value: { owner: 'uid', image: 'data:' } })
+    await db.put('settings', { key: 'training-partner', value: { owner: 'uid', name: 'Julia', last: {} } })
     await db.put('settings', { key: 'backup-target', value: 'kvar' })
     const drafts: Record<string, string> = { 'beefcake-cardio-draft': '{}', 'beefcake-program-draft': '{}', 'annan-app': 'kvar' }
     Object.defineProperty(drafts, 'removeItem', { value: (key: string) => { delete drafts[key] } })

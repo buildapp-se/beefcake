@@ -155,6 +155,9 @@ describe('mergeGuestIntoAccount', () => {
     const bound = rebindDraft(draft, templates, exercises)
     expect(bound.templateId).toBe('g-ben')
     expect(bound.exercises.map(e => e.exerciseId)).toEqual(['acc-bank', 'g-bob', 'new-raderad', 'new-1'])
+    // Träningspartnerns övningar följer samma regel, annars slutar partnerns tur att träffa ägarens övning
+    const partner = { name: 'Julia', exercises: draft.exercises.map(({ exerciseId, exerciseName }) => ({ exerciseId, exerciseName, planned: [set], done: [] })) }
+    expect(rebindDraft({ ...draft, partner }, templates, exercises).partner?.exercises.map(e => e.exerciseId)).toEqual(['acc-bank', 'g-bob', 'new-raderad', 'new-1'])
     // Inget att ändra: ett fritt pass förblir fritt även om ett program heter Fritt pass
     expect(rebindDraft({ ...draft, templateId: '', templateName: 'Ben', exercises: [] }, templates, exercises).templateId).toBe('')
   })

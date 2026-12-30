@@ -12,6 +12,7 @@ import type {
   LegacySession,
   LegacyTemplateExercise,
   ActiveWorkout,
+  TrainingPartner,
   BodyWeight
 } from '../models'
 import type { SnapshotData } from '../lib/snapshot'
@@ -24,6 +25,7 @@ import { isISODate, localDateISO, parseLocalDate } from '../lib/date'
 import { epley1RM } from '../lib/exerciseMetrics'
 import { clearDraftBackup, newestDraft } from '../lib/draftBackup'
 import { OWN_FACE_KEY } from './faceService'
+import { PARTNER_KEY } from './partnerService'
 import { programSet, type LastPerformance } from '../lib/dayPlan'
 
 // Active Workout Service (pågående pass sparat lokalt i realtid)
@@ -372,6 +374,14 @@ export async function createSession(
   return session
 }
 
+/** Partnerns gjorda set i det senast slutförda passet, null när passet inte är det eller ingen var med. */
+export async function findPartnerOf(sessionId: string): Promise<TrainingPartner | null> {
+  const finished = await (await getDB()).get('activeWorkout', 'finished')
+  if (!finished?.partner || (finished.sessionId !== sessionId && finished.partnerOf !== sessionId)) return null
+  const exercises = finished.partner.exercises.filter(e => e.done.length > 0)
+  return exercises.length > 0 ? { ...finished.partner, exercises } : null
+}
+
 const REOPEN_HOURS = 12
 
 /** Går passet att fortsätta? Bara det senast slutförda, samma dag, orört sedan dess och utan ett nytt pass på gång. */
@@ -435,7 +445,7 @@ export async function updateSession(id: string, updates: Partial<Session>): Prom
   await tx.done
   // Ett redigerat pass är inte längre utkastet det kom ur: Fortsätt passet hade kastat redigeringen
   const finished = await db.get('activeWorkout', 'finished')
-  if (finished?.sessionId === id) await db.put('activeWorkout', { ...finished, sessionId: undefined })
+  if (finished?.sessionId === id) await db.put('activeWorkout', { ...finished, sessionId: undefined, partnerOf: id })
   syncCloudData()
 
   return updated
@@ -906,7 +916,7 @@ export async function hasUnsyncedChanges(): Promise<boolean> {
 }
 
 /**
- * Utloggning tömmer enheten: passen, det pågående passet, det egna ansiktet, serverrevisionen och
+ * Utloggning tömmer enheten: passen, det pågående passet, det egna ansiktet, träningspartnern, serverrevisionen och
  * kontomärket. Nästa konto på samma enhet startar från sin egen D1-snapshot, aldrig
  * från förra kontots (OWASP 2026-09-16, A01). Säkerhetskopians filhandtag är
  * enhetens och lämnas.
@@ -917,7 +927,7 @@ export async function signOutAndClear(): Promise<void> {
   const tx = db.transaction([...SNAPSHOT_STORES, 'settings', 'activeWorkout'], 'readwrite')
   await Promise.all([
     ...SNAPSHOT_STORES.map(store => tx.objectStore(store).clear()),
-    ...[...CLOUD_SETTING_KEYS, OWN_FACE_KEY].map(key => tx.objectStore('settings').delete(key)),
+    ...[...CLOUD_SETTING_KEYS, OWN_FACE_KEY, PARTNER_KEY].map(key => tx.objectStore('settings').delete(key)),
     tx.objectStore('activeWorkout').clear()
   ])
   await tx.done

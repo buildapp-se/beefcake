@@ -26,7 +26,9 @@ import { setCompletedInSuperset, supersetGroup, unlinkAt } from '../lib/superset
 import { startRestTimer, stopRestTimer, triggerHaptic } from '../services/timerService'
 import { formatDateCompact, formatDateShort, isISODate, mondayISO } from '../lib/date'
 import { bySets, formatSet, joinSetTexts, formatSetCompact, formatWeight, parseDecimal } from '../lib/format'
-import { barWeightFor, formatPlatesPerSide } from '../lib/plates'
+import { barLoad, barWeightFor, formatBarLoad, pairPlates, plateChange, type BarLoad } from '../lib/plates'
+import { barPartnerWeight, changePartnerSet, currentSet, finishTurn, possessive, startTurn, undoTurn } from '../lib/partner'
+import { loadRememberedPartner, rememberPartner, type RememberedPartner } from '../services/partnerService'
 import { beatTarget, beatTargetText, winOf, winText, type BeatContext, type Win } from '../lib/beatTarget'
 import { epley1RM } from '../lib/exerciseMetrics'
 import { correctable, justCompleted, nextUp, shapeKey, type JustDone } from '../lib/restView'
@@ -50,6 +52,8 @@ import { Field } from '../components/Field'
 import { PlateCalculatorModal } from '../components/PlateCalculator'
 import { RestTimer } from '../components/RestTimer'
 import { RestNext } from '../components/RestNext'
+import { PartnerTurn } from '../components/PartnerTurn'
+import { PartnerDialog } from '../components/PartnerDialog'
 import { QuickFinish } from '../components/QuickFinish'
 import { LoadStepper } from '../components/LoadStepper'
 import { SetDock } from '../components/SetDock'
@@ -62,7 +66,7 @@ import { useNewDay } from '../components/useNewDay'
 import { useBeefcakeStreak } from '../components/BeefcakeBadge'
 import { isCloudSyncConfigured } from '../services/cloudSyncService'
 import { announceGuestSave, useIsGuest } from '../components/LoginGate'
-import type { ActiveWorkout, Template, Exercise, ExerciseHistory, ExerciseProgression, TemplateExercise, SetEntry, ActiveSetEntry, SetType } from '../models'
+import type { ActiveWorkout, Template, Exercise, ExerciseHistory, ExerciseProgression, TemplateExercise, SetEntry, ActiveSetEntry, SetType, TrainingPartner, PartnerExercise } from '../models'
 
 // Knapptext för ett förslag: vikten, eller repsen när det är bara kroppen
 function targetLabel(target: { weight: number; reps: number }): string {
@@ -89,6 +93,13 @@ const SET_TYPE_LABELS: Record<SetType, string> = { normal: 'Normal', warmup: 'Up
 const SET_TYPE_ORDER: SetType[] = ['normal', 'warmup', 'drop', 'failure']
 // Vilotid per övning, minuter. Standard (inget val) är timerns snabbval.
 const REST_MINUTES = [1, 1.5, 2, 3, 4, 5]
+
+interface OnBar {
+  exerciseId: string
+  plates: number[]
+  /** Läget före partnerns set, för Ångra */
+  before?: OnBar | null
+}
 
 export interface LogFormExercise {
   exerciseId: string
@@ -146,6 +157,8 @@ export function LogSession() {
   const pristineRef = useRef<LogFormExercise[] | null>(null)
   // Efter Klar ska nästa set synas ovanför panelen
   const scrollToSetRef = useRef<'next' | 'resume' | null>(null)
+  // Knappen du tryckte på försvinner när turen går över: fokus följer med till den nya rubriken
+  const focusTurnRef = useRef(false)
   useEffect(() => {
     const why = scrollToSetRef.current
     if (!why) return
@@ -178,6 +191,10 @@ export function LogSession() {
   // Setet som nyss bockades, för −1 och +1 i den stora vilan. Glöms så fort listan ändrar form, så de aldrig träffar fel set
   const [justDone, setJustDone] = useState<JustDone | null>(null)
   useEffect(() => { if (justDone && justDone.shape !== shapeKey(exercises)) setJustDone(null) }, [exercises, justDone])
+  // Träna två: partnern följer utkastet, och skivorna som senast visades för ett gjort set är de som sitter på stången
+  const [partner, setPartner] = useState<TrainingPartner | null>(null)
+  const [partnerOpen, setPartnerOpen] = useState<{ remembered: RememberedPartner | null } | null>(null)
+  const [onBar, setOnBar] = useState<OnBar | null>(null)
   const [plateCalcModal, setPlateCalcModal] = useState<{ isOpen: boolean; weight: number; barWeight: number; exIdx: number; setIdx: number }>({
     isOpen: false,
     weight: 60,
@@ -266,6 +283,7 @@ export function LogSession() {
       setLoading(true)
       setError(null)
       ownDraftRef.current = null
+      dropPartner()
       const urlParams = new URLSearchParams(window.location.search)
       const fromSessionId = urlParams.get('from')
       const templateParam = urlParams.get('template')
@@ -351,6 +369,7 @@ export function LogSession() {
           setDate(activeDraft.date)
           setStartTime(activeDraft.startTime)
           setDayLoad(activeDraft.dayLoad ?? 1)
+          setPartner(activeDraft.partner ?? null)
           setGapDays(gapFor(activeDraft.templateId, activeDraft.templateName))
           void fetchPreviousPerformances(activeDraft.exercises.map(e => e.exerciseId), activeDraft.templateName)
         }
@@ -364,6 +383,7 @@ export function LogSession() {
         setStartTime(activeDraft.startTime || nowISO())
         setExercises(activeDraft.exercises)
         setDayLoad(activeDraft.dayLoad ?? 1)
+        setPartner(activeDraft.partner ?? null)
         setGapDays(gapFor(activeDraft.templateId, activeDraft.templateName))
         // Tillbaka på setet på tur, även om det inte är passets första obockade
         const focus = activeDraft.focus && activeDraft.exercises[activeDraft.focus.exIdx]?.setEntries[activeDraft.focus.setIdx] ? activeDraft.focus : null
@@ -456,7 +476,8 @@ export function LogSession() {
       exercises: exercises.map((e, idx) => ({ ...e, order: idx })),
       startTime,
       ...(focusedSet ? { focus: focusedSet } : {}),
-      ...(dayLoad === 1 ? {} : { dayLoad })
+      ...(dayLoad === 1 ? {} : { dayLoad }),
+      ...(partner ? { partner } : {})
     } : null
     if (draft) writeDraftBackup(draft)
     void (async () => {
@@ -479,7 +500,7 @@ export function LogSession() {
       console.error('Kunde inte spara utkastet:', err)
       setNotStored(true)
     })
-  }, [exercises, date, selectedTemplateId, startTime, loading, templates, error, dayLoad, focusedSet])
+  }, [exercises, date, selectedTemplateId, startTime, loading, templates, error, dayLoad, focusedSet, partner])
 
   // Två flikar på samma utkast: har en annan flik slutfört eller avbrutit passet är utkastet
   // borta (eller ett annat). Då får den här fliken varken återskapa det eller spara passet igen.
@@ -488,6 +509,7 @@ export function LogSession() {
     setError(ownDraftRef.current === null ? OTHER_DRAFT_MESSAGE : DRAFT_TAKEN_MESSAGE)
     ownDraftRef.current = null
     setExercises([])
+    dropPartner()
   }
 
   function draftTakenElsewhere(): Promise<boolean> {
@@ -505,6 +527,7 @@ export function LogSession() {
       setDate(other.date)
       setSelectedTemplateId(other.templateId)
       setDayLoad(other.dayLoad ?? 1)
+      setPartner(other.partner ?? null)
       setFocusedSet(other.focus ?? null)
     }
     window.addEventListener('storage', onStorage)
@@ -762,6 +785,7 @@ export function LogSession() {
   // Template switch handler with race-condition prevention
   async function handleSelectTemplate(newTemplateId: string) {
     setSelectedTemplateId(newTemplateId)
+    dropPartner()
     setOpenExercises(new Set([0]))
     activeTemplateRequestRef.current = newTemplateId
 
@@ -811,6 +835,11 @@ export function LogSession() {
       // Alla set som bockades nu, supersetets också, den tryckta övningen först
       const done = justCompleted(exercises, newExercises, exerciseIdx)
       setJustDone({ sets: done, shape: shapeKey(newExercises) })
+      if (partner) {
+        const refs = done.filter(({ exIdx, setIdx: si }) => isWorkSet(newExercises[exIdx].setEntries[si]))
+        setPartner(startTurn(partner, refs.map(r => newExercises[r.exIdx].exerciseId)))
+        setOnBar(theOnlyBar(refs.map(r => ({ exerciseId: newExercises[r.exIdx].exerciseId, load: ownLoad(newExercises[r.exIdx].exerciseId, newExercises[r.exIdx].setEntries[r.setIdx].weight) }))))
+      }
       const wins = done.flatMap(({ exIdx, setIdx: si }) => {
         const win = winAt(newExercises, exIdx, si, true)
         return win ? [{ after: newExercises, exIdx, win }] : []
@@ -843,7 +872,73 @@ export function LogSession() {
           focusExercise(newExercises, nextIndex)
         }
       }
+    } else if (partner?.exercises.some(e => e.up && e.exerciseId === ex.exerciseId)) {
+      // Felbockat: då är det inte partnerns tur än. Gjorda partnerset ligger kvar
+      setPartner(startTurn(partner, []))
     }
+  }
+
+  function dropPartner() {
+    setPartner(null)
+    setOnBar(null)
+  }
+
+  const barOf = (exerciseId: string) => {
+    const meta = allExercises.find(e => e.id === exerciseId)
+    return barWeightFor(meta?.equipment, meta?.barWeight)
+  }
+
+  // Skivorna för din vikt. Kör partnern samma övning delar ni de inre, se pairPlates
+  function ownLoad(exerciseId: string, weight: number): BarLoad | null {
+    const bar = barOf(exerciseId)
+    if (bar === null || weight <= 0) return null
+    const shared = partner?.exercises.find(e => e.exerciseId === exerciseId)
+    return shared ? pairPlates(weight, barPartnerWeight(shared), bar)[0] : barLoad(weight, bar)
+  }
+
+  function partnerLoad(e: PartnerExercise): BarLoad | null {
+    const bar = barOf(e.exerciseId)
+    const weight = barPartnerWeight(e)
+    if (bar === null || weight <= 0) return null
+    const mine = setsToday(exercises, e.exerciseId).filter(isWorkSet)
+    const own = mine.find(s => !s.completed) ?? mine[mine.length - 1]
+    return own ? pairPlates(weight, own.weight, bar)[0] : barLoad(weight, bar)
+  }
+
+  // Vad som sitter på stången går bara att följa när en enda övning i turen har en
+  function theOnlyBar(rows: { exerciseId: string; load: BarLoad | null }[]): OnBar | null {
+    const bars = rows.flatMap(r => r.load ? [{ exerciseId: r.exerciseId, plates: r.load.plates }] : [])
+    return bars.length === 1 ? bars[0] : null
+  }
+
+  function plateTexts(exerciseId: string, load: BarLoad | null, onlyBar: boolean): { plates: string | null; change: string | null } {
+    if (!load) return { plates: null, change: null }
+    return {
+      plates: `På stången: ${formatBarLoad(load, barOf(exerciseId) ?? 0)}`,
+      change: onlyBar && onBar?.exerciseId === exerciseId ? plateChange(onBar.plates, load.plates) : null
+    }
+  }
+
+  // Samma spärr som Klar: knappen dyker upp under en tumme som nyss tryckt
+  function takeTurn(next: () => void) {
+    if (Date.now() - lastDoneRef.current <= DOUBLE_TAP_MS) return
+    lastDoneRef.current = Date.now()
+    focusTurnRef.current = true
+    next()
+    triggerHaptic(50)
+  }
+
+  function handlePartnerDone() {
+    if (!partner) return
+    const bar = theOnlyBar(partner.exercises.filter(e => e.up).map(e => ({ exerciseId: e.exerciseId, load: partnerLoad(e) })))
+    setOnBar(prev => bar && { ...bar, before: prev })
+    setPartner(finishTurn(partner, id => setsToday(exercises, id).some(s => !s.completed && isWorkSet(s))))
+  }
+
+  function handlePartnerUndo() {
+    if (!partner) return
+    setOnBar(prev => prev?.before ?? null)
+    setPartner(undoTurn(partner))
   }
 
   // Setet på tur blir övningens första obockade
@@ -1141,6 +1236,9 @@ export function LogSession() {
       stopRestTimer()
       setSaved(true)
       setExercises([])
+      // Bara förslaget till nästa gång: ett fel här får inte se ut som att passet inte sparades
+      if (partner) await rememberPartner(partner, name => validExercises.find(e => e.exerciseName === name)?.exerciseId).catch(err => console.error('Kunde inte minnas partnerns vikter:', err))
+      dropPartner()
       await clearActiveWorkout()
       triggerHaptic([60, 40, 100])
       // Rakt till det sparade passet: översikten överst visar volymen mot förra gången, rekord och kedjan
@@ -1210,6 +1308,16 @@ export function LogSession() {
     }
   }
 
+  const canPair = exercises.some(e => e.exerciseName.trim())
+
+  async function openPartner() {
+    const remembered = await loadRememberedPartner().catch(err => {
+      console.error('Kunde inte läsa partnerns vikter:', err)
+      return null
+    })
+    setPartnerOpen({ remembered })
+  }
+
   function openPlateCalculator(weight: number, barWeight: number, exIdx: number, setIdx: number) {
     setPlateCalcModal({ isOpen: true, weight, barWeight, exIdx, setIdx })
   }
@@ -1248,7 +1356,7 @@ export function LogSession() {
   const next = nextUp(exercises, { exIdx: curEx, setIdx: curSet })
   const canBigRest = phone && logSettings.bigRest && next.length > 0 && !notStored && !pendingStart
   const bigRest = canBigRest && restOpen && !loading && !error
-  const dialogOpen = cancelDialogOpen || finishDialogOpen || switchTo !== null || picker !== null || plateauItems !== null || plateCalcModal.isOpen
+  const dialogOpen = partnerOpen !== null || cancelDialogOpen || finishDialogOpen || switchTo !== null || picker !== null || plateauItems !== null || plateCalcModal.isOpen
   // Det som ligger bakom vilan ska inte gå att nå med tangentbord eller skärmläsare. Listan själv får inert i JSX,
   // för dialogerna bor i den och behöver fokus i samma rendering som de öppnas
   useLayoutEffect(() => {
@@ -1259,6 +1367,17 @@ export function LogSession() {
     behind.forEach(el => { el.inert = true })
     return () => behind.forEach(el => { el.inert = false })
   }, [bigRest, dialogOpen])
+
+  // Träna två: partnerns tur, eller din igen när partnern nyss blev klar
+  const partnerUp = partner?.exercises.filter(e => e.up) ?? []
+  const ownTurn = partnerUp.length === 0 && !!partner?.exercises.some(e => e.undo)
+  const partnerCard = !bigRest && !loading && !error && (partnerUp.length > 0 || ownTurn)
+  useLayoutEffect(() => {
+    if (focusTurnRef.current) document.querySelector<HTMLElement>('.turn-title')?.focus({ preventScroll: true })
+    focusTurnRef.current = false
+  }, [partner])
+  // Efter rullningen till nästa set ovan: är partnern på tur är det kortet som ska synas
+  useEffect(() => { if (partnerCard) document.querySelector('.partner-card')?.scrollIntoView({ block: 'nearest' }) }, [partnerCard, partner])
 
   // Volym räknas på avbockade set: siffran ska visa vad du lyft, inte vad du planerat
   const totalVolume = exercisesVolume(exercises.map(e => ({ ...e, setEntries: e.setEntries.filter(s => s.completed) })), perSideIds(allExercises))
@@ -1310,6 +1429,56 @@ export function LogSession() {
 
   const rpeOptions = Array.from({ length: 11 }, (_, i) => 5 + i * 0.5)
 
+  const partnerTurn = partner && partnerUp.length > 0 && (() => {
+    const loads = partnerUp.map(partnerLoad)
+    const onlyBar = loads.filter(Boolean).length === 1
+    return <PartnerTurn
+      title={`${possessive(partner.name)} tur`}
+      doneLabel={`${partner.name} klar`}
+      onDone={() => takeTurn(handlePartnerDone)}
+      rows={partnerUp.map((e, i) => {
+        const set = currentSet(e) ?? e.done[e.done.length - 1]
+        const perSide = allExercises.find(x => x.id === e.exerciseId)?.perSide
+        return {
+          name: e.exerciseName,
+          setLabel: `set ${e.done.length + 1} av ${e.planned.length}`,
+          text: formatSet(set) + (perSide ? ' per sida' : ''),
+          ...plateTexts(e.exerciseId, loads[i], onlyBar),
+          weight: set.weight,
+          reps: set.reps,
+          kgStep: barOf(e.exerciseId) !== null ? 2.5 : 1,
+          onStep: (field, delta) => setPartner(changePartnerSet(partner, e.exerciseId, field === 'weight'
+            ? { weight: Math.min(500, Math.max(0, Math.round((set.weight + delta) * 100) / 100)) }
+            : { reps: Math.min(999, Math.max(1, set.reps + delta)) }))
+        }
+      })}
+    />
+  })()
+
+  const nextIsNew = !!justDone && next.length > 0 && !justDone.sets.some(s => s.exIdx === next[0].exIdx)
+  const nextOnlyBar = next.filter(({ exIdx, setIdx }) => ownLoad(exercises[exIdx].exerciseId, exercises[exIdx].setEntries[setIdx].weight)).length === 1
+  const nextSets = next.map(({ exIdx, setIdx }) => {
+    const ex = exercises[exIdx]
+    const set = ex.setEntries[setIdx]
+    const load = ownLoad(ex.exerciseId, set.weight)
+    const suggestion = suggestionFor(ex)
+    const nudge = nudgeFor(ex)
+    return {
+      name: ex.exerciseName || 'Ny övning',
+      setLabel: setLabel(ex, setIdx),
+      text: formatSet(set) + (allExercises.find(e => e.id === ex.exerciseId)?.perSide ? ' per sida' : ''),
+      ...(ownTurn ? plateTexts(ex.exerciseId, load, nextOnlyBar) : { plates: load && formatBarLoad(load, barOf(ex.exerciseId) ?? 0) }),
+      offer: suggestion ? { label: `Ta ${targetLabel(suggestion)}`, take: () => takeSuggestion(exIdx) }
+        : nudge ? { label: `Ta ${targetLabel(nextStep(nudge, nudge.step))}`, take: () => takeNudge(exIdx, nudge) }
+        : null
+    }
+  })
+  const ownTurnProps = partner && ownTurn ? {
+    title: next.length === 0 ? `${partner.name} är klar` : nextIsNew ? 'Din tur, nästa övning' : 'Din tur',
+    undoLabel: `Ångra ${possessive(partner.name)} set`,
+    onUndo: () => takeTurn(handlePartnerUndo)
+  } : undefined
+
   return (
     <div class={`log-session-layout ${exercises.length > 0 ? 'has-dock' : ''}`}>
       {/* Sidopanel på dator, fast ovanför menyn på telefon */}
@@ -1337,26 +1506,15 @@ export function LogSession() {
               : current.completed ? { label: 'Till nästa set', onClick: () => { if (firstLeft !== -1) { setOpenExercises(prev => new Set(prev).add(firstLeft)); focusExercise(exercises, firstLeft) } }, disabled: firstLeft === -1 }
               : { label: 'Klar', onClick: () => { if (Date.now() - lastDoneRef.current > DOUBLE_TAP_MS) toggleSetCompleted(curEx, curSet) } }}
           />}
-          <RestTimer big={bigRest} canBig={canBigRest} onBig={setRestOpen}>
+          {/* Utanför både vilan och listan, som turas om att vara inert */}
+          <span class="visually-hidden" role="status">{partner && partnerUp.length > 0 ? `${possessive(partner.name)} tur, ${partnerUp.map(e => `${e.exerciseName} set ${e.done.length + 1}`).join(', ')}` : ownTurnProps?.title ?? ''}</span>
+          <RestTimer big={bigRest} canBig={canBigRest} onBig={setRestOpen} waiting={partnerUp.length > 0}>
+            {bigRest && partnerTurn}
             {bigRest && <RestNext
-              newExercise={!!justDone && !justDone.sets.some(s => s.exIdx === next[0].exIdx)}
-              next={next.map(({ exIdx, setIdx }) => {
-                const ex = exercises[exIdx]
-                const set = ex.setEntries[setIdx]
-                const meta = allExercises.find(e => e.id === ex.exerciseId)
-                const bar = barWeightFor(meta?.equipment, meta?.barWeight)
-                const suggestion = suggestionFor(ex)
-                const nudge = nudgeFor(ex)
-                return {
-                  name: ex.exerciseName || 'Ny övning',
-                  setLabel: setLabel(ex, setIdx),
-                  text: formatSet(set) + (meta?.perSide ? ' per sida' : ''),
-                  plates: bar !== null && set.weight > 0 ? formatPlatesPerSide(set.weight, bar) : null,
-                  offer: suggestion ? { label: `Ta ${targetLabel(suggestion)}`, take: () => takeSuggestion(exIdx) }
-                    : nudge ? { label: `Ta ${targetLabel(nextStep(nudge, nudge.step))}`, take: () => takeNudge(exIdx, nudge) }
-                    : null
-                }
-              })}
+              newExercise={nextIsNew}
+              compact={partnerUp.length > 0}
+              turn={ownTurnProps}
+              next={nextSets}
               done={correctable(justDone, exercises).map(({ exIdx, setIdx }) => {
                 const ex = exercises[exIdx]
                 const set = ex.setEntries[setIdx]
@@ -1376,6 +1534,7 @@ export function LogSession() {
               <summary aria-label="Fler passåtgärder">⋯</summary>
               <div class="log-actions-list">
                 <button type="button" disabled={unnamedWithSets || !dateValid} onClick={() => { setQuickOpen(true); setActionsOpen(false) }}>Snabblogga passet</button>
+                {canPair && <button type="button" onClick={() => { void openPartner(); setActionsOpen(false) }}>{partner ? `Ändra ${possessive(partner.name)} vikter` : 'Träna två'}</button>}
                 <button type="button" onClick={() => { setShowSaveTemplate(v => !v); setActionsOpen(false) }}>{showSaveTemplate ? 'Dölj programsparning' : 'Spara som nytt program'}</button>
                 <button type="button" class="text-danger" onClick={() => { setCancelDialogOpen(true); setActionsOpen(false) }}>Avbryt pass</button>
               </div>
@@ -1397,6 +1556,7 @@ export function LogSession() {
               {templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
           </div>
+          {canPair && <button type="button" class="partner-open" onClick={() => void openPartner()}>{partner ? `Tränar med ${partner.name}` : 'Träna två'}</button>}
         </div>
 
         {pendingStart && (
@@ -1408,6 +1568,10 @@ export function LogSession() {
             </div>
           </Card>
         )}
+
+        {partnerCard && <Card class="mb partner-card">
+          {partnerTurn || <RestNext newExercise={false} next={nextSets} done={[]} turn={ownTurnProps} />}
+        </Card>}
 
         {/* Övningslista */}
         <div class="exercise-section mb">
@@ -1793,7 +1957,7 @@ export function LogSession() {
                             class="plate-line"
                             onClick={() => openPlateCalculator(w, barWeight ?? 20, exIdx, ex.setEntries.findIndex(s => needsPlates(s) && s.weight === w))}
                           >
-                            <span class="tabular-nums">{formatWeight(w)} kg:</span> {formatPlatesPerSide(w, barWeight ?? 20)}
+                            <span class="tabular-nums">{formatWeight(w)} kg:</span> {formatBarLoad(ownLoad(ex.exerciseId, w) ?? barLoad(w, barWeight ?? 20), barWeight ?? 20)}
                           </button>
                         ))}
                       </div>
@@ -1923,6 +2087,16 @@ export function LogSession() {
             </div>
           </Dialog>
         )}
+
+        {partnerOpen && <PartnerDialog
+          exercises={exercises}
+          catalogue={allExercises}
+          partner={partner}
+          remembered={partnerOpen.remembered}
+          onSave={p => { setPartner(p); setPartnerOpen(null) }}
+          onRemove={() => { dropPartner(); setPartnerOpen(null) }}
+          onClose={() => setPartnerOpen(null)}
+        />}
 
         {quickOpen && exercises.length > 0 && !unnamedWithSets && (
           <QuickFinish exercises={exercises} saving={saving} failed={notStored} onSave={list => void finishSession(false, list)} onClose={() => setQuickOpen(false)} />

@@ -167,6 +167,25 @@ export interface ActiveExercise {
   load?: DayLoad
 }
 
+/** Träningspartnerns övning i det pågående passet. Rör aldrig ägarens pass, historik eller statistik. */
+export interface PartnerExercise {
+  exerciseId: string
+  exerciseName: string
+  /** Alla set, ett per rad. De första `done.length` är redan gjorda */
+  planned: SetEntry[]
+  done: SetEntry[]
+  /** Partnern är på tur med nästa set */
+  up?: boolean
+  /** Senaste setet går att ångra, tills du bockar ditt nästa */
+  undo?: boolean
+}
+
+/** Träna två, se src/lib/partner.ts. Sedan 2026-12-30. */
+export interface TrainingPartner {
+  name: string
+  exercises: PartnerExercise[]
+}
+
 export interface ActiveWorkout {
   id: string
   date: string
@@ -179,8 +198,12 @@ export interface ActiveWorkout {
   dayLoad?: DayLoad
   /** Setet på tur, så ett återupptaget pass öppnas där man var och inte på första övningen */
   focus?: { exIdx: number; setIdx: number }
+  /** Den du tränar ihop med. Följer utkastet till 'finished', aldrig till passet eller snapshoten */
+  partner?: TrainingPartner
   /** Bara på posten 'finished': passet som utkastet blev, se reopenSession */
   sessionId?: string
+  /** Bara på 'finished' när passet redigerats efteråt: `sessionId` är borta då, men partnerns set hör fortfarande hit */
+  partnerOf?: string
   /** Bara på 'finished' medan passet är öppnat igen: det sparade passet, som ett Avbryt ger tillbaka */
   session?: Session
   /** Bara på 'finished': pass som öppnats igen. De får inte komma tillbaka ur kontot vid en hopslagning */

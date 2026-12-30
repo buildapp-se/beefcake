@@ -1541,6 +1541,8 @@ body:has(.exercise-row-dragging) { -webkit-user-select: none; user-select: none;
 .log-session-meta input[type="date"] { width: auto; flex: 0 0 auto; }
 .log-session-meta select { flex: 1 1 0; min-width: min(6rem, 100%); }
 .log-session-hint { text-align: center; }
+.partner-open { min-height: var(--touch-target); padding: 0 var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: transparent; color: var(--text); font: inherit; font-size: var(--text-sm); font-weight: 600; overflow-wrap: anywhere; cursor: pointer; }
+.partner-open:hover { background: var(--surface-hover); }
 
 /* Inputs with Steppers */
 .input-with-steppers {
@@ -2068,6 +2070,27 @@ body:has(.exercise-row-dragging) { -webkit-user-select: none; user-select: none;
 .rest-done-set p { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: var(--text-sm); }
 .rest-done-set strong { white-space: nowrap; }
 .rest-done-set button { flex-shrink: 0; width: 60px; font-size: var(--text-lg); }
+/* Träna två: partnerns tur, i den stora vilan och som kort i listan. Skivorna är det enda som får färgas: dem går någon och hämtar. */
+.partner-turn .turn-title, .rest-next .turn-title { margin: 0; color: inherit; font-size: var(--text-lg); font-weight: 700; line-height: 1.3; }
+.turn-title:focus { outline: none; }
+.partner-turn { display: grid; gap: var(--space-2); font-variant-numeric: tabular-nums; }
+.partner-turn p:not(.plate-change) { margin: 0; overflow-wrap: anywhere; }
+.partner-turn-set + .partner-turn-set { padding-top: var(--space-2); border-top: 1px solid currentColor; }
+.plate-change { justify-self: start; width: fit-content; margin: 4px 0; padding: 2px var(--space-2); border-radius: var(--radius-sm); background: var(--brand-cream); color: var(--brand-ink); font-size: var(--text-lg); font-weight: 700; }
+.rest-view-over .plate-change { background: var(--brand-ink); color: var(--brand-cream); }
+.partner-turn-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: var(--space-2); }
+.partner-turn button, .partner-card .turn-undo { min-width: 0; min-height: 48px; padding: 0 2px; border: 1px solid currentColor; border-radius: var(--radius-sm); background: transparent; color: inherit; font: inherit; font-size: var(--text-sm); font-weight: 700; cursor: pointer; }
+.partner-turn button:disabled { opacity: 0.45; cursor: default; }
+.partner-turn .partner-turn-done { min-height: 56px; border-color: var(--brand-cream); background: var(--brand-cream); color: var(--brand-ink); font-size: var(--text-lg); font-weight: 800; }
+.rest-next .turn-undo { justify-self: start; min-height: 44px; margin-top: var(--space-2); padding: 0 var(--space-3); font-size: var(--text-sm); }
+.rest-next-compact { margin: 0; font-size: var(--text-sm); overflow-wrap: anywhere; }
+/* Två likadana stora knappar är en för mycket: Klar i panelen räknar ditt set, och nu är det partnerns som väntar */
+.has-dock:has(.partner-turn) .dock-go:not(:hover) { background: transparent; color: var(--surface-deep-text); }
+.partner-card { background: var(--surface-deep); color: var(--timer-text); }
+.partner-card :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.partner-card .partner-turn, .partner-card .rest-next { max-width: 480px; }
+/* Partnern är på tur: klockan lämnar plats så att allt syns utan att rulla */
+.rest-view:has(.partner-turn) .rest-view-clock { font-size: min(18vw, 64px); }
 /* Låg telefon: klockan bredvid Visa listan, så att −1 och +1 syns utan att rulla */
 @media (max-height: 640px) {
   .rest-view { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr; align-content: start; column-gap: var(--space-2); row-gap: 4px; }

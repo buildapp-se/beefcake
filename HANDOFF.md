@@ -5,8 +5,10 @@ currentGoal: "Nya loggvyn (2026-12-22), offlinesynken och ensidiga övningar är
 nextAction: "Ta de öppna P0 och P1 i BACKLOG. Den nya loggvyn är inte provad på telefon, Patrik hör av sig vid fel (2026-12-28)."
 blockers:
   - "Firebase: Julia kan logga in på buildapp.se, så domänen fungerar; det är inte verifierat om sign-up är avstängt"
-reviewedAt: 2026-12-29
+reviewedAt: 2026-12-30
 ---
+
+**2026-12-30, Träna två (gren `forska12/2026-12-30`, worktree `C:\dev\_wt\beefcake-1230c`, pågår).** Träningspartnern i loggvyn, i passet efteråt och i `/snabb`. Bara klienten.
 
 **2026-12-29, prov av kroppsfiguren (gren `forska9-prov/2026-12-29`, worktree `C:\dev\_wt\beefcake-1229kr`, klar).** Tre fel i visningen rättade, detaljer i BACKLOG under Byggt, reglerna i CONTEXT. Bara klienten, Workern orörd. **Fråga till Patrik:** ska Leg curl och Benspark baksida räknas till Bakre kedjan, så att baksidan av låret färgas? Det ändrar också Statistik. Smakfrågorna i stycket under gäller fortfarande. **Inte prövat:** telefon, riktigt konto mot D1.
 

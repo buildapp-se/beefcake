@@ -10,6 +10,8 @@ export interface QuickRow {
   weight: string
   /** Seten som de är, när de skiljer sig åt: raden kan bara visa ett värde */
   detail?: string
+  /** Seten ur en passlänk: en orörd rad sparar precis dem */
+  lifted?: SetEntry[]
 }
 
 export const toRow = (name: string, set: SetEntry, exerciseId?: string): QuickRow =>
