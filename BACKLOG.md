@@ -65,7 +65,9 @@
 - [ ] `[P3]` `needs-triage` Skärmen tänd hela passet, inte bara under vilan (jämförelsen 2026-12-29). Få rader kod, men kostar batteri och märks knappt
 - [ ] `[P3]` `needs-triage` Vilans slut som tal i hörlurarna, till exempel "Vilan är slut. Snedbänk 60 kilo, 10 reps" (jämförelsen 2026-12-29). Webbläsarens egen röst kostar inget, men den svenska rösten skiljer mellan telefoner och måste provas på en riktig iPhone
 - [ ] `[P3]` `needs-triage` Nästa set och vilan på låsskärmen (jämförelsen 2026-12-29). Andra appar gör det som riktiga telefonappar; webb-push är bortvalt 2026-12-28
-- [ ] `[P3]` Plattraden avrundar resten fel: 102,75 kg på skivstång säger "0,26 kg saknas" fast det är 0,25 (`calculatePlates` i `src/lib/plates.ts` rundar per sida). Sett i Chromium 2026-12-29
+- [ ] `[P3]` `needs-triage` Egna skivor hemma: ange vilka du har, så att appen aldrig föreslår en laddning som inte går. Nästa steg efter Träna två, som för 40 och 60 kg behöver två par tior
+- [ ] `[P3]` `needs-triage` Två telefoner som följer samma pass live. Avrått 2026-12-30: ny serverkod och löpande anrop på den delade Cloudflare-kvoten
+- [x] `[P3]` (2026-12-30, enhetstest i `plates.test.ts`) Plattraden avrundar resten fel: 102,75 kg på skivstång säger "0,26 kg saknas" fast det är 0,25 (`calculatePlates` i `src/lib/plates.ts` rundar per sida). Sett i Chromium 2026-12-29
 
 - [ ] `[P3]` `needs-triage` Inställningar är en lång sida på telefon (ungefär 2 600 px, nio kort eller fler): samla korten i grupper med det dagliga först (jämförelsen 2026-12-29)
 - [ ] `[P3]` Hem på dator (1 280 px, mörkt): axe ger kontrast på programbrickan i Senaste pass (`.badge-primary` på en rad under musen) och att sidan saknar h1. Sett 2026-12-29 vid bygget av eget ansikte, som inte rör dem
@@ -74,6 +76,10 @@
 
 ## Byggt
 
+- Träna två (2026-12-30, gren `forska12/2026-12-30`): partnerns tur, skivbytet och passet vidare med länk. Beteendet i CONTEXT. Jämfört med åtta appar: amp och Tonal turas om mellan två, på egna maskiner. Enhetstester för skivor, turer, länk (över 20 avvisade) och lagring
+  - Kört i Chromium på 393 px med 60 och 40 kg: "Ta av 10 per sida", omladdning mitt i turen, "Lägg på 10 per sida". Pass och historik blev identiska med samma pass utan partner. Länken sparade exakt partnerns set i en tom webbläsare, erbjöds inte igen, och en trasig länk sparade inget. Även som gäst
+  - Superset, testset, stora vilan av, liggande och 1 280 px ger kortet. axe 0 fel på 320, 393, 768 och 1 280 px. **Inte sett:** en riktig telefon
+  - Loggvyn är 10 px för bred på 320 px med 200 % text, med och utan partner. Fanns före, inte åtgärdat
 - Prov av kroppsfiguren (2026-12-29, gren `forska9-prov/2026-12-29`), av en session som inte byggt den. Tre fel, sedda före och borta efter i Chromium och WebKit (webbläsarskript, inget enhetstest). **Inte sett:** telefon, riktigt konto
   - På en telefon med 659 px synlig höjd låg svaret 63 px under bottenmenyns kant när hela figuren syntes: ett tryck på en muskel såg ut att inte göra något. Nu ligger svaret direkt under figuren och rullas fram vid behov, figuren syns samtidigt
   - På dator hoppade listan 361 px åt höger när figuren laddats (och på 768 px flyttades Senaste pass 61 px ned). Nu 0 px på 768, 900 och 1 280. Under 900 px ligger figuren överst, för bredvid den fick listan bara 122 till 183 px

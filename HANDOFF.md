@@ -8,7 +8,7 @@ blockers:
 reviewedAt: 2026-12-30
 ---
 
-**2026-12-30, Träna två (gren `forska12/2026-12-30`, worktree `C:\dev\_wt\beefcake-1230c`, pågår).** Träningspartnern i loggvyn, i passet efteråt och i `/snabb`. Bara klienten.
+**2026-12-30, Träna två (gren `forska12/2026-12-30`, worktree `C:\dev\_wt\beefcake-1230c`, klar).** Träningspartnern i loggvyn, i passet efteråt och i `/snabb`. Bara klienten. Reglerna i CONTEXT, bevisen i BACKLOG. Kvar för Patrik: ett riktigt pass ihop, och länken på partnerns iPhone.
 
 **2026-12-29, prov av kroppsfiguren (gren `forska9-prov/2026-12-29`, worktree `C:\dev\_wt\beefcake-1229kr`, klar).** Tre fel i visningen rättade, detaljer i BACKLOG under Byggt, reglerna i CONTEXT. Bara klienten, Workern orörd. **Fråga till Patrik:** ska Leg curl och Benspark baksida räknas till Bakre kedjan, så att baksidan av låret färgas? Det ändrar också Statistik. Smakfrågorna i stycket under gäller fortfarande. **Inte prövat:** telefon, riktigt konto mot D1.
 

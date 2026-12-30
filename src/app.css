@@ -2085,10 +2085,20 @@ body:has(.exercise-row-dragging) { -webkit-user-select: none; user-select: none;
 .rest-next .turn-undo { justify-self: start; min-height: 44px; margin-top: var(--space-2); padding: 0 var(--space-3); font-size: var(--text-sm); }
 .rest-next-compact { margin: 0; font-size: var(--text-sm); overflow-wrap: anywhere; }
 /* Två likadana stora knappar är en för mycket: Klar i panelen räknar ditt set, och nu är det partnerns som väntar */
-.has-dock:has(.partner-turn) .dock-go:not(:hover) { background: transparent; color: var(--surface-deep-text); }
-.partner-card { background: var(--surface-deep); color: var(--timer-text); }
+.has-dock:has(.partner-turn) .set-dock .dock-go:not(:disabled) { background: transparent; color: var(--surface-deep-text); }
+.partner-card { scroll-margin-top: var(--space-4); background: var(--surface-deep); color: var(--timer-text); }
 .partner-card :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .partner-card .partner-turn, .partner-card .rest-next { max-width: 480px; }
+/* Ryms inte allt på en låg telefon ligger knappen ändå kvar i nederkant */
+.rest-view .partner-turn-done { position: sticky; bottom: 0; }
+/* Liggande telefon: panelen täcker nästan hela skärmen. Medan partnern lyfter räcker Klar, så att kortet syns */
+@media (max-height: 500px) and (max-width: 900px) {
+  .has-dock:has(.partner-turn) :is(.dock-target, .dock-row:has(.dock-step)) { display: none; }
+  .has-dock .partner-card { padding: var(--space-3); }
+  .partner-card .partner-turn { grid-template-columns: minmax(0, 1fr) 200px; max-width: none; }
+  .partner-card .partner-turn > :not(.partner-turn-done) { grid-column: 1; }
+  .partner-card .partner-turn-done { grid-column: 2; grid-row: 1 / span 2; }
+}
 /* Partnern är på tur: klockan lämnar plats så att allt syns utan att rulla */
 .rest-view:has(.partner-turn) .rest-view-clock { font-size: min(18vw, 64px); }
 /* Låg telefon: klockan bredvid Visa listan, så att −1 och +1 syns utan att rulla */
@@ -2098,7 +2108,8 @@ body:has(.exercise-row-dragging) { -webkit-user-select: none; user-select: none;
   .rest-view-top h1 { font-size: var(--text-xs); }
   .rest-view-top button { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
   .rest-view-clock { grid-column: 1; grid-row: 2; place-items: center start; font-size: min(20vw, 80px); }
-  .rest-next, .rest-done { grid-column: 1 / -1; }
+  .rest-next, .rest-done, .partner-turn, .rest-next-compact { grid-column: 1 / -1; }
+  .rest-view:has(.partner-turn) .rest-view-clock { font-size: min(14vw, 48px); }
   .rest-next-load { font-size: 1.75rem; }
   .rest-done { padding-top: 4px; }
 }

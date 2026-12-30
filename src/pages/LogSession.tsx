@@ -1377,7 +1377,11 @@ export function LogSession() {
     focusTurnRef.current = false
   }, [partner])
   // Efter rullningen till nästa set ovan: är partnern på tur är det kortet som ska synas
-  useEffect(() => { if (partnerCard) document.querySelector('.partner-card')?.scrollIntoView({ block: 'nearest' }) }, [partnerCard, partner])
+  useEffect(() => {
+    const card = partnerCard ? document.querySelector('.partner-card') : null
+    const box = card?.getBoundingClientRect()
+    if (box && (box.top < 0 || box.bottom > window.innerHeight)) card?.scrollIntoView({ block: 'start' })
+  }, [partnerCard, partner])
 
   // Volym räknas på avbockade set: siffran ska visa vad du lyft, inte vad du planerat
   const totalVolume = exercisesVolume(exercises.map(e => ({ ...e, setEntries: e.setEntries.filter(s => s.completed) })), perSideIds(allExercises))
@@ -1555,8 +1559,8 @@ export function LogSession() {
               <option value="">Fritt pass</option>
               {templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
+            {canPair && <button type="button" class="partner-open" onClick={() => void openPartner()}>{partner ? `Tränar med ${partner.name}` : 'Träna två'}</button>}
           </div>
-          {canPair && <button type="button" class="partner-open" onClick={() => void openPartner()}>{partner ? `Tränar med ${partner.name}` : 'Träna två'}</button>}
         </div>
 
         {pendingStart && (

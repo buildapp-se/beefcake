@@ -301,8 +301,8 @@ export function RestTimer({ big = false, canBig = false, onBig, waiting = false,
           : <span>{formatTime(remaining)}</span>}
         {isActive && (
           <div class="rest-timer-adjust-group flex gap-sm justify-center mt-1">
-            <button type="button" class="btn btn-sm btn-secondary" onClick={() => adjustTime(-15)} aria-label="Minska 15 sekunder">-15s</button>
-            <button type="button" class="btn btn-sm btn-secondary" onClick={() => adjustTime(30)} aria-label="Öka 30 sekunder">+30s</button>
+            <button type="button" class="btn btn-sm btn-secondary" onClick={() => adjustTime(-15)} aria-label="-15s, minska vilan">-15s</button>
+            <button type="button" class="btn btn-sm btn-secondary" onClick={() => adjustTime(30)} aria-label="+30s, öka vilan">+30s</button>
           </div>
         )}
       </div>}

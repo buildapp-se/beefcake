@@ -35,7 +35,7 @@ CardioEntry      { minutes, km?, notes? }
 ExerciseHistory  { id, date, exerciseId, exerciseName, setEntries: SetEntry[], volume, sessionId }
 ActiveSetEntry   SetEntry plus { completed?, type?: 'normal'|'warmup'|'drop'|'failure' }; `calibration?` bor på SetEntry sedan 2026-10-11, `warmup?` sedan 2026-12-23
 ActiveExercise   { exerciseId, exerciseName, setEntries: ActiveSetEntry[], order, notes?, supersetWithNext? }
-ActiveWorkout    { id, date, templateId, templateName, exercises: ActiveExercise[], startTime, updatedAt, dayLoad? }
+ActiveWorkout    { id, date, templateId, templateName, exercises: ActiveExercise[], startTime, updatedAt, dayLoad?, partner? }
 BodyWeight       { date (YYYY-MM-DD, nyckel), kg }
 ```
 
@@ -81,6 +81,15 @@ Volym räknas alltid genom `src/lib/volume.ts`. Vikt 0 betyder kroppsvikt eller 
 **Snabbloggning** (sedan 2026-12-29): ett styrkepass i efterhand på `/snabb` (`QuickLog.tsx`, `?date=` förväljer datum), en rad per övning med set, reps och kg. Programmet på tur är förvalt och raderna fylls från förra gången (`quickSet` i `dayPlan.ts`: första setets vikt, lägsta antalet reps, så en orörd rad inte lovar mer än du gjorde). Urbockad övning sparas inte. Passet blir ett vanligt `Session` med ett set per rad, utan `durationMinutes`. `createSession` anropas med `keepDraft`, så ett pågående pass ligger kvar. Formuläret har inget utkast: lämnar du sidan börjar det om. Nås från "Snabblogga" på Hem och "Snabblogga i efterhand" i en tom loggvy, som tar med kalenderns datum.
 
 **Snabbloggning av ett pågående pass** (sedan 2026-12-29): "Snabblogga passet" i ⋯-menyn och under Slutför öppnar samma rader i en ruta (`QuickFinish.tsx`, delade rader i `QuickRows.tsx`) och slutför passet som vanligt, med starttid och anteckningar. Alla övningar med set är ibockade, urbockade sparas inte. `quickSets` skriver bara de tal som ändrats på raden, så ifyllda set behåller egna reps, RPE och uppvärmning; skiljer sig seten visas de under raden. Stängs rutan är passet orört. Med ett pågående pass visar `/snabb` en genväg hit (`/log?snabb=1`).
+
+**Träna två** (sedan 2026-12-30): två personer, en stång, en telefon. "Träna två" i loggvyns datumrad och i ⋯-menyn frågar efter namn och partnerns set, reps och vikt per övning (`PartnerDialog.tsx`). En tom vikt på en viktövning spärrar, 0 går att skriva.
+- Efter ditt Klar på ett arbetsset är partnern på tur (`PartnerTurn.tsx`): överst i den stora vilan, annars som ett kort överst i listan. "<Namn> klar" räknar setet. Går du vidare utan det räknas setet inte. Efteråt står det "Din tur", med Ångra tills du bockar nästa. Klar i panelen är då bara en kontur. Tar vilan slut på partnerns tur står det 0:00, inte "Kör!".
+- Har partnern fler set än du fortsätter turen efter ditt sista, tills du börjar på nästa övning. Uppvärmning ger ingen tur. Reglerna: `src/lib/partner.ts`, räknade per övning och inte per kort.
+- **Skivorna** (`pairPlates`): den lättare vikten lastas som vanligt och den tyngre är samma skivor plus skillnaden, så bara skillnaden flyttas ("Ta av 10 per sida"). Hela laddningen står alltid bredvid. Efter en omladdning, eller med två stänger i ett superset, visas bara laddningen. Plattraden i kortet följer samma regel.
+- **Partnerns set rör aldrig ditt pass, historiken, statistiken, snapshoten eller exporten.** De ligger i `ActiveWorkout.partner`, följer utkastet till `finished` och visas på passets sida tills nästa pass slutförs. Namn och senaste vikter ligger i `settings` under `training-partner` med kontots `owner-uid`, som `own-face`, och töms vid utloggning.
+- **Länken** (`src/lib/handover.ts`): "Skicka till <Namn>" delar `/snabb#pass=...`. Passet ligger i fragmentet, som inte skickas till servern, och bär inget personnamn. Mottagaren granskar och sparar själv. Innehållet valideras som främmande indata.
+- Ingen social funktion i den mening "Bygg inte" avser: inget flöde, inga profiler, ingen vänlista, inga delade program och inget på servern för paret. Det är två personer vid samma stång, och en persons egna set som lämnas till den personen.
+- Inte provat på en riktig telefon. På iPhone kan länken öppnas i Safari med annan lagring än appen på hemskärmen, och då behövs en inloggning där först.
 
 ## Data och seed
 
@@ -197,6 +206,8 @@ src/lib/exerciseMetrics.ts Epley-1RM, grafens mått per genomförande, rekord pe
 src/lib/warmup.ts         uppvärmningsset ur första arbetssetet
 src/lib/progression.ts    höjningsförslaget: platå, steg per utrustning, nästa vikt ur ett AMRAP-set
 src/lib/sessionSummary.ts passöversikten efter Slutför: förra gången, nya rekord, bäst på 12 veckor, passets längd
+src/lib/partner.ts        Träna två: vems tur, räkna och ångra partnerns set
+src/lib/handover.ts       Träna två: passlänken, kodning och validering
 src/lib/restView.ts       den stora vilan: setet du nyss gjorde, vad som kommer härnäst
 src/lib/beatTarget.ts     raden om vad som slår ditt bästa på 12 veckor, och märket Bäst
 src/lib/yearRecap.ts      Ditt träningsår: årets summor, kedja, ökningar och raden på Hem
@@ -220,7 +231,7 @@ server/migrations/          D1-schema: snapshots, reminders, write_quota, client
 src/pages/                Home, LogSession, LogCardio (/cardio), QuickLog (/snabb), Templates, History, SessionDetail, ExerciseDetail, ExerciseDatabase (/ovningar), Stats, YearRecap (/aret), Settings (export, import, kroppsvikt)
 ```
 
-Rutter: `/` · `/log` (stödjer `?from=<sessionId>`, `?template=<id eller namn>` (`findProgram`: Program skickar id, Hem namn) och `?date=<YYYY-MM-DD>`) · `/cardio` (`?date=`, `?id=`) · `/snabb` (`?date=`) · `/templates` · `/history` · `/history/:id` · `/exercises/:id` (egen övning, statistik) · `/ovningar` (databasen, stödjer `?q=`) · `/ovningar/:id` · `/stats` · `/aret` (`?ar=`) · `/settings`. GitHub Pages saknar SPA-fallback, så `scripts/spa-routes.mjs` (sist i `npm run build`) kopierar `index.html` till en `.html` per fast rutt (svar 200): en ny fast rutt ska in i listan där. Samma skript skriver `404.html` som en kopia av appen (sedan 2026-11-24), så rutter med id öppnas vid första besöket (svar 404, rätt sida) och en okänd adress får appens "Sidan hittades inte".
+Rutter: `/` · `/log` (stödjer `?from=<sessionId>`, `?template=<id eller namn>` (`findProgram`: Program skickar id, Hem namn) och `?date=<YYYY-MM-DD>`) · `/cardio` (`?date=`, `?id=`) · `/snabb` (`?date=`, `#pass=` ur Träna två) · `/templates` · `/history` · `/history/:id` · `/exercises/:id` (egen övning, statistik) · `/ovningar` (databasen, stödjer `?q=`) · `/ovningar/:id` · `/stats` · `/aret` (`?ar=`) · `/settings`. GitHub Pages saknar SPA-fallback, så `scripts/spa-routes.mjs` (sist i `npm run build`) kopierar `index.html` till en `.html` per fast rutt (svar 200): en ny fast rutt ska in i listan där. Samma skript skriver `404.html` som en kopia av appen (sedan 2026-11-24), så rutter med id öppnas vid första besöket (svar 404, rätt sida) och en okänd adress får appens "Sidan hittades inte".
 
 Loggvyn startar timern genom att skicka `beefcake-start-timer` på `window`; `RestTimer` lyssnar. På andra sidor är den monterad dold i `Shell` (sedan 2026-12-26), så signalen hörs även där; `stopRestTimer()` tystar den när passet är slut. Det håller avbockning och timer i olika komponenter utan delad state. Alarmtiden lagras lokalt per enhet i IndexedDB-inställningarna: standard är 19 sekunder, användaren kan välja 1 till 3 600 sekunder eller låta ljudet fortsätta tills det tystas manuellt.
 
