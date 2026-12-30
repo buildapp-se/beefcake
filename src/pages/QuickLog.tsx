@@ -169,7 +169,8 @@ export function QuickLog() {
           {already && <p class="text-sm m-0 mb" role="status">Du har redan ett pass den dagen med samma program.</p>}
           {error && <p class="field-error" role="alert">{error}</p>}
           <div class="flex gap-sm justify-end">
-            <Button variant="secondary" onClick={() => history.back()}>Avbryt</Button>
+            {/* En länk öppnas ofta i en ny flik, där det inte finns något att gå tillbaka till */}
+            <Button variant="secondary" onClick={() => handover || broken ? navigate('/', { replace: true }) : history.back()}>Avbryt</Button>
             <Button type="submit" disabled={loading || saving || problem !== null || done.length === 0}>{saving ? 'Sparar…' : 'Spara pass'}</Button>
           </div>
         </form>

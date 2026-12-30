@@ -76,6 +76,11 @@
 
 ## Byggt
 
+- Prov av Träna två (2026-12-30, gren `forska12-prov/2026-12-30`), av en session som inte byggt det. Tre fel, sedda före i Chromium och borta efter i Chromium och WebKit (webbläsarskript, inget enhetstest). **Inte sett:** telefon, riktigt konto
+  - Partnerns namn och vikter försvann om sidan laddades om eller lämnades före första bockade setet, och ett programbyte tog bort dem utan fråga
+  - Samma pass i två flikar: den ena sa "Samma skivor, rör inte stången" fast skivorna flyttats i den andra. Nu visas bara hela laddningen där
+  - Avbryt på en mottagen passlänk gjorde inget när länken öppnats i en ny flik. Nu går den till Hem
+  - I ordning: skräp och kommatecken i vikten, 0 kg, tyngre partner, övning tillagd mitt i, felbockat set, Fortsätt passet och sedan Avbryt, sex trasiga länkar, HTML i övningsnamnet, tangentbord, utkast utan partner. Inga nya beroenden, värdar eller ändringar i CI
 - Träna två (2026-12-30, gren `forska12/2026-12-30`): partnerns tur, skivbytet och passet vidare med länk. Beteendet i CONTEXT. Jämfört med åtta appar: amp och Tonal turas om mellan två, på egna maskiner. Enhetstester för skivor, turer, länk (över 20 avvisade) och lagring
   - Kört i Chromium på 393 px med 60 och 40 kg: "Ta av 10 per sida", omladdning mitt i turen, "Lägg på 10 per sida". Pass och historik blev identiska med samma pass utan partner. Länken sparade exakt partnerns set i en tom webbläsare, erbjöds inte igen, och en trasig länk sparade inget. Även som gäst
   - Superset, testset, stora vilan av, liggande och 1 280 px ger kortet. axe 0 fel på 320, 393, 768 och 1 280 px. **Inte sett:** en riktig telefon

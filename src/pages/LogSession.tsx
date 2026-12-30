@@ -465,8 +465,8 @@ export function LogSession() {
     if (fromOtherTabRef.current) { fromOtherTabRef.current = false; return }
     // Ett fel visar felsidan med tom övningslista: det är inte ett tomt pass, utkastet får ligga kvar
     if (isInitialLoadRef.current || loading || error) return
-    // En orörd förifylld lista är en startpunkt, precis som en utan set
-    const hasSets = exercises !== pristineRef.current && exercises.some(e => e.setEntries.length > 0)
+    // En orörd förifylld lista är en startpunkt, precis som en utan set. Partnerns inskrivna vikter är det inte
+    const hasSets = (exercises !== pristineRef.current || partner !== null) && exercises.some(e => e.setEntries.length > 0)
     const draft: ActiveWorkout | null = hasSets ? {
       id: 'current',
       updatedAt: nowISO(),
@@ -528,6 +528,8 @@ export function LogSession() {
       setSelectedTemplateId(other.templateId)
       setDayLoad(other.dayLoad ?? 1)
       setPartner(other.partner ?? null)
+      // Skivorna flyttades i den andra fliken: visa hela laddningen i stället för ett inaktuellt byte
+      setOnBar(null)
       setFocusedSet(other.focus ?? null)
     }
     window.addEventListener('storage', onStorage)
@@ -778,7 +780,7 @@ export function LogSession() {
 
   // Samma regel som utkastet: en orörd förifylld lista är inget pågående pass
   function requestTemplate(newTemplateId: string) {
-    if (totalSetsCount > 0 && exercises !== pristineRef.current) setSwitchTo(newTemplateId)
+    if (totalSetsCount > 0 && (exercises !== pristineRef.current || partner)) setSwitchTo(newTemplateId)
     else void handleSelectTemplate(newTemplateId)
   }
 
